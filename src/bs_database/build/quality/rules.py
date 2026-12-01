@@ -317,6 +317,14 @@ RULES: tuple[Rule, ...] = (
         _ENGLISH.format(where="s.code = 'machine' AND jp_outside_brackets(en)"),
     ),
     Rule(
+        "Q042",
+        W,
+        "More than 2% of the effect texts failed to translate (ADR 0012 decision 9)",
+        "SELECT 'effect failed ' || f || '/' || n || ' (' || round(100.0 * f / n, 1) || '%)'"
+        " FROM (SELECT sum(s.code = 'failed') f, count(*) n FROM card_effects e"
+        " JOIN translation_statuses s ON s.id = e.en_status_id) WHERE n > 0 AND f * 50 > n",
+    ),
+    Rule(
         "Q050",
         I,
         "An effect has no English text yet (ADR 0005, text first)",

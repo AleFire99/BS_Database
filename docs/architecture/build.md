@@ -152,6 +152,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q039 | warning | The levels of a card have a gap | 0 |
 | Q040 | warning | A printing detail or note has an empty `「」` or a `<X>` rarity mark left in it ([#144](https://github.com/AleFire99/BS_Database/issues/144); the 2 real rows print a `<6>` icon in prose and text after the rarity) | 2 |
 | Q041 | warning | A `machine` English text that keeps Japanese outside `【】《》〔〕『』「」` (bracketed Japanese is an unresolved span, allowed; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
+| Q042 | warning | More than 2% of the effect texts have the `failed` status (the `--strict` bar of `bsdb normalize`, ADR 0012 decision 9; one row, quiet at or below 2%; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
 | Q050 | info | An effect has no English text yet (ADR 0005, text first) | 34,977 |
 | Q051 | info | An `other` effect starts with `Lv` (not parsed, [#133](https://github.com/AleFire99/BS_Database/issues/133)) | 48 |
 | Q052 | info | A symbol colour is not one of the card colours | 35 |

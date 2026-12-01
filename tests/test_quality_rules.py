@@ -68,6 +68,7 @@ FAILING: dict[str, Mutation] = {
     "Q039": _sql("UPDATE card_levels SET level = 4 WHERE id = 2"),
     "Q040": _sql("UPDATE printings SET note_jp = '新規イラスト「」' WHERE id = 1"),
     "Q041": _sql("UPDATE card_effects SET text_en = 'Draw ドロー cards' WHERE id = 1"),
+    "Q042": _sql("UPDATE card_effects SET text_en = NULL, en_source_id = NULL, en_status_id = 4"),
     "Q050": _sql("UPDATE card_effects SET text_en = NULL WHERE id = 1"),
     "Q051": _sql("UPDATE card_effects SET text_jp = 'Lv1-2『召喚時』効果' WHERE id = 2"),
     "Q052": _sql("UPDATE card_colors SET color_id = 2"),
@@ -250,3 +251,34 @@ def test_q021_pins_empty_machine_effect_text_and_conditions() -> None:
     assert _fired("Q021", "UPDATE card_effects SET text_en = ' ' WHERE id = 1")
     assert _fired("Q021", "INSERT INTO brave_details (card_id, en_status_id) VALUES (1, 2)")
     assert _fired("Q021", "INSERT INTO ultimate_details (card_id, en_status_id) VALUES (1, 2)")
+
+
+def _effects(failed: int, total: int) -> list[str]:
+    rows = ["DELETE FROM card_effect_levels", "DELETE FROM card_effect_keywords"]
+    rows.append("DELETE FROM card_effects")
+    for i in range(total):
+        status = 4 if i < failed else 2
+        en = "NULL" if i < failed else "'Text'"
+        source = "NULL" if i < failed else "5"
+        rows.append(
+            "INSERT INTO card_effects (id, card_id, position, effect_kind_id, text_jp, text_en,"
+            f" en_source_id, en_status_id) VALUES ({i + 1}, 1, {i + 1}, 2, 'x', {en}, {source},"
+            f" {status})"
+        )
+    return rows
+
+
+@pytest.mark.parametrize(
+    ("failed", "total", "fires"), [(0, 50, False), (1, 50, False), (2, 50, True)]
+)
+def test_q042_fires_only_above_two_percent(failed: int, total: int, fires: bool) -> None:
+    assert _fired("Q042", *_effects(failed, total)) is fires
+
+
+def test_q042_is_quiet_without_effects() -> None:
+    assert not _fired(
+        "Q042",
+        "DELETE FROM card_effect_levels",
+        "DELETE FROM card_effect_keywords",
+        "DELETE FROM card_effects",
+    )
