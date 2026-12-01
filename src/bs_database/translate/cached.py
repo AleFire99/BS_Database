@@ -9,6 +9,7 @@ from bs_database.translate.types import Lang, TranslationResult, Translator, che
 log = logging.getLogger(__name__)
 
 CHUNK = 50  # texts sent to the engine (and committed to the cache) at a time
+PROGRESS_EVERY = 100  # chunks between two progress lines
 
 
 class CachedTranslator:
@@ -63,6 +64,17 @@ class CachedTranslator:
             ]
             self._cache.put_many(name, src, tgt, good)
             results.update(zip(chunk, out, strict=True))
+            done = i // CHUNK + 1
+            if done % PROGRESS_EVERY == 0:
+                log.info(
+                    "translate progress engine=%s chunks=%d/%d texts=%d/%d chars=%d",
+                    name,
+                    done,
+                    -(-len(to_send) // CHUNK),
+                    sent,
+                    len(to_send),
+                    self.chars_sent,
+                )
         final = [results.get(t, pending) for t in texts]
         log.info(
             "translate engine=%s hits=%d sent=%d chars=%d pending=%d failed=%d",

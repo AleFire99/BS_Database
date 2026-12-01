@@ -2,7 +2,7 @@
 
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -27,13 +27,20 @@ from bs_database.ingest.report import render
 from bs_database.ingest.state import StateStore
 from bs_database.log import configure_logging
 from bs_database.normalize.pipeline import normalize_tree
-from bs_database.normalize.report import REPORT_MD, build_report, write_report
+from bs_database.normalize.protection import build_protection
+from bs_database.normalize.report import (
+    REPORT_MD,
+    TEXT_FAILED_LIMIT,
+    build_report,
+    text_failures,
+    write_report,
+)
 from bs_database.review.fandom import FANDOM_JSON, NameSource, fetch_names, write_names
 from bs_database.review.render import REVIEW_MD, source_summary, write_review
 from bs_database.review.run import run_review
 from bs_database.review.source import ReviewError
 from bs_database.settings import Settings
-from bs_database.translate import make_translator
+from bs_database.translate import Translator, make_translator, protected
 
 app = typer.Typer(no_args_is_help=True, help="bsdb: Battle Spirits card database tooling.")
 
@@ -91,7 +98,11 @@ def normalize(
     ctx: typer.Context,
     strict: Annotated[
         bool,
-        typer.Option("--strict", help="Exit 1 on any unmapped term (no glossary row)."),
+        typer.Option(
+            "--strict",
+            help="Exit 1 on any unmapped term (no glossary row) or when more than 2% of the "
+            "distinct effect, flavor and condition texts failed to translate.",
+        ),
     ] = False,
     max_chars: Annotated[
         int | None,
@@ -106,6 +117,8 @@ def normalize(
 
     Card names, product names and families are machine-translated offline when the quickmt
     model is in BSDB_MT_MODEL_DIR and the mt group is installed; otherwise nothing is translated.
+    Effect, flavor and condition texts follow in a second pass with glossary terms, symbols and
+    card names protected from the engine; one --max-chars budget covers both passes.
     Writes _report.json and _report.md next to the pages.
     """
     settings = _settings(ctx)
@@ -118,7 +131,13 @@ def normalize(
         typer.echo(f"error: invalid glossary in {settings.glossary_dir}:\n{exc}", err=True)
         raise typer.Exit(1) from exc
     translator = make_translator(settings, max_chars=max_chars)
-    result = normalize_tree(settings.parsed_dir, settings.normalized_dir, glossary, translator)
+
+    def text_translator(card_names: Mapping[str, str]) -> Translator:
+        return protected(translator, build_protection(glossary, card_names))
+
+    result = normalize_tree(
+        settings.parsed_dir, settings.normalized_dir, glossary, translator, text_translator
+    )
     report = build_report(result, translator.name, settings.parsed_dir)
     write_report(settings.normalized_dir, report)
     statuses = [r.status for r in result.translations.values()]
@@ -130,6 +149,12 @@ def normalize(
         f"Translation ({translator.name}): {statuses.count('machine')} machine, "
         f"{statuses.count('pending')} pending, {statuses.count('failed')} failed"
     )
+    failed_texts, distinct_texts = text_failures(result)
+    text_statuses = [r.status for r in result.text_translations.values()]
+    typer.echo(
+        f"Texts: {text_statuses.count('machine')} machine, {text_statuses.count('pending')} "
+        f"pending, {failed_texts} failed of {distinct_texts} distinct"
+    )
     typer.echo(f"Report: {settings.normalized_dir / REPORT_MD}")
     if result.failed:
         typer.echo(f"{len(result.failed)} pages failed", err=True)
@@ -137,6 +162,13 @@ def normalize(
     if strict and any(not t.closed for t in result.unmapped):
         warnings = len(report["unmapped"]["warnings"])
         typer.echo(f"strict: {warnings} unmapped terms without a glossary row", err=True)
+        raise typer.Exit(1)
+    if strict and failed_texts > TEXT_FAILED_LIMIT * distinct_texts:
+        typer.echo(
+            f"strict: {failed_texts} of {distinct_texts} distinct texts failed to translate "
+            f"(more than {TEXT_FAILED_LIMIT:.0%})",
+            err=True,
+        )
         raise typer.Exit(1)
 
 

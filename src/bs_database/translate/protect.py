@@ -51,6 +51,7 @@ _BRACKETS: dict[str, tuple[SpanKind, str]] = {
 }
 FAMILY_LABEL = "系統："
 MAX_NAME_LENGTH = 20
+_HIRAGANA_RE = re.compile(r"[ぁ-ゟ]")
 
 _TOKEN = r"<\s*k\s*(\d+)\s*/\s*>"
 _TOKEN_RE = re.compile(_TOKEN)
@@ -150,7 +151,8 @@ class GlossaryResolver:
 
     Bracketed terms: ``keywords``, ``card_types``, then ``timings``. ``「…」``: a family
     ``en``, then ``card_names``, then ``romanise(jp)`` (counted in ``fallbacks``). A
-    name containing ``。`` or a space, or longer than ``MAX_NAME_LENGTH``, is not a name: unknown.
+    name containing ``。``, a space or hiragana, or longer than ``MAX_NAME_LENGTH``, is not a
+    name: unknown.
     ``系統：`` is ``Family:``. A glyph run is the symbols' ``en`` joined by spaces, unknown if
     any glyph is not a symbol.
     """
@@ -194,7 +196,14 @@ class GlossaryResolver:
             return known
         # Not a name: a sentence or a long quotation would be romanised into junk.
         # 20 characters covers the longest real names and families, which are short.
-        if "。" in jp or any(c.isspace() for c in jp) or len(jp) > MAX_NAME_LENGTH:
+        # Hiragana means rule text (「相手へのデッキ破棄効果」): a real card name with hiragana
+        # is in the card name map, so what is left is translated, not romanised.
+        if (
+            "。" in jp
+            or any(c.isspace() for c in jp)
+            or len(jp) > MAX_NAME_LENGTH
+            or _HIRAGANA_RE.search(jp)
+        ):
             return None
         self.fallbacks += 1
         return self._romanise(jp)
@@ -403,13 +412,22 @@ def plan_span(span: Span, resolver: TermResolver) -> SpanPlan | None:
     ``X：args`` with a known head ``X`` becomes ``Head: …``, the arguments rendered by the
     fixed rules (numbers, ``コストN(M)``, colours, names) or as nested JP segments for the
     engine. ``コストN(M)`` alone is ``Cost N(M)``. A ``〔…〕`` with an unknown head is one
-    nested segment inside its brackets. See docs/architecture/translation.md.
+    nested segment inside its brackets, and so is a ``「…」`` that is not a name (a sentence).
+    See docs/architecture/translation.md.
     """
-    if span.kind not in (SpanKind.KEYWORD, SpanKind.GUILLEMET, SpanKind.QUALIFIER):
+    kinds = (SpanKind.KEYWORD, SpanKind.GUILLEMET, SpanKind.QUALIFIER, SpanKind.NAME)
+    if span.kind not in kinds:
         return None
     inner = span.inner
     plan = _Plan(resolver)
     plan.text(span.text[0])
+    if span.kind is SpanKind.NAME:
+        # a quote the NAME rule refused (a sentence, spaces, too long): one nested segment
+        if not inner.strip() or not _balanced(inner):
+            return None
+        plan.slot(inner)
+        plan.text(span.text[-1])
+        return plan.plan()
     head, colon, args = inner.partition(_COLON)
     en_head = resolver.resolve(SpanKind.KEYWORD, head) if colon else None
     if en_head is not None and args:

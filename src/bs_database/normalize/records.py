@@ -17,7 +17,7 @@ from bs_database.parsers.card_models import (
     ValueDifference,
 )
 
-NORMALIZED_SCHEMA_VERSION = "1.3.0"
+NORMALIZED_SCHEMA_VERSION = "1.4.0"
 
 SOURCE_BATSPI = "batspi"
 SOURCE_MANUAL = "manual"
@@ -178,6 +178,12 @@ class CardTextRecord:
     en_source: str | None
     en_status: str
     other_credits: tuple[RoleCredit, ...] = ()
+    fusion_conditions_en: tuple[str, ...] | None = None
+    fusion_en_source: str | None = None
+    fusion_en_status: str = STATUS_PENDING
+    summon_condition_en: str | None = None
+    summon_en_source: str | None = None
+    summon_en_status: str = STATUS_PENDING
 
 
 @dataclass(frozen=True, slots=True)

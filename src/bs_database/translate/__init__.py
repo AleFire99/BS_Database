@@ -1,6 +1,6 @@
 """Machine translation (#94, ADR 0008): translator protocol, engines and cache."""
 
-from bs_database.translate.factory import make_translator
+from bs_database.translate.factory import make_translator, protected
 from bs_database.translate.null import NullTranslator
 from bs_database.translate.protect import (
     GlossaryResolver,
@@ -24,4 +24,5 @@ __all__ = [
     "Translator",
     "kakasi_romaniser",
     "make_translator",
+    "protected",
 ]

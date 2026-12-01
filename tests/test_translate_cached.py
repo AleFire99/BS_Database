@@ -5,7 +5,7 @@ import pytest
 from fakes import FakeEngine
 
 from bs_database.translate.cache import TranslationCache
-from bs_database.translate.cached import CachedTranslator
+from bs_database.translate.cached import CHUNK, PROGRESS_EVERY, CachedTranslator
 
 
 def make(
@@ -117,3 +117,23 @@ def test_engine_raising_keeps_earlier_chunks(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError):
         ct.translate(texts)
     assert set(cache.get_many("fake", "jp", "en", texts)) == set(texts[:50])
+
+
+def test_progress_is_logged_every_100_chunks(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    ct, _, _ = make(tmp_path)
+    texts = [f"t{i}" for i in range(CHUNK * PROGRESS_EVERY * 2 + 1)]
+    with caplog.at_level(logging.INFO):
+        ct.translate(texts)
+    lines = [r.getMessage() for r in caplog.records if "translate progress" in r.getMessage()]
+    assert len(lines) == 2
+    assert "chunks=100/201" in lines[0]
+    assert "chunks=200/201" in lines[1]
+
+
+def test_no_progress_line_for_a_short_run(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    ct, _, _ = make(tmp_path)
+    with caplog.at_level(logging.INFO):
+        ct.translate(["あ", "い"])
+    assert not [r for r in caplog.records if "translate progress" in r.getMessage()]

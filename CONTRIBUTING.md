@@ -224,6 +224,7 @@ Family and keyword codes are lowercase ASCII slugs, unique and sorted. Use the r
 - **Unmapped, warnings**: a family or keyword with no glossary row. `--strict` fails on these. Add the row.
 - **Uncurated**: a row exists but its `code` is empty. Not an error; fill the code (see the review command above).
 - **Translation**: per category (families, names, products), how many texts came from the glossary or batspi, and how many are `machine`, `pending` or `failed`, and `chars_to_translate`, the Japanese characters still to send to the engine. `pending` means no key, over the `--max-chars` budget or the null engine; `failed` means the engine errored. Both are retried on the next run.
+- **Texts line** (stdout, #159): `Texts: M machine, P pending, F failed of N distinct` counts the effect, flavor and condition texts translated in the second phase. `--strict` fails when `F` is more than 2% of `N`; `pending` never fails. A real run takes about 30 minutes and can be interrupted: rerun it and the cache resumes.
 
 Strict mode (`bsdb normalize --strict`) is checked in CI by `tests/test_normalize_strict.py`, with no translation model.
 

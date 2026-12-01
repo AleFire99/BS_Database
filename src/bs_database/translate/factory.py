@@ -40,4 +40,15 @@ def make_translator(
     cached = CachedTranslator(QuickMTTranslator(model_dir), cache, max_chars=max_chars)
     if protect is None:
         return cached
-    return ProtectedTranslator(cached, protect.resolver, protect.glyphs)
+    return protected(cached, protect)
+
+
+def protected(base: Translator, config: ProtectionConfig) -> Translator:
+    """``base`` behind term protection; a ``NullTranslator`` comes back unchanged.
+
+    Wrapping an existing translator lets unprotected names and protected texts share one
+    ``CachedTranslator`` (one cache, one ``--max-chars`` budget).
+    """
+    if isinstance(base, NullTranslator):
+        return base
+    return ProtectedTranslator(base, config.resolver, config.glyphs)

@@ -21,6 +21,13 @@ REPORT_MD = "_report.md"
 SAMPLE_URLS = 5
 TOP_RESIDUES = 10
 CATEGORIES = ("families", "names", "products")
+TEXT_FAILED_LIMIT = 0.02  # --strict fails above this share of failed distinct texts (ADR 0012)
+
+
+def text_failures(result: TreeResult) -> tuple[int, int]:
+    """``(failed, distinct)`` over the effect, flavor and condition texts of the run."""
+    statuses = [r.status for r in result.text_translations.values()]
+    return statuses.count("failed"), len(statuses)
 
 
 def _terms(pages: Mapping[tuple[str, str], frozenset[str]], *, closed: bool | None) -> list[Any]:

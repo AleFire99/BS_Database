@@ -11,6 +11,7 @@ from bs_database.translate import (
     ProtectedTranslator,
     ProtectionConfig,
     make_translator,
+    protected,
 )
 from bs_database.translate.cached import CachedTranslator
 from bs_database.translate.quickmt import MODEL_FILES
@@ -77,10 +78,27 @@ def test_protect_wraps_the_cached_engine(tmp_path: Path, monkeypatch: pytest.Mon
     s = Settings(data_dir=tmp_path / "data", mt_model_dir=model)
     t = make_translator(s, protect=_protect())
     assert isinstance(t, ProtectedTranslator)
-    assert t.name == "quickmt-ja-en+prot2"
+    assert t.name == "quickmt-ja-en+prot3"
     assert not isinstance(make_translator(s), ProtectedTranslator)
 
 
 def test_protect_leaves_null_alone(tmp_path: Path) -> None:
     s = Settings(data_dir=tmp_path, mt_model_dir=tmp_path / "nope")
     assert isinstance(make_translator(s, protect=_protect()), NullTranslator)
+
+
+def test_protected_wraps_an_existing_cached_translator(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = _model(tmp_path)
+    monkeypatch.setattr("bs_database.translate.factory.find_spec", lambda name: object())
+    base = make_translator(Settings(data_dir=tmp_path / "data", mt_model_dir=model))
+    assert isinstance(base, CachedTranslator)
+    wrapped = protected(base, _protect())
+    assert isinstance(wrapped, ProtectedTranslator)
+    assert wrapped.name != base.name
+
+
+def test_protected_leaves_null_unchanged() -> None:
+    null = NullTranslator()
+    assert protected(null, _protect()) is null
