@@ -144,7 +144,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q031 | warning | A product (with a name) has no English name | 0 |
 | Q032 | warning | A family has no English name | 0 |
 | Q033 | warning | A family is used by no card | 0 |
-| Q034 | warning | A keyword is used by no effect | 0 |
+| Q034 | warning | A keyword is used by no effect | 25 |
 | Q036 | warning | A spirit level has no battle points | 2 |
 | Q037 | warning | The cores of a card decrease at a higher level | 0 |
 | Q038 | warning | A source page is linked to no card and no product | 0 |
@@ -157,7 +157,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q054 | info | A card has no image on any printing | 23 |
 | Q055 | info | A spirit, brave or ultimate card has no effects | 365 |
 
-Q034 also counts the `フラッシュ` and `メイン` keyword rows (#157): they are header-only words, never used as `【】` keywords.
+Q034 also counts the `フラッシュ` and `メイン` keyword rows (#157): they are header-only words, never used as `【】` keywords. It also counts the 25 text-only rows of #172 (bare `【アクセル】`, team names and the like): they are "unused" because Q034 only sees the keywords the parser extracts into `card_effect_keywords`, while these rows only serve the English effect text.
 
 Q035 is not used. Rules that were rejected: keys that `UNIQUE` already covers, "a number belongs to two cards" (the schema makes it impossible), reduction above cost (155 real cards), product date ranges.
 
