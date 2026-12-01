@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.3.0",
+  "schema_version": "1.4.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%B8%E3%83%A3%E3%83%99%E3%83%AA%E3%83%B3%E3%83%89%E3%83%AD%E3%83%BC",
   "provenance": {
@@ -130,7 +130,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       }
     ],

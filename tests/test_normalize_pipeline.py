@@ -108,7 +108,7 @@ def test_tree_writes_same_stem_and_is_idempotent(tmp_path: Path) -> None:
     for src in sources:
         target = out / "batspi" / src.name
         document = json.loads(target.read_text(encoding="utf-8"))
-        assert document["schema_version"] == "1.3.0"
+        assert document["schema_version"] == "1.4.0"
         assert document["parsed_schema_version"] == "2.1.0"
         assert document["provenance"]["source"] == "batspi"
     snapshot = _hash_tree(out)
@@ -325,3 +325,20 @@ def test_engine_receives_families_then_names_then_products_sorted(tmp_path: Path
     assert sent == [*r.families, *r.names, *r.products]
     for part in (r.families, r.names, r.products):
         assert list(part) == sorted(part)
+
+
+def test_condition_english_defaults_to_pending() -> None:
+    result = normalize_page(parse_fixture("card_spirit.html"), real_glossary())
+    texts = [e.text for e in result.entries if e.text is not None]
+    assert texts
+    for text in texts:
+        assert (text.fusion_conditions_en, text.fusion_en_source, text.fusion_en_status) == (
+            None,
+            None,
+            "pending",
+        )
+        assert (text.summon_condition_en, text.summon_en_source, text.summon_en_status) == (
+            None,
+            None,
+            "pending",
+        )
