@@ -177,17 +177,16 @@ def test_round_trip_property() -> None:
         expected = re.sub(r"Family:(?=\S)", "Family: ", expected)  # a space before what follows
         cases.append(("".join(parts), expected))
     texts = [c[0] for c in cases]
-    out = _make(ScriptedEngine()).translate(texts)  # the echo engine keeps the tokens
+    # the engine returns "ok " + the masked line: tokens intact, and Latin so no case is
+    # failed by the identical-text guard; every restored text is checked
+    script = {
+        protect(t, span_pattern(GLYPHS))[0]: "ok " + protect(t, span_pattern(GLYPHS))[0]
+        for t in texts
+    }
+    out = _make(ScriptedEngine(script)).translate(texts)
     for (src, expected), r in zip(cases, out, strict=True):
         if src.strip():
-            # the echo engine leaves the Japanese: such a field is failed (#167 guard)
-            japanese = re.search("[぀-ヿ一-鿿]", src)
-            if japanese and (
-                expected.strip() == src.strip() or not re.search("[A-Za-z]", expected)
-            ):
-                assert r.status == "failed", src
-            else:
-                assert (r.status, r.text) == ("machine", expected.strip() or expected), src
+            assert (r.status, r.text) == ("machine", ("ok " + expected).strip()), src
 
 
 def test_golden_effect_text() -> None:
@@ -462,3 +461,13 @@ def test_golden_effect_text_with_parameter_spans() -> None:
     )
     assert out.status == "machine"
     assert len(engine.calls) == 1
+
+
+def test_japanese_detection_of_the_guard() -> None:
+    echo = _param_make(ScriptedEngine())
+    # a dot between Latin letters is not Japanese: a name comes back as it was
+    assert echo.translate(["BS・ELS"])[0].status == "machine"
+    # half-width katakana, the long vowel mark and kanji repeat mark are Japanese
+    assert echo.translate(["ｱｸｾﾙ"])[0].status == "failed"
+    assert echo.translate(["ー"])[0].status == "failed"
+    assert echo.translate(["々"])[0].status == "failed"

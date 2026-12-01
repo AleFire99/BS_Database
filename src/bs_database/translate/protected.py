@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 
 PROTECTION_VERSION = 2  # bump on any change of the masking, validation or segmentation rules
 
-_JAPANESE_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")  # kana and kanji
+_JAPANESE_RE = re.compile(r"[ぁ-ヺー㐀-䶿一-鿿々ｦ-ﾟ]")  # kana (incl. ー, half-width) and kanji
 _LATIN_RE = re.compile(r"[A-Za-z]")
 
 _Outcome = Literal["ok", "bad", "pending"]
