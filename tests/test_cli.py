@@ -332,3 +332,16 @@ def test_normalize_strict_fails_when_too_many_texts_failed(
     strict = runner.invoke(app, ["normalize", "--strict"])
     assert strict.exit_code == 1
     assert "distinct texts failed to translate" in strict.output
+
+
+@pytest.mark.parametrize(("failed", "distinct", "exit_code"), [(1, 50, 0), (1, 49, 1)])
+def test_normalize_strict_threshold_is_strictly_above_two_percent(
+    glossary_data: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failed: int,
+    distinct: int,
+    exit_code: int,
+) -> None:
+    _parsed_data(glossary_data, "card_spirit.html")
+    monkeypatch.setattr("bs_database.cli.text_failures", lambda result: (failed, distinct))
+    assert runner.invoke(app, ["normalize", "--strict"]).exit_code == exit_code

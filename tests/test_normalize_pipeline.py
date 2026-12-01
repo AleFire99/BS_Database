@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fakes import FakeEngine, ScriptedEngine
+from fakes import FakeEngine, ScriptedEngine, TokenEngine
 from golden_support import (
     card_fixture_names,
     parse_fixture,
@@ -19,10 +19,10 @@ from golden_support import (
 
 from bs_database.normalize.pipeline import TreeResult, normalize_page, normalize_tree
 from bs_database.normalize.protection import build_protection
-from bs_database.translate import NullTranslator, ProtectedTranslator
+from bs_database.translate import NullTranslator, ProtectedTranslator, protected
 from bs_database.translate.cache import TranslationCache
 from bs_database.translate.cached import CachedTranslator
-from bs_database.translate.types import Lang, TranslationResult
+from bs_database.translate.types import Lang, TranslationResult, Translator
 
 
 def _cache(tmp_path: Path) -> TranslationCache:
@@ -249,6 +249,30 @@ def test_second_run_makes_no_engine_calls(tmp_path: Path) -> None:
     assert engine.calls
     engine.calls.clear()
     normalize_tree(parsed, tmp_path / "two", real_glossary(), CachedTranslator(engine, cache))
+    assert engine.calls == []
+    assert _written(tmp_path / "one") == _written(tmp_path / "two")
+
+
+def test_second_run_of_the_text_phase_makes_no_engine_calls(tmp_path: Path) -> None:
+    parsed = tmp_path / "parsed"
+    for name in card_fixture_names():
+        write_parsed_fixture(parsed, name)
+    glossary = real_glossary()
+    engine = TokenEngine()
+    cache = _cache(tmp_path)
+
+    def run(out: Path) -> None:
+        cached = CachedTranslator(engine, cache)
+
+        def texts(names: Mapping[str, str]) -> Translator:
+            return protected(cached, build_protection(glossary, names))
+
+        normalize_tree(parsed, out, glossary, cached, texts)
+
+    run(tmp_path / "one")
+    assert engine.calls
+    engine.calls.clear()
+    run(tmp_path / "two")
     assert engine.calls == []
     assert _written(tmp_path / "one") == _written(tmp_path / "two")
 

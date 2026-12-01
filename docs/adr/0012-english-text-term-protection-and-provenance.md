@@ -126,7 +126,7 @@ Recorded with the implementation of [#167](https://github.com/AleFire99/BS_Datab
 
 Recorded with the implementation of [#159](https://github.com/AleFire99/BS_Database/issues/159), at the owner's decision of 2026-12-01 on #159. It extends decisions 3 and 6.
 
-- **Quotes that are not names (decision 3).** A `「…」` that fails the name rule (it holds `。` or a space, or is longer than 20 characters) is a nested segment rendered inside its `「」`, like a `〔…〕` with an unknown head, instead of keeping its Japanese. Short unknown names still go through the name rule and are romanised. The protection version is 3: `quickmt-ja-en+prot3`.
+- **Quotes that are not names (decision 3).** A `「…」` that fails the name rule (it holds `。`, a space or hiragana, or is longer than 20 characters) is a nested segment rendered inside its `「」`, like a `〔…〕` with an unknown head, instead of keeping its Japanese. Short unknown names without hiragana still go through the name rule and are romanised; a real name with hiragana is found in the card name map first. This extends decision 3. The protection version is 3: `quickmt-ja-en+prot3`.
 
 ## Links
 
