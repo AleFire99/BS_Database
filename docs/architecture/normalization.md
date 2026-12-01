@@ -46,12 +46,14 @@ The output path is `normalized_dir/<source>/<sha>.json`, the same stem as the pa
 
 ## Rules
 
-- **Closed kinds** (`colors`, `symbols`, `card_types`, `rarities`, `variants`, `product_types`, and since #155 `timings` and `card_classes`): a value with no glossary entry is an **error**. The page is not written, it is counted as failed, and the run continues. `timings.csv` (117 rows: the 95 `timing_jp` values and 22 in-text-only spans: 21 come from the review, and `『ブロックできない』` was added by hand because the review's suffix filter does not list it) and `card_classes.csv` (契約, トークン) are only loaded for now; the normalize lookup that fills `timing_en` is #157.
+- **Closed kinds** (`colors`, `symbols`, `card_types`, `rarities`, `variants`, `product_types`, and since #155 `timings` and `card_classes`): a value with no glossary entry is an **error**. The page is not written, it is counted as failed, and the run continues. `timings.csv` (117 rows: the 95 `timing_jp` values and 22 in-text-only spans: 21 come from the review, and `『ブロックできない』` was added by hand because the review's suffix filter does not list it) and `card_classes.csv` (契約, トークン) fill `timing_en` (the effect's `timing_jp`, brackets included) and `card_class_en` (the gameplay's `card_class_jp`, `None` stays `None`) by an exact lookup (#157).
 - **Families.** The parser splits on `・`; adjacent tokens are re-joined when the joined text is a glossary family marked `no_split`. Tokens are stripped of surrounding whitespace first (a family with a trailing space is the same family; keyword names too). Order is source order, duplicates removed. A family with no glossary row gets `code = None` and an unmapped **warning**. A row whose `code` is still empty is **uncurated** (ADR 0008, D7): `code = None`, listed apart from unmapped terms, never a warning. A glossary `en` gives `en_source = manual`, `en_status = reviewed`; without one, `en = None`, `en_source = None`, `en_status = pending`.
 - **Keywords.** No row gives `code = None` and an unmapped warning; a row with an empty `code` is uncurated.
 - **Rarity.** `None` stays `None`; a value missing from the glossary is a closed error.
 - **Variant.** The printing note is looked up in `variants`; a miss means `normal` and is never unmapped (ADR 0008, D5).
 - **Product type.** A `product_types` title marker contained in the product name gives the code (ADR 0008, D6). Without a marker, the **longest** prefix of the printing's `product_code` listed in `product_code_prefixes.csv` gives the code (ADR 0008, D9): `26RBS`, `BS`, `BSC` are `booster`, `SD` is `starter`, `26RCB`, `CB`, `CBX` are `collab`, `PB`, `PC` are `other`. So `BSC` wins over `BS` and `26RBS` over `BS`. Without a code match, the **longest** keyword of `product_name_keywords.csv` contained in the product name gives the code (ADR 0008, D10). Both sides are NFKC-normalised before matching, the match is a plain substring test on the Japanese name, and a length tie goes to the first row of the file. Examples: `ウエハース` is `food`, `ショップバトル` is `promo`, `付録` is `magazine`, `クロスオーバー` is `digital`, `BOX` and `セット` are `other`. So `バトスピショップバトルリニューアルパック` is `promo` (`ショップバトル` beats `パック`). Resolution order: title marker, code prefix, name keyword, else `None`. A name keyword is a heuristic: a product that a keyword mistypes gets a longer keyword that wins (see `Vジャンプカップ`).
+- **Glossary-derived English (#157).** `timing_en`, `card_class_en` and `header_en` are copied or composed from the curated glossaries, so they carry no provenance fields of their own: they are implicitly source `manual`, status `reviewed` ([ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md), amendment of 2026-12-01). The effect's `en_source`/`en_status` stay for `text_en`.
+- **Header grammar.** `header_en` is composed from `header_jp` for headers of every form; it exists only in `data/normalized` (the database has no header column). Tokens keep their source order and are joined by one space: `Lv1・Lv2` verbatim (so `Lv1・Lv2 『When this Spirit attacks』`), a `『timing』` from `timings.csv` (brackets kept), `【keyword】` or `【keyword：N】` from `keywords.csv` as `【En】` or `【En: N】` (digits only), the words `フラッシュ` and `メイン` from `keywords.csv` (`Flash`, `Main`), and `：` as `:` glued to the previous token (`Lv2：フラッシュ『…』` is `Lv2: Flash 『…』`). Anything else (`《…》`, `〔…〕`, a non-numeric parameter such as `【バースト：条件】`, an unknown keyword, loose text) leaves `header_en = None`. This is counted in the report, never an error and never a `--strict` failure. On the data of #157 about 81% of the effects compose; the largest residue is `《…》`, a follow-up that can reuse the span rules of the effect-text translation.
 - **English texts.** `name_en` is set only when the batspi `<h3>` printed one (source `batspi`, status `reviewed`). Card names, product names and families that have no English name yet are translated (see below). Effect, flavour and condition `_en` stay `None` with status `pending`.
 
 ## Translation
@@ -72,17 +74,17 @@ Every printing **with** a product code resolves to a product type. The 5,677 pri
 
 ```text
 {
-  schema_version: "1.2.0",
+  schema_version: "1.3.0",
   parsed_schema_version, url, provenance,        # provenance copied from the parsed file
   page: {
     url, title_jp, differences, images,           # as parsed
     entries: [ {number, name_jp, name_en, en_source, en_status,
-                gameplay: {card_type_jp, card_type_code, card_class_jp, type_mark_jp,
+                gameplay: {card_type_jp, card_type_code, card_class_jp, card_class_en, type_mark_jp,
                            colors[{jp, code}],
                            symbols[{symbol_jp, symbol_code, count, variant_jp, color_jp}], reduction,
                            families[{jp, code, en, en_source, en_status}], ...},
                 text: {effects[{keywords[{bracket, name_jp, code, parameter_jp}],
-                                text_jp, text_en, ...}], flavor_jp, flavor_en, other_credits[{role, name, note}], ...}} ],
+                                timing_jp, timing_en, header_jp, header_en, text_jp, text_en, ...}], flavor_jp, flavor_en, other_credits[{role, name, note}], ...}} ],
     printings: [ {number, product_name_jp, product_name_en, product_type_code,
                   rarity_jp, rarity_code, variant_jp, variant_code, ...} ],
     unmapped: [ {kind, jp, number} ],             # no glossary row; deduplicated and sorted
@@ -94,6 +96,8 @@ Every printing **with** a product code resolves to a product type. The 5,677 pri
 `unmapped` and `uncurated` are part of the page, so the result stays pure. A loader ([#12](https://github.com/AleFire99/BS_Database/issues/12)) that reads schema 1.1.0 must read or ignore `uncurated`.
 
 Schema 1.2.0 ([#108](https://github.com/AleFire99/BS_Database/issues/108), [ADR 0010](../adr/0010-parsed-schema-type-marks-levels-symbols-credits.md)) is additive: `card_class_jp`, `type_mark_jp`, `variant_jp`, `color_jp`, `other_credits` and the `count_condition`/`note` of a level are carried through as the literals of the page, with no glossary mapping yet (curating contract classes, marks and credit roles is a follow-up). A parsed tree in schema 2.0.0 must first be rebuilt with `bsdb scrape --offline --reparse`.
+
+Schema 1.3.0 ([#157](https://github.com/AleFire99/BS_Database/issues/157)) is additive: `timing_en` and `header_en` on an effect and `card_class_en` on the gameplay. The builder only compares the major version.
 
 ## CLI
 
@@ -114,11 +118,12 @@ Exit 1 when a page failed (a closed unmapped term or an unreadable file), the gl
 ```text
 {schema_version, engine, pages: {written, failed: [paths]},
  unmapped: {closed: [Term], warnings: [Term]}, uncurated: [Term],
+ headers: {composed, uncomposed, residues: [{residue, effects}]},   # top 10, from report 1.2.0
  translation: {families|names|products: {distinct, from_glossary_or_batspi, chars_to_translate, machine, pending, failed}}}
 Term = {kind, jp, pages, samples: [up to 5 sorted URLs]}
 ```
 
-`chars_to_translate` is the number of Japanese characters in the distinct texts of that category that still need the engine (no glossary or batspi name), which sizes a run and the `--max-chars` budget. The Markdown report shows only the first sample of each term; the JSON keeps up to 5. Terms and translation counts describe the parsed tree as pass 1 read it; the written and failed page counts are final (a page that changes or breaks between the two passes is counted as failed).
+`chars_to_translate` is the number of Japanese characters in the distinct texts of that category that still need the engine (no glossary or batspi name), which sizes a run and the `--max-chars` budget. The Markdown report shows only the first sample of each term; the JSON keeps up to 5. `headers` counts the effects of the written pages whose `header_jp` did (`composed`) or did not (`uncomposed`) compose, with the top residues (`《…》`, `〔…〕`, `【name：…】` for a non-numeric parameter, an unknown token) by effect count. Terms and translation counts describe the parsed tree as pass 1 read it; the written and failed page counts are final (a page that changes or breaks between the two passes is counted as failed).
 
 ## Glossary review and fandom names
 
