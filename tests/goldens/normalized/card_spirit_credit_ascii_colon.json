@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%B0%E3%83%AC%E3%83%A0%E3%83%AA%E3%83%BC",
   "provenance": {
@@ -76,7 +76,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -94,7 +95,9 @@
               "text_jp": "【光芒】を持つ自分のスピリット1体を回復させる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit is destroyed』",
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

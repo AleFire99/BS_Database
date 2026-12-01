@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%BC%E3%82%A6%E3%82%B9%E3%81%AE%E9%9B%B7%E7%81%AB%E5%B1%B1",
   "provenance": {
@@ -69,7 +69,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -87,7 +88,9 @@
               "text_jp": "自分のネクサスが「ゼウス」だけのとき、自分のデッキを上から3枚オープンできる。\nその中の「ゼウスの雷火山」以外の「ゼウス」1枚か、系統：「眷属」/「締皇」と「皇獣」を持つスピリットカード1枚を手札に加える。\n残ったカードは破棄する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Nexus is placed』",
+              "header_en": null
             },
             {
               "position": 2,
@@ -102,7 +105,9 @@
               "text_jp": "系統：「眷属」/「締皇」を持つ自分の赤のスピリットすべては、相手の効果でフィールドから手札/デッキに戻らない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E8%8F%8C%E5%BA%8A",
   "provenance": {
@@ -54,7 +54,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": "トークン",
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": "Token"
         },
         "text": {
           "effects": [
@@ -69,7 +70,9 @@
               "text_jp": "このカードはデッキに入れられない。\nこのカード/ネクサスのLvコストは、出すときを含め、相手の効果で変更されない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -84,7 +87,9 @@
               "text_jp": "系統：「菌樹」を持つ自分のスピリットが相手の効果で消滅/破壊されたとき、このネクサスを破壊することで、自分のトラッシュの[ソウルコア]以外のコア1個をその対象に置く。\nこの効果でコアを置いた対象を疲労状態でフィールドに残す。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

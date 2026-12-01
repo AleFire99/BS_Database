@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%AC%E3%83%BC%E3%83%89%E3%83%99%E3%83%B3%E3%83%88",
   "provenance": {
@@ -38,7 +38,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -53,7 +54,9 @@
               "text_jp": "このカードの軽減シンボルは赤としても扱う。\nトラッシュにあるこのカードは、一切の効果を受けない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -66,7 +69,9 @@
               "text_jp": "このバトルの間、自分のスピリット1体は相手の効果を受けない。\nさらに、自分のトラッシュに系統：「仮面」と「戦騎」を持つスピリットカードが2枚以上あるとき、このターンの間、自分のライフは1しか減らない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],
@@ -130,7 +135,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -145,7 +151,9 @@
               "text_jp": "自分のスピリット/ネクサスすべてが系統：「RYUKI」を持つなら、相手のスピリット1体を指定する。このターン中、自分のライフはそれのアタックでは減らない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

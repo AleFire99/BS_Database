@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%B8%E3%83%A3%E3%83%99%E3%83%AA%E3%83%B3%E3%83%89%E3%83%AD%E3%83%BC",
   "provenance": {
@@ -46,7 +46,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -68,7 +69,9 @@
               "text_jp": "【ミラージュ：コスト2(1)(このカードは手札からセットできる)】",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -88,7 +91,9 @@
               "text_jp": "相手の手元にあるカードの色3色につき、自分の創界神ネクサスの「契約神ルー」1つにコア+1する。\nこの効果で対象のコアが3個以上になったとき、自分はデッキから1枚ドローできる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『At the start of your Attack Step』",
+              "header_en": null
             },
             {
               "position": 3,
@@ -101,7 +106,9 @@
               "text_jp": "自分はデッキから2枚ドローする。\nその後、自分の「契約神ルー」があるとき、自分のデッキを上から4枚オープンできる。\nその中の系統：「締皇」と「武迅」を持つスピリットカード1枚を手札に加える。\n残ったカードはデッキの下に戻す。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

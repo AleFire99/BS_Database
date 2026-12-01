@@ -206,3 +206,30 @@ def test_keyword_names_are_stripped() -> None:
     )
     assert [(k.name_jp, k.code) for k in got] == [("神託", "shintaku"), ("新", None)]
     assert [t.jp for t in u.terms()] == ["新"]
+
+
+def _timing_glossary() -> Glossary:
+    return Glossary(
+        {
+            "timings": (
+                Entry("『このスピリットの召喚時』", "when_summoned", "『When summoned』", ""),
+            ),
+            "card_classes": (Entry("契約", "contract", "Contract", ""),),
+        },
+        (),
+        (),
+        (),
+    )
+
+
+def test_closed_en_hit_none_and_miss() -> None:
+    glossary, u = _timing_glossary(), UnmappedCollector()
+    assert rules.closed_en(glossary, "timings", "『このスピリットの召喚時』", "BS01", u) == (
+        "『When summoned』"
+    )
+    assert rules.closed_en(glossary, "card_classes", "契約", "BS01", u) == "Contract"
+    assert rules.closed_en(glossary, "card_classes", None, "BS01", u) is None
+    assert u.terms() == ()
+    assert rules.closed_en(glossary, "timings", "『未知』", "BS01", u) is None
+    assert u.terms() == (UnmappedTerm("timings", "『未知』", "BS01"),)
+    assert u.terms()[0].closed

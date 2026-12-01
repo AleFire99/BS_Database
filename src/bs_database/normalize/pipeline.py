@@ -71,6 +71,7 @@ def _gameplay(g: Gameplay, number: str, glossary: Glossary, u: UnmappedCollector
         overclock=g.overclock,
         card_class_jp=g.card_class,
         type_mark_jp=g.type_mark,
+        card_class_en=rules.closed_en(glossary, "card_classes", g.card_class, number, u),
     )
 
 
@@ -82,6 +83,7 @@ def _effect(e: Effect, number: str, glossary: Glossary, u: UnmappedCollector) ->
         label=e.label,
         keywords=rules.map_keywords(glossary, e.keywords, number, u),
         timing_jp=e.timing,
+        timing_en=rules.closed_en(glossary, "timings", e.timing, number, u),
         header_jp=e.header,
         text_jp=e.text,
         text_en=None,

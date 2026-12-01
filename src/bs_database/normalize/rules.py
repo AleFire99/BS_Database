@@ -32,6 +32,23 @@ def closed_code(
     return entry.code
 
 
+def closed_en(
+    glossary: Glossary, kind: str, jp: str | None, number: str, unmapped: UnmappedCollector
+) -> str | None:
+    """English of ``jp`` in the closed ``kind``; ``None`` stays ``None``, a miss is reported.
+
+    The English comes from the curated glossary (source ``manual``, status ``reviewed``,
+    ADR 0012 amendment), so it has no provenance fields of its own.
+    """
+    if jp is None:
+        return None
+    entry = glossary.lookup(kind, jp)
+    if entry is None:
+        unmapped.add(kind, jp, number)
+        return None
+    return entry.en or None
+
+
 def map_colors(
     glossary: Glossary, colors: tuple[str, ...], number: str, unmapped: UnmappedCollector
 ) -> tuple[CodedTerm, ...]:

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E5%B7%A8%E7%8D%A3%E3%81%AE%E6%A3%AE",
   "provenance": {
@@ -61,7 +61,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -79,7 +80,9 @@
               "text_jp": "系統：「巨獣」/「機獣」を持つ自分のスピリットがブロックしたとき、ボイドからコア1個をそのスピリットに置く。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『During your opponent's Attack Step』",
+              "header_en": null
             },
             {
               "position": 2,
@@ -94,7 +97,9 @@
               "text_jp": "ステップ開始時、相手のスピリット1体を指定できる。\nそのスピリットは、このステップの最初に可能ならば必ずアタックする。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『During your opponent's Attack Step』",
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],
