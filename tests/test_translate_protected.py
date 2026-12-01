@@ -501,3 +501,25 @@ def test_failed_nested_quote_keeps_its_japanese_and_does_not_fail_the_field(
     assert out[0].status == "machine"
     assert out[0].text == f"Gain 「{jp}」"
     assert "unresolved=1" in caplog.text
+
+
+def test_hiragana_quote_is_rule_text_not_a_name(caplog: pytest.LogCaptureFixture) -> None:
+    e = ScriptedEngine(
+        {"<k0/>を得る": "Gain <k0/>", "相手へのデッキ破棄効果": "deck discard effect"}
+    )
+    with caplog.at_level(logging.INFO):
+        out = _make(e).translate(["「相手へのデッキ破棄効果」を得る"])
+    assert out[0].text == "Gain 「deck discard effect」"
+    assert "unresolved=0" in caplog.text
+
+
+def test_katakana_quote_is_still_romanised() -> None:
+    out = _make(ScriptedEngine({"<k0/>を得る": "Gain <k0/>"})).translate(["「ゼロ」を得る"])
+    assert out[0].text == "Gain 「ゼロ」"  # identity romaniser in the test resolver
+
+
+def test_hiragana_name_in_the_card_name_map_resolves() -> None:
+    g = Glossary(entries={}, legacy_family_aliases=())
+    r = GlossaryResolver(g, card_names={"ぽわぽわプリリン": "Powapowa Pririn"})
+    t = ProtectedTranslator(ScriptedEngine({"<k0/>を得る": "Gain <k0/>"}), r, GLYPHS)
+    assert t.translate(["「ぽわぽわプリリン」を得る"])[0].text == "Gain 「Powapowa Pririn」"
