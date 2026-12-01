@@ -15,10 +15,11 @@ from bs_database.glossary import CLOSED
 from bs_database.ingest.atomic import atomic_write
 from bs_database.normalize.pipeline import TreeResult
 
-REPORT_SCHEMA_VERSION = "1.1.0"
+REPORT_SCHEMA_VERSION = "1.2.0"
 REPORT_JSON = "_report.json"
 REPORT_MD = "_report.md"
 SAMPLE_URLS = 5
+TOP_RESIDUES = 10
 CATEGORIES = ("families", "names", "products")
 
 
@@ -47,6 +48,15 @@ def _coverage(result: TreeResult, category: str) -> dict[str, int]:
     }
 
 
+def _headers(result: TreeResult) -> dict[str, Any]:
+    ranked = sorted(result.header_residues.items(), key=lambda item: (-item[1], item[0]))
+    return {
+        "composed": result.headers_composed,
+        "uncomposed": sum(result.header_residues.values()),
+        "residues": [{"residue": r, "effects": n} for r, n in ranked[:TOP_RESIDUES]],
+    }
+
+
 def build_report(result: TreeResult, engine: str, parsed_dir: Path) -> dict[str, Any]:
     """The report as JSON-ready data. Failed pages are listed relative to ``parsed_dir``."""
     failed = sorted(p.relative_to(parsed_dir).as_posix() for p in result.failed)
@@ -59,6 +69,7 @@ def build_report(result: TreeResult, engine: str, parsed_dir: Path) -> dict[str,
             "warnings": _terms(result.unmapped_pages, closed=False),
         },
         "uncurated": _terms(result.uncurated_pages, closed=None),
+        "headers": _headers(result),
         "translation": {c: _coverage(result, c) for c in CATEGORIES},
     }
 
@@ -99,6 +110,18 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     lines += _term_lines("Unmapped, closed (errors)", report["unmapped"]["closed"])
     lines += _term_lines("Unmapped, warnings (strict fails)", report["unmapped"]["warnings"])
     lines += _term_lines("Uncurated (glossary row without a code)", report["uncurated"])
+    headers = report["headers"]
+    lines += [
+        "## Headers",
+        "",
+        f"Composed: {headers['composed']}. Not composed: {headers['uncomposed']} (`header_en` "
+        "stays empty; not an error).",
+        "",
+    ]
+    if headers["residues"]:
+        lines += ["| Residue | Effects |", "| --- | ---: |"]
+        lines += [f"| {_cell(r['residue'])} | {r['effects']} |" for r in headers["residues"]]
+        lines.append("")
     lines += [
         "## Translation",
         "",

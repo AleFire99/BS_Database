@@ -131,13 +131,28 @@ def test_markdown_lists_sections_and_empty_state(tmp_path: Path) -> None:
     assert "## Failed pages" not in text
 
 
+def test_headers_block_counts_and_orders_residues(tmp_path: Path) -> None:
+    result, report = _fixture_run(tmp_path)
+    headers = report["headers"]
+    assert headers["composed"] == result.headers_composed > 0
+    assert headers["uncomposed"] == sum(result.header_residues.values())
+    counts = [r["effects"] for r in headers["residues"]]
+    assert counts == sorted(counts, reverse=True)
+    assert len(headers["residues"]) <= 10
+    text = render_markdown(report)
+    assert "## Headers" in text
+    assert f"Composed: {headers['composed']}." in text
+    assert "| Residue | Effects |" in text or not headers["residues"]
+
+
 def test_markdown_lists_failed_pages() -> None:
     report = {
-        "schema_version": "1.1.0",
+        "schema_version": "1.2.0",
         "engine": "null",
         "pages": {"written": 0, "failed": ["batspi/x.json"]},
         "unmapped": {"closed": [], "warnings": []},
         "uncurated": [],
+        "headers": {"composed": 0, "uncomposed": 0, "residues": []},
         "translation": {
             c: {
                 "distinct": 0,
@@ -175,7 +190,7 @@ def test_second_run_report_is_byte_equal_and_makes_no_engine_calls(tmp_path: Pat
 
 def test_markdown_escapes_table_cells() -> None:
     report = {
-        "schema_version": "1.1.0",
+        "schema_version": "1.2.0",
         "engine": "null",
         "pages": {"written": 1, "failed": []},
         "unmapped": {
@@ -185,6 +200,7 @@ def test_markdown_escapes_table_cells() -> None:
             ],
         },
         "uncurated": [],
+        "headers": {"composed": 0, "uncomposed": 0, "residues": []},
         "translation": {
             c: {
                 "distinct": 0,

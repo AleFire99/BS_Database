@@ -202,14 +202,18 @@ def map_keywords(
 
 _HEADER_TOKEN = re.compile(
     r"(?P<lv>Lv\d+(?:[・～]Lv\d+)*)|(?P<timing>『[^』]*』)|【(?P<kw>[^】]*)】"
-    r"|(?P<word>フラッシュ|メイン)|(?P<colon>：)|(?P<space>\s+)|(?P<bad>.)",
+    r"|(?P<angle>《[^》]*》|〔[^〕]*〕)|(?P<word>フラッシュ|メイン)|(?P<colon>：)|(?P<space>\s+)|(?P<bad>.)",
     re.DOTALL,
 )
 _DIGITS = re.compile(r"\d+")
 
 
 def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | None]:
-    """``(english, None)`` when ``header`` composes, else ``(None, first offending token)``."""
+    """``(english, None)`` when ``header`` composes, else ``(None, residue of the first stop)``.
+
+    The residue groups the headers that fail alike: ``《…》`` and ``〔…〕`` for any such span,
+    ``【name：…】`` for a parameter that is not digits, otherwise the offending token.
+    """
     parts: list[str] = []
     for m in _HEADER_TOKEN.finditer(header):
         kind, token = m.lastgroup, m.group()
@@ -223,8 +227,10 @@ def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | 
         elif kind == "kw":
             name, _, parameter = m.group("kw").partition("：")
             entry = glossary.lookup("keywords", name)
-            if entry is None or not entry.en or (parameter and not _DIGITS.fullmatch(parameter)):
+            if entry is None or not entry.en:
                 return None, token
+            if parameter and not _DIGITS.fullmatch(parameter):
+                return None, f"【{name}：…】"
             parts.append(f"【{entry.en}{': ' + parameter if parameter else ''}】")
         elif kind == "word":
             entry = glossary.lookup("keywords", token)
@@ -233,6 +239,8 @@ def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | 
             parts.append(entry.en)
         elif kind == "colon":
             parts.append(":")
+        elif kind == "angle":
+            return None, f"{token[0]}…{'》' if token[0] == '《' else '〕'}"
         elif kind == "bad":
             return None, token
     text = " ".join(parts).replace(" :", ":")
@@ -254,7 +262,7 @@ def compose_header(glossary: Glossary, header: str | None) -> str | None:
 
 
 def header_residue(glossary: Glossary, header: str | None) -> str | None:
-    """The first token that stops ``header`` from composing, ``None`` when it composes."""
+    """Why ``header`` does not compose (see ``_compose_header``), ``None`` when it composes."""
     if not header:
         return None
     return _compose_header(glossary, header)[1]

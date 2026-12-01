@@ -295,7 +295,11 @@ def test_compose_header(header: str | None, expected: str | None) -> None:
     assert (rules.header_residue(glossary, header) is None) == (expected is not None or not header)
 
 
-def test_header_residue_is_the_first_offending_token() -> None:
+def test_header_residue_groups_alike_failures() -> None:
     glossary = _header_glossary()
     assert rules.header_residue(glossary, "Lv1【未知】《X》") == "【未知】"
-    assert rules.header_residue(glossary, "フラッシュ《転醒：X》『自分のアタックステップ』") == "《"
+    assert rules.header_residue(glossary, "【バースト：条件】") == "【バースト：…】"
+    assert rules.header_residue(glossary, "Lv1〔注〕") == "〔…〕"
+    assert (
+        rules.header_residue(glossary, "フラッシュ《転醒：X》『自分のアタックステップ』") == "《…》"
+    )
