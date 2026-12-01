@@ -71,6 +71,7 @@ def _gameplay(g: Gameplay, number: str, glossary: Glossary, u: UnmappedCollector
         overclock=g.overclock,
         card_class_jp=g.card_class,
         type_mark_jp=g.type_mark,
+        card_class_en=rules.closed_en(glossary, "card_classes", g.card_class, number, u),
     )
 
 
@@ -82,7 +83,9 @@ def _effect(e: Effect, number: str, glossary: Glossary, u: UnmappedCollector) ->
         label=e.label,
         keywords=rules.map_keywords(glossary, e.keywords, number, u),
         timing_jp=e.timing,
+        timing_en=rules.closed_en(glossary, "timings", e.timing, number, u),
         header_jp=e.header,
+        header_en=rules.compose_header(glossary, e.header),
         text_jp=e.text,
         text_en=None,
         en_source=None,
@@ -169,6 +172,8 @@ class TreeResult:
     ``uncurated_pages`` map ``(kind, jp)`` to the URLs of the pages where it was seen.
     Terms, ``requests`` and ``texts`` describe the parsed tree as pass 1 read it; ``written``
     and ``failed`` are final, so a page that changed or broke between the passes is failed.
+    ``headers_composed`` counts the effects of the written pages whose header got an English
+    text, ``header_residues`` maps why the others did not to an effect count (#157).
     """
 
     written: int
@@ -180,11 +185,28 @@ class TreeResult:
     texts: TranslationRequests = field(default_factory=TranslationRequests)
     unmapped_pages: Mapping[tuple[str, str], frozenset[str]] = field(default_factory=dict)
     uncurated_pages: Mapping[tuple[str, str], frozenset[str]] = field(default_factory=dict)
+    headers_composed: int = 0
+    header_residues: Mapping[str, int] = field(default_factory=dict)
 
     @property
     def closed(self) -> int:
         """Number of closed unmapped terms (errors)."""
         return sum(1 for t in self.unmapped if t.closed)
+
+
+def _count_headers(page: NormalizedPage, glossary: Glossary, residues: dict[str, int]) -> int:
+    """Count the composed headers of ``page`` and tally why the others did not compose."""
+    composed = 0
+    for entry in page.entries:
+        for effect in () if entry.text is None else entry.text.effects:
+            if not effect.header_jp:
+                continue
+            if effect.header_en is not None:
+                composed += 1
+                continue
+            why = rules.header_residue(glossary, effect.header_jp) or "(empty)"
+            residues[why] = residues.get(why, 0) + 1
+    return composed
 
 
 def _load(
@@ -242,6 +264,8 @@ def normalize_tree(
     unmapped_pages: dict[tuple[str, str], set[str]] = {}
     uncurated_pages: dict[tuple[str, str], set[str]] = {}
     good: list[Path] = []
+    composed = 0
+    residues: dict[str, int] = {}
     for path in sorted(parsed_dir.glob("*/*.json")):
         loaded = _load(path, glossary)
         if loaded is None:
@@ -258,6 +282,7 @@ def normalize_tree(
             log.error("%s: closed unmapped terms, page not written", path)
             failed.append(path)
             continue
+        composed += _count_headers(result, glossary, residues)
         present = collect_texts(result)
         all_families.update(present.families)
         all_names.update(present.names)
@@ -297,4 +322,6 @@ def normalize_tree(
         ),
         {k: frozenset(v) for k, v in unmapped_pages.items()},
         {k: frozenset(v) for k, v in uncurated_pages.items()},
+        composed,
+        residues,
     )

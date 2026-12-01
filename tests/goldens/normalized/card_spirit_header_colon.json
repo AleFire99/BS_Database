@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E7%B4%85%E7%8E%89%E3%81%AE%E5%B7%A8%E9%BE%8D%E3%83%9C%E3%83%AB%E3%82%AC%E3%83%B3%E3%83%89",
   "provenance": {
@@ -76,7 +76,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -102,7 +103,9 @@
               "text_jp": "自分のスピリットのコアを、好きなだけこのスピリットに置くことができる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

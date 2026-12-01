@@ -17,7 +17,7 @@ from bs_database.parsers.card_models import (
     ValueDifference,
 )
 
-NORMALIZED_SCHEMA_VERSION = "1.2.0"
+NORMALIZED_SCHEMA_VERSION = "1.3.0"
 
 SOURCE_BATSPI = "batspi"
 SOURCE_MANUAL = "manual"
@@ -130,6 +130,7 @@ class GameplayRecord:
     overclock: Overclock | None
     card_class_jp: str | None = None
     type_mark_jp: str | None = None
+    card_class_en: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +158,8 @@ class EffectRecord:
     text_en: str | None
     en_source: str | None
     en_status: str
+    timing_en: str | None = None
+    header_en: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

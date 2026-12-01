@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E6%96%B0%E4%B8%96%E4%BB%A3%E6%9C%80%E5%8F%AF%E6%84%9B%E5%B0%86%E5%AD%AB%E5%B8%82%20%E9%BB%92%E6%9B%9C%E3%81%AE%E5%BE%92",
   "provenance": {
@@ -90,7 +90,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -105,7 +106,9 @@
               "text_jp": "自分の黄の効果でデッキから、オープンされたか、トラッシュに置かれたこのカードは手札に加えられる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -125,7 +128,9 @@
               "text_jp": "【ミラージュ：コスト3(1)(このカードは手札からセットできる)】",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 3,
@@ -145,7 +150,9 @@
               "text_jp": "自分のカウント+1できる。\nその後、自分はデッキから1枚ドローできる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Mirage is set』",
+              "header_en": "【During Set】 『When this Mirage is set』"
             },
             {
               "position": 4,
@@ -165,7 +172,9 @@
               "text_jp": "【セット中】",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": "【During Set】"
             },
             {
               "position": 5,
@@ -178,7 +187,9 @@
               "text_jp": "自分が系統：「詩姫」を持つカードを召喚/配置するとき、その軽減シンボル1つを満たす。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

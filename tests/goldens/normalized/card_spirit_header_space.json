@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%B3%E3%82%B8%E3%83%AD%E3%83%B3%E3%83%89%E3%83%BB%E3%82%B4%E3%83%AC%E3%83%A0",
   "provenance": {
@@ -83,7 +83,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -105,7 +106,9 @@
               "text_jp": "【バースト：相手のスピリットのアタック後】",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -118,7 +121,9 @@
               "text_jp": "自分のフィールドに【粉砕】/【大粉砕】を持つスピリットが1体以上いるとき、このスピリットカードを召喚する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 3,
@@ -142,7 +147,9 @@
               "text_jp": "相手のデッキを上から、このスピリットのLvと同じ枚数破棄する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit attacks』",
+              "header_en": "Lv1・Lv2・Lv3 【Crush】 『When this Spirit attacks』"
             },
             {
               "position": 4,
@@ -158,7 +165,9 @@
               "text_jp": "自分のスピリットの【粉砕】でコスト4以上のカードを破棄したとき、相手のスピリット1体を疲労させる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": "Lv2・Lv3"
             }
           ],
           "fusion_conditions_jp": [],
@@ -256,7 +265,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -278,7 +288,9 @@
               "text_jp": "【バースト：相手のスピリット/アルティメットのアタック後】",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -291,7 +303,9 @@
               "text_jp": "このカードをコストを支払わずに召喚する。\nその後、相手のデッキを上から3枚破棄する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 3,
@@ -315,7 +329,9 @@
               "text_jp": "相手のデッキを上から、このスピリットのLvと同じ枚数破棄する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit attacks』",
+              "header_en": "Lv1・Lv2・Lv3 【Crush】 『When this Spirit attacks』"
             },
             {
               "position": 4,
@@ -331,7 +347,9 @@
               "text_jp": "「相手へのデッキ破棄効果」でコスト4以上のカードが破棄されたとき、相手のスピリット/アルティメット1体を重疲労させる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": "Lv2・Lv3"
             }
           ],
           "fusion_conditions_jp": [],

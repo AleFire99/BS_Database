@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%B5%E3%83%B3%E3%83%94%E3%83%A9%E3%83%BC%E3%83%BB%E3%83%89%E3%83%A9%E3%82%B4%E3%83%B3",
   "provenance": {
@@ -69,7 +69,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": "光"
+          "type_mark_jp": "光",
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -87,7 +88,9 @@
               "text_jp": "自分のトラッシュにある系統：「星竜」を持つスピリットカード/ブレイヴカード1枚を手札に戻す。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit is summoned』",
+              "header_en": "Lv1・Lv2 『When this Spirit is summoned』"
             },
             {
               "position": 2,
@@ -109,7 +112,9 @@
               "text_jp": "アルティメット以外の自分の「BP破壊効果」の上限を+1000する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": "Lv2 【Charge】"
             }
           ],
           "fusion_conditions_jp": [],

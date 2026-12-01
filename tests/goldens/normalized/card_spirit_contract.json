@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E7%B4%85%E8%93%AE%E3%81%AE%E9%9B%B7%E7%9A%87%E9%BE%8D%E3%82%B8%E3%83%BC%E3%82%AF%E3%83%B4%E3%83%AB%E3%83%A0",
   "provenance": {
@@ -86,7 +86,8 @@
             "bp_bonus": 5000
           },
           "card_class_jp": "契約",
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": "Contract"
         },
         "text": {
           "effects": [
@@ -101,7 +102,9 @@
               "text_jp": "魂状態のこのカードには《契約煌臨》できる。\nこのとき、煌臨するカードに、自分のフィールド/リザーブのコアを好きなだけ置く。\nこのカード/スピリットは、自分のライフ1につき、コストを-1する。\n【契約煌臨元】/【スピリット】Lv1・Lv2『自分のターン』\nブロックされていないこのスピリットは相手の効果を受けない。\n【契約煌臨元】/【スピリット】Lv1・Lv2『このスピリットのアタック時』\n自分のカウント+2する。\nその後、自分のライフのコア1個をトラッシュに置くことで、自分のデッキを上から3枚オープンする。\nその中の「紅蓮」/「ヴルム」/「クシナ」1枚ずつを手札に加える。\n残ったカードは破棄する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],

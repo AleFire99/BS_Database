@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E7%84%94%E7%AB%9C%E7%BF%BC%E4%BA%BA%E3%83%9E%E3%83%BB%E3%83%89%E3%83%BC",
   "provenance": {
@@ -83,7 +83,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [],
@@ -177,7 +178,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [],
@@ -278,7 +280,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -293,7 +296,9 @@
               "text_jp": "このカードの軽減シンボルは紫/緑/白/黄/青としても扱う。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -310,7 +315,9 @@
               "text_jp": "自分か相手のカードがセットされている間、お互いのバーストは破棄されず、手札/デッキに戻らない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": "Lv1・Lv2・Lv3"
             },
             {
               "position": 3,
@@ -326,7 +333,9 @@
               "text_jp": "このスピリットは相手のバースト効果を受けない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit attacks or blocks』",
+              "header_en": "Lv2・Lv3 『When this Spirit attacks or blocks』"
             }
           ],
           "fusion_conditions_jp": [],

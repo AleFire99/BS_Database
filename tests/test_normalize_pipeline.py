@@ -3,6 +3,7 @@
 import hashlib
 import json
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,23 @@ def test_codes_and_name_fields() -> None:
     assert {p.rarity_code for p in result.printings} == {"C"}
 
 
+def test_header_that_fails_keeps_the_timing_english() -> None:
+    page = parse_fixture("card_spirit_header_timing.html")
+    entry = page.entries[0]
+    assert entry.text is not None
+    effects = tuple(
+        replace(e, header="《転醒：X》" + (e.header or "")) if e.timing else e
+        for e in entry.text.effects
+    )
+    text = replace(entry.text, effects=effects)
+    page = replace(page, entries=(replace(entry, text=text), *page.entries[1:]))
+    result = normalize_page(page, real_glossary())
+    assert result.entries[0].text is not None
+    timed = [e for e in result.entries[0].text.effects if e.timing_jp]
+    assert timed
+    assert all(e.timing_en and e.header_en is None for e in timed)
+
+
 def test_pending_when_no_batspi_name() -> None:
     result = normalize_page(parse_fixture("card_spirit.html"), real_glossary())
     entry = result.entries[0]
@@ -90,7 +108,7 @@ def test_tree_writes_same_stem_and_is_idempotent(tmp_path: Path) -> None:
     for src in sources:
         target = out / "batspi" / src.name
         document = json.loads(target.read_text(encoding="utf-8"))
-        assert document["schema_version"] == "1.2.0"
+        assert document["schema_version"] == "1.3.0"
         assert document["parsed_schema_version"] == "2.1.0"
         assert document["provenance"]["source"] == "batspi"
     snapshot = _hash_tree(out)

@@ -157,6 +157,8 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q054 | info | A card has no image on any printing | 23 |
 | Q055 | info | A spirit, brave or ultimate card has no effects | 365 |
 
+Q034 also counts the `フラッシュ` and `メイン` keyword rows (#157): they are header-only words, never used as `【】` keywords.
+
 Q035 is not used. Rules that were rejected: keys that `UNIQUE` already covers, "a number belongs to two cards" (the schema makes it impossible), reduction above cost (155 real cards), product date ranges.
 
 Loader warning kinds (the key is the finding id; "Full" is the count on the full data):
