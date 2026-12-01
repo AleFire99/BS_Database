@@ -15,19 +15,57 @@ from bs_database.glossary import CLOSED
 from bs_database.ingest.atomic import atomic_write
 from bs_database.normalize.pipeline import TreeResult
 
-REPORT_SCHEMA_VERSION = "1.2.0"
+REPORT_SCHEMA_VERSION = "1.3.0"
 REPORT_JSON = "_report.json"
 REPORT_MD = "_report.md"
 SAMPLE_URLS = 5
 TOP_RESIDUES = 10
 CATEGORIES = ("families", "names", "products")
+TEXT_CATEGORIES = ("effects", "flavors", "conditions")
 TEXT_FAILED_LIMIT = 0.02  # --strict fails above this share of failed distinct texts (ADR 0012)
+
+
+def text_coverage(result: TreeResult) -> dict[str, Any]:
+    """Coverage of the effect, flavor and condition texts, per field and over their union.
+
+    Counts are of distinct Japanese strings. ``texts`` is the union (a string used in two fields
+    counts once), the same denominator as the ``--strict`` check.
+    """
+    out: dict[str, Any] = {}
+
+    def status(text: str) -> str:
+        found = result.text_translations.get(text)  # no result without a text translator
+        return found.status if found else "pending"
+
+    union_texts = set(result.text_translations)
+    for category in TEXT_CATEGORIES:
+        requested = getattr(result.text_requests, category)
+        union_texts.update(requested)
+        statuses = [status(t) for t in requested]
+        out[category] = {
+            "distinct": len(requested),
+            "from_glossary_or_batspi": 0,
+            "chars_to_translate": sum(len(t) for t in requested),
+            "machine": statuses.count("machine"),
+            "pending": statuses.count("pending"),
+            "failed": statuses.count("failed"),
+        }
+    union = [status(t) for t in sorted(union_texts)]
+    out["texts"] = {
+        "distinct": len(union),
+        "machine": union.count("machine"),
+        "pending": union.count("pending"),
+        "failed": union.count("failed"),
+        "failed_share": round(union.count("failed") / len(union), 4) if union else 0.0,
+        "limit": TEXT_FAILED_LIMIT,
+    }
+    return out
 
 
 def text_failures(result: TreeResult) -> tuple[int, int]:
     """``(failed, distinct)`` over the effect, flavor and condition texts of the run."""
-    statuses = [r.status for r in result.text_translations.values()]
-    return statuses.count("failed"), len(statuses)
+    texts = text_coverage(result)["texts"]
+    return texts["failed"], texts["distinct"]
 
 
 def _terms(pages: Mapping[tuple[str, str], frozenset[str]], *, closed: bool | None) -> list[Any]:
@@ -77,7 +115,7 @@ def build_report(result: TreeResult, engine: str, parsed_dir: Path) -> dict[str,
         },
         "uncurated": _terms(result.uncurated_pages, closed=None),
         "headers": _headers(result),
-        "translation": {c: _coverage(result, c) for c in CATEGORIES},
+        "translation": {c: _coverage(result, c) for c in CATEGORIES} | text_coverage(result),
     }
 
 
@@ -100,6 +138,14 @@ def _term_lines(title: str, terms: list[dict[str, Any]]) -> list[str]:
         sample = t["samples"][0] if t["samples"] else ""
         lines.append(f"| {_cell(t['kind'])} | {_cell(t['jp'])} | {t['pages']} | {_cell(sample)} |")
     return [*lines, ""]
+
+
+def _row(label: str, c: Mapping[str, Any], glossary: object, chars: object) -> str:
+    share = f"{100 * c['failed'] / c['distinct']:.1f}%" if c["distinct"] else "0.0%"
+    return (
+        f"| {label} | {c['distinct']} | {glossary} | {chars} | {c['machine']} | {c['pending']} "
+        f"| {c['failed']} | {share} |"
+    )
 
 
 def render_markdown(report: Mapping[str, Any]) -> str:
@@ -133,15 +179,14 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         "## Translation",
         "",
         "| Category | Distinct | Glossary or batspi | To translate (chars) | Machine | Pending "
-        "| Failed |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Failed | Failed % |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for category in CATEGORIES:
+    for category in (*CATEGORIES, *TEXT_CATEGORIES):
         c = report["translation"][category]
-        lines.append(
-            f"| {category} | {c['distinct']} | {c['from_glossary_or_batspi']} | "
-            f"{c['chars_to_translate']} | {c['machine']} | {c['pending']} | {c['failed']} |"
-        )
+        lines.append(_row(category, c, c["from_glossary_or_batspi"], c["chars_to_translate"]))
+    t = report["translation"]["texts"]
+    lines.append(_row("total texts", t, "", ""))
     return "\n".join([*lines, ""])
 
 

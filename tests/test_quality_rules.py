@@ -53,6 +53,7 @@ FAILING: dict[str, Mutation] = {
         "UPDATE products SET code = NULL",
         "INSERT INTO products (id, name_jp, product_type_id) VALUES (2, 'ブースター', 1)",
     ),
+    "Q024": _sql("UPDATE card_effects SET text_en = 'Draw <k id=3/> cards' WHERE id = 1"),
     "Q030": _sql("UPDATE cards SET name_en = NULL"),
     "Q031": _sql("UPDATE products SET name_en = NULL"),
     "Q032": _sql("UPDATE families SET name_en = NULL"),
@@ -66,6 +67,8 @@ FAILING: dict[str, Mutation] = {
     ),
     "Q039": _sql("UPDATE card_levels SET level = 4 WHERE id = 2"),
     "Q040": _sql("UPDATE printings SET note_jp = '新規イラスト「」' WHERE id = 1"),
+    "Q041": _sql("UPDATE card_effects SET text_en = 'Draw ドロー cards' WHERE id = 1"),
+    "Q042": _sql("UPDATE card_effects SET text_en = NULL, en_source_id = NULL, en_status_id = 4"),
     "Q050": _sql("UPDATE card_effects SET text_en = NULL WHERE id = 1"),
     "Q051": _sql("UPDATE card_effects SET text_jp = 'Lv1-2『召喚時』効果' WHERE id = 2"),
     "Q052": _sql("UPDATE card_colors SET color_id = 2"),
@@ -163,3 +166,119 @@ def test_flavor_provenance_is_checked_apart_from_the_name() -> None:
     conn = clean_db()
     conn.execute("UPDATE cards SET flavor_text_en = 'A hound.', flavor_en_source_id = 3")
     assert {f.id for f in run_rules(conn)} & {"Q020", "Q021", "Q022"} == {"Q020"}
+
+
+def _fired(rule_id: str, *statements: str) -> bool:
+    conn = clean_db()
+    for statement in statements:
+        conn.execute(statement)
+    return rule_id in {f.id for f in run_rules(conn)}
+
+
+@pytest.mark.parametrize(
+    "residue", ["<k id=3>x</k>", "a </k> b", "x <k/> y", "x ⟦1⟧ y", "pay {0} now", "pay {12}"]
+)
+def test_q024_flags_each_placeholder_form_in_any_status(residue: str) -> None:
+    for status in (2, 3):  # machine, reviewed
+        assert _fired(
+            "Q024",
+            f"UPDATE card_effects SET text_en = '{residue}', en_status_id = {status} WHERE id = 1",
+        )
+
+
+@pytest.mark.parametrize(
+    "update",
+    [
+        "UPDATE cards SET name_en = 'A {0}' WHERE id = 1",
+        "UPDATE cards SET flavor_text_en = 'A <k' WHERE id = 1",
+        "UPDATE cards SET card_class_en = 'A />' WHERE id = 1",
+        "UPDATE card_effects SET timing_en = 'A ⟦' WHERE id = 1",
+        "UPDATE products SET name_en = 'A {3}'",
+        "UPDATE families SET name_en = 'A </k>'",
+    ],
+)
+def test_q024_covers_every_english_column(update: str) -> None:
+    assert _fired("Q024", update)
+
+
+def test_q024_ignores_plain_braces_and_angle_brackets() -> None:
+    assert not _fired("Q024", "UPDATE card_effects SET text_en = 'a {x} <b> c' WHERE id = 1")
+
+
+def test_q024_covers_the_condition_texts() -> None:
+    assert _fired(
+        "Q024",
+        "INSERT INTO brave_details (card_id, fusion_condition_en, en_status_id)"
+        " VALUES (1, '{0}', 2)",
+    )
+    assert _fired(
+        "Q024",
+        "INSERT INTO ultimate_details (card_id, summon_condition_en, en_status_id)"
+        " VALUES (1, '⟦1⟧', 2)",
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "fires"),
+    [
+        ("Draw ドロー cards", True),
+        ("Draw ﾄﾞﾛｰ cards", True),
+        ("Draw 【ドロー】 cards", False),
+        ("Draw 「ドロー」 cards", False),
+        ("Draw 『When 「ドロー」 here』 cards", False),
+        ("Draw 『ドロー』 ドロー", True),
+        ("Plain English", False),
+    ],
+)
+def test_q041_counts_only_japanese_outside_brackets(text: str, fires: bool) -> None:
+    assert _fired("Q041", f"UPDATE card_effects SET text_en = '{text}' WHERE id = 1") is fires
+
+
+def test_q041_applies_to_machine_text_only() -> None:
+    update = "UPDATE card_effects SET text_en = 'ドロー', en_status_id = {} WHERE id = 1"
+    assert _fired("Q041", update.format(2))
+    assert not _fired("Q041", update.format(3))  # reviewed
+
+
+def test_q041_covers_names() -> None:
+    assert _fired("Q041", "UPDATE families SET name_en = 'ドラゴン', en_status_id = 2")
+
+
+def test_q021_pins_empty_machine_effect_text_and_conditions() -> None:
+    assert _fired(
+        "Q021", "UPDATE card_effects SET text_en = NULL, en_source_id = NULL WHERE id = 1"
+    )
+    assert _fired("Q021", "UPDATE card_effects SET text_en = ' ' WHERE id = 1")
+    assert _fired("Q021", "INSERT INTO brave_details (card_id, en_status_id) VALUES (1, 2)")
+    assert _fired("Q021", "INSERT INTO ultimate_details (card_id, en_status_id) VALUES (1, 2)")
+
+
+def _effects(failed: int, total: int) -> list[str]:
+    rows = ["DELETE FROM card_effect_levels", "DELETE FROM card_effect_keywords"]
+    rows.append("DELETE FROM card_effects")
+    for i in range(total):
+        status = 4 if i < failed else 2
+        en = "NULL" if i < failed else "'Text'"
+        source = "NULL" if i < failed else "5"
+        rows.append(
+            "INSERT INTO card_effects (id, card_id, position, effect_kind_id, text_jp, text_en,"
+            f" en_source_id, en_status_id) VALUES ({i + 1}, 1, {i + 1}, 2, 'x', {en}, {source},"
+            f" {status})"
+        )
+    return rows
+
+
+@pytest.mark.parametrize(
+    ("failed", "total", "fires"), [(0, 50, False), (1, 50, False), (2, 50, True)]
+)
+def test_q042_fires_only_above_two_percent(failed: int, total: int, fires: bool) -> None:
+    assert _fired("Q042", *_effects(failed, total)) is fires
+
+
+def test_q042_is_quiet_without_effects() -> None:
+    assert not _fired(
+        "Q042",
+        "DELETE FROM card_effect_levels",
+        "DELETE FROM card_effect_keywords",
+        "DELETE FROM card_effects",
+    )

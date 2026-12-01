@@ -31,6 +31,25 @@ SELECT t.kind || ' ' || t.id FROM t JOIN translation_statuses s ON s.id = t.stat
 WHERE {where} ORDER BY t.kind, t.id
 """
 
+# Every English text column, with or without a status: a leaked placeholder is a bug in any of them.
+_LEAK = """
+WITH t(kind, id, en) AS (
+    SELECT 'card', id, name_en FROM cards
+    UNION ALL SELECT 'card flavor', id, flavor_text_en FROM cards
+    UNION ALL SELECT 'card class', id, card_class_en FROM cards
+    UNION ALL SELECT 'effect timing', id, timing_en FROM card_effects
+    UNION ALL SELECT 'effect', id, text_en FROM card_effects
+    UNION ALL SELECT 'product', id, name_en FROM products
+    UNION ALL SELECT 'family', id, name_en FROM families
+    UNION ALL SELECT 'brave', card_id, fusion_condition_en FROM brave_details
+    UNION ALL SELECT 'ultimate', card_id, summon_condition_en FROM ultimate_details
+)
+SELECT kind || ' ' || id FROM t
+WHERE en LIKE '%<k%' OR en LIKE '%</k%' OR en LIKE '%/>%' OR en LIKE '%⟦%'
+   OR en GLOB '*{[0-9]*}*'
+ORDER BY kind, id
+"""
+
 RULES: tuple[Rule, ...] = (
     Rule("Q001", E, "A foreign key points to a missing row", "PRAGMA foreign_key_check"),
     Rule(
@@ -209,6 +228,12 @@ RULES: tuple[Rule, ...] = (
         " GROUP BY name_jp HAVING count(*) > 1 ORDER BY name_jp",
     ),
     Rule(
+        "Q024",
+        E,
+        "English text with placeholder residue left by the translation protection (ADR 0012)",
+        _LEAK,
+    ),
+    Rule(
         "Q030",
         W,
         "A card has no English name",
@@ -284,6 +309,20 @@ RULES: tuple[Rule, ...] = (
         " FROM printings p JOIN card_numbers n ON n.id = p.card_number_id"
         " WHERE p.detail_jp LIKE '%「」%' OR p.note_jp LIKE '%「」%'"
         " OR p.detail_jp GLOB '*<*>*' OR p.note_jp GLOB '*<*>*' ORDER BY p.id",
+    ),
+    Rule(
+        "Q041",
+        W,
+        "Machine English that kept Japanese outside brackets, so it was left untranslated (#160)",
+        _ENGLISH.format(where="s.code = 'machine' AND jp_outside_brackets(en)"),
+    ),
+    Rule(
+        "Q042",
+        W,
+        "More than 2% of the effect texts failed to translate (ADR 0012 decision 9)",
+        "SELECT 'effect failed ' || f || '/' || n || ' (' || round(100.0 * f / n, 1) || '%)'"
+        " FROM (SELECT sum(s.code = 'failed') f, count(*) n FROM card_effects e"
+        " JOIN translation_statuses s ON s.id = e.en_status_id) WHERE n > 0 AND f * 50 > n",
     ),
     Rule(
         "Q050",
