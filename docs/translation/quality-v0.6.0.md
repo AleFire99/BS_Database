@@ -2,7 +2,7 @@
 
 Results of the first full-corpus run of the machine translation (engine `quickmt-ja-en+prot3`, [ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md)) and of the 200-row review of the effect texts ([#161](https://github.com/AleFire99/BS_Database/issues/161), epic [#147](https://github.com/AleFire99/BS_Database/issues/147)). The engine, cache and statuses are described in [translation.md](../architecture/translation.md).
 
-> Status: skeleton. The run numbers and the review results are filled in as the run and the grading finish.
+> Status: run recorded (2026-12-01); the review results are filled in after the owner grades the sample.
 
 ## Bars
 
@@ -18,12 +18,13 @@ A row is `ok` when it is understandable and rules-correct. The failed share is m
 The run writes into a new directory and the tree is swapped in afterwards, so that the tests never read a half-written `data/normalized`. Everything under `data/` is git-ignored.
 
 ```bash
-BSDB_NORMALIZED_DIR=data/normalized_new uv run bsdb normalize     # not --strict: the output always exists
-uv run bsdb build --out data/battle_spirits.db --built-at <ISO timestamp>   # build from the new tree
-uv run python tests/tools/sample_translations.py sample data/battle_spirits.db --seed 161 --n 200 \
+BSDB_NORMALIZED_DIR=data/normalized161 uv run bsdb normalize     # not --strict: the output always exists
+mv data/normalized data/normalized.pre161 && mv data/normalized161 data/normalized   # swap
+uv run bsdb build --out data/battle_spirits161.db   # build from the new tree
+uv run python tests/tools/sample_translations.py sample data/battle_spirits161.db --seed 161 --n 200 \
     --out data/review/translation_sample.csv
 uv run python tests/tools/sample_translations.py score data/review/translation_sample.csv \
-    --report data/normalized_new/_report.json
+    --report data/normalized/_report.json
 ```
 
 Resuming after an interruption is a re-run of the same command: results are cached per string, and `failed` and `pending` are never cached.
@@ -32,21 +33,25 @@ Resuming after an interruption is a re-run of the same command: results are cach
 
 | Item | Value |
 | --- | --- |
-| Engine | TBD |
-| Pages written / failed | TBD |
-| Wall time, hardware | TBD |
-| Re-run (pure cache hit, `sent=0`) | TBD |
+| Engine | `quickmt-ja-en` (names, products, families), `quickmt-ja-en+prot3` (texts), CPU int8 |
+| Pages written / failed | 13,480 / 0 (0 unmapped, 0 closed misses) |
+| Wall time, hardware | 23 min 40 s, AMD Ryzen 5 5600X (6 cores), 0.8 GB peak RSS; 48,773 strings sent to the engine (1.78 M chars), incl. nested segments |
+| Re-run from the cache | 32 s, identical output; only the 19 engine-level failures are re-sent (failures are never cached) |
 
 Coverage per field (distinct Japanese texts):
 
 | Field | Distinct | Machine | Failed | Pending |
 | --- | ---: | ---: | ---: | ---: |
-| Effects | TBD | TBD | TBD | TBD |
-| Flavor texts | TBD | TBD | TBD | TBD |
-| Conditions | TBD | TBD | TBD | TBD |
-| All texts | TBD | TBD | TBD | TBD |
+| Effects | 23,981 | 23,800 | 181 (0.8%) | 0 |
+| Flavor texts | 11,398 | 11,354 | 44 (0.4%) | 0 |
+| Conditions | 357 | 357 | 0 | 0 |
+| All texts | 35,736 | 35,511 | 225 (0.6%) | 0 |
 
-Build report: Q024 (must be 0), Q041, Q042 and Q050 counts: TBD.
+Names, products and families: 12,165 machine (plus 2,532 batspi names and 313 families from the glossary), 0 failed.
+
+The protection log reports 23 sentence-split retries and 7,788 unresolved spans or fallbacks (approximate, see translation.md); 225 fields failed validation and keep `text_en` NULL.
+
+Build report (`data/battle_spirits161.db`): **Q024 = 0** (after `f7ef5db`: the first build flagged two real card names ending in `<Kai>` because `LIKE` is case-insensitive), **Q041 = 28** warnings (15 flavor, 10 names, 1 effect, a few more for other kinds: rare kanji the engine left in place, e.g. `Airborne 蜥蜴Koellow`), **Q042 = 0** (failed effects 0.8% < 2%), **Q050 = 185** info (effects without English: the 181 failed plus empty texts).
 
 ## Review sample
 
