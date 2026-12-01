@@ -215,6 +215,11 @@ def test_family_label_gets_a_space_before_a_non_space() -> None:
 def _param_resolver() -> GlossaryResolver:
     kw = {"ミラージュ": "Mirage", "チーム": "Team", "重装甲": "Heavy Armor", "強襲": "Assault"}
     kw |= {"転召": "Tribute", "転醒": "Rebirth"}
+    kw |= {
+        "百華繚乱": "Hundred Flowers in Bloom",
+        "アブソリューツ": "Absoluts",
+        "ルミナス": "Luminous",
+    }
     sym = {"赤": "Red", "緑": "Green", "青": "Blue", "紫": "Purple"}
     g = Glossary(
         entries={
@@ -244,7 +249,7 @@ def _plan(jp: str) -> SpanPlan | None:
             "【Mirage: Cost 4(Purple 2 Blue 1) ({0})】",
             ("このカードは手札からセットできる",),
         ),
-        ("【チーム：百華繚乱/アブソリューツ】", "【Team: rom(百華繚乱)/rom(アブソリューツ)】", ()),
+        ("【チーム：百華繚乱/アブソリューツ】", "【Team: Hundred Flowers in Bloom/Absoluts】", ()),
         ("【重装甲：緑/青】", "【Heavy Armor: Green/Blue】", ()),
         ("【強襲：1】", "【Assault: 1】", ()),
         ("【コスト4(3)】", "【Cost 4(3)】", ()),
@@ -310,6 +315,8 @@ def test_render_plan_fills_slots_and_keeps_the_japanese_when_missing() -> None:
         ("〔コスト3以上(このカード)〕", "〔{0}〕", ("コスト3以上(このカード)",)),
         ("【転召：ボイド/トラッシュ】", "【Tribute: {0}】", ("ボイド/トラッシュ",)),
         ("【チーム：A/B】", "【Team: rom(A)/rom(B)】", ()),
+        ("【チーム：ルミナス】", "【Team: Luminous】", ()),
+        ("【チーム：ルミナス/ZZ】", "【Team: Luminous/rom(ZZ)】", ()),
         ("【重装甲：緑/青】", "【Heavy Armor: Green/Blue】", ()),
     ],
 )
@@ -323,3 +330,12 @@ def test_cost_qualifier_fallback_and_name_lists_only_for_team(
 
 def test_cost_keyword_that_is_not_a_cost_stays_japanese() -> None:
     assert _plan("【コスト3以上(このカード)】") is None
+
+
+def test_team_names_from_keywords_do_not_count_as_fallbacks() -> None:
+    r = _param_resolver()
+    for jp in ("【チーム：百華繚乱/アブソリューツ】", "【チーム：ルミナス】"):
+        assert plan_span(protect(jp, PAT)[1][0], r) is not None
+    assert r.fallbacks == 0
+    assert plan_span(protect("【チーム：未知】", PAT)[1][0], r) is not None
+    assert r.fallbacks == 1
