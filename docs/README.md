@@ -24,6 +24,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [architecture/build.md](architecture/build.md) | `bsdb build`: normalized to SQLite flow (mermaid), card grouping, product, printing and image rules, determinism, dropped fields, quality rules and severities, build report |
 | [architecture/normalization.md](architecture/normalization.md) | `bsdb normalize`: parsed to normalized flow, rules, translation wiring, protected text phase (#159), product-code prefix and product-name keyword rules, review command, known gaps, unmapped and uncurated terms, `--strict`, the report, normalized document shape |
 | [architecture/translation.md](architecture/translation.md) | Translator: engines (quickmt, null), SQLite cache, character budget, statuses, model setup, third-party models, wiring into `bsdb normalize` |
+| [translation/quality-v0.6.0.md](translation/quality-v0.6.0.md) | Translation quality of the first full-corpus run: run numbers, the 200-row review of the effect texts, defect classes and the verdict against the bars (#161) |
 | [configuration.md](configuration.md) | Settings and `BSDB_*` environment variables |
 | [adr/README.md](adr/README.md) | Architecture Decision Records index |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute (workflow, commits, tooling) |
