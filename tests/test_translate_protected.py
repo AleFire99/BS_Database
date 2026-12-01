@@ -9,6 +9,7 @@ from fakes import ScriptedEngine
 from bs_database.glossary import Entry, Glossary
 from bs_database.translate.protect import GlossaryResolver, protect, span_pattern
 from bs_database.translate.protected import PROTECTION_VERSION, ProtectedTranslator
+from bs_database.translate.types import Translator
 
 GLYPHS = ["赤", "青"]
 
@@ -30,7 +31,7 @@ def _make(engine: ScriptedEngine, *, retry: bool = True) -> ProtectedTranslator:
 
 def test_name_and_pair_check() -> None:
     t = _make(ScriptedEngine())
-    assert t.name == f"scripted+prot{PROTECTION_VERSION}" == "scripted+prot1"
+    assert t.name == f"scripted+prot{PROTECTION_VERSION}" == "scripted+prot2"
     with pytest.raises(ValueError, match="unsupported"):
         t.translate(["a"], src="jp", tgt="jp")
 
@@ -40,13 +41,13 @@ def test_multi_line_field_is_one_engine_call_and_rejoined() -> None:
     out = _make(e).translate(["【ダブルシンボル】を持つ\n二行目", "二行目"])
     assert e.calls == [["<k0/>を持つ", "二行目", "二行目"]]
     assert [(r.text, r.status, r.engine) for r in out] == [
-        ("Has 【Double Symbol】\nSecond line", "machine", "scripted+prot1"),
-        ("Second line", "machine", "scripted+prot1"),
+        ("Has 【Double Symbol】\nSecond line", "machine", "scripted+prot2"),
+        ("Second line", "machine", "scripted+prot2"),
     ]
 
 
 def test_blank_texts_are_pending_and_never_sent() -> None:
-    e = ScriptedEngine()
+    e = ScriptedEngine({"あ": "A"})
     out = _make(e).translate(["", "  \n ", "あ"])
     assert [r.status for r in out] == ["pending", "pending", "machine"]
     assert e.calls == [["あ"]]
@@ -119,11 +120,13 @@ def test_failed_beats_pending_in_a_field() -> None:
 def test_order_and_length_are_preserved_and_unresolved_is_logged(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    e = ScriptedEngine()
+    e = ScriptedEngine(
+        {"あ": "A", "<k0/>い": "<k0/> i", "<k0/>う": "<k0/> u", "え": "E"},
+    )
     texts = ["あ", "", "【未知】い", "赤青う", "え"]
     with caplog.at_level(logging.INFO):
         out = _make(e).translate(texts)
-    assert [r.text for r in out] == ["あ", None, "【未知】い", "Red Blueう", "え"]
+    assert [r.text for r in out] == ["A", None, "【未知】 i", "Red Blue u", "E"]
     assert "unresolved=1" in caplog.text
 
 
@@ -136,7 +139,7 @@ def test_cache_below_protection(tmp_path: Path) -> None:
     t = ProtectedTranslator(CachedTranslator(e, cache), _resolver(), GLYPHS)
     first = t.translate(["【ダブルシンボル】を得る"])
     assert first[0].text == "Gain 【Double Symbol】"
-    assert first[0].engine == "scripted+prot1"
+    assert first[0].engine == "scripted+prot2"
     assert len(e.calls) == 1
     # a glossary edit applies without an engine call
     g = Glossary(
@@ -174,10 +177,16 @@ def test_round_trip_property() -> None:
         expected = re.sub(r"Family:(?=\S)", "Family: ", expected)  # a space before what follows
         cases.append(("".join(parts), expected))
     texts = [c[0] for c in cases]
-    out = _make(ScriptedEngine()).translate(texts)  # the echo engine keeps the tokens
+    # the engine returns "ok " + the masked line: tokens intact, and Latin so no case is
+    # failed by the identical-text guard; every restored text is checked
+    script = {
+        protect(t, span_pattern(GLYPHS))[0]: "ok " + protect(t, span_pattern(GLYPHS))[0]
+        for t in texts
+    }
+    out = _make(ScriptedEngine(script)).translate(texts)
     for (src, expected), r in zip(cases, out, strict=True):
         if src.strip():
-            assert (r.status, r.text) == ("machine", expected.strip() or expected), src
+            assert (r.status, r.text) == ("machine", ("ok " + expected).strip()), src
 
 
 def test_golden_effect_text() -> None:
@@ -216,8 +225,10 @@ def test_retry_does_not_split_inside_a_span() -> None:
 
 def test_romanised_fallback_is_counted_as_unresolved(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO):
-        out = _make(ScriptedEngine()).translate(["「未登録」", "「ミカド」"])
-    assert [r.text for r in out] == ["「未登録」", "「Mikado」"]
+        out = _make(ScriptedEngine({"<k0/>を得る": "Gain <k0/>"})).translate(
+            ["「未登録」を得る", "「ミカド」を得る"]
+        )
+    assert [r.text for r in out] == ["Gain 「未登録」", "Gain 「Mikado」"]
     assert "unresolved=1" in caplog.text
 
 
@@ -277,3 +288,186 @@ def test_mixed_batch_maps_every_field_to_its_result() -> None:
         ("machine", "One"),
     ]
     assert e.calls == [["一", "二", "<k0/>悪い", "良い", "良い", "一"]]
+
+
+# --- parameter spans and nested segments (#167) -----------------------------------------
+
+MIRAGE = "【ミラージュ：コスト4(2)(このカードは手札からセットできる)】"
+SET = "このカードは手札からセットできる"
+
+
+def _param_make(engine: Translator) -> ProtectedTranslator:
+    g = Glossary(
+        entries={
+            "keywords": (
+                Entry("ミラージュ", "m", "Mirage", ""),
+                Entry("転醒", "r", "Rebirth", ""),
+                Entry("ダブルシンボル", "d", "Double Symbol", ""),
+            ),
+            "symbols": (Entry("赤", "red", "Red", ""), Entry("青", "blue", "Blue", "")),
+        },
+        legacy_family_aliases=(),
+    )
+    return ProtectedTranslator(engine, GlossaryResolver(g), GLYPHS)
+
+
+def test_nested_segment_is_translated_in_the_same_single_call() -> None:
+    e = ScriptedEngine({"<k0/>を得る": "Gain <k0/>", SET: "You can set this card from your hand."})
+    [r] = _param_make(e).translate([f"{MIRAGE}を得る"])
+    assert r.text == "Gain 【Mirage: Cost 4(2) (You can set this card from your hand)】"
+    assert r.status == "machine"
+    assert e.calls == [["<k0/>を得る", SET]]
+
+
+def test_same_nested_text_is_sent_once() -> None:
+    e = ScriptedEngine({SET: "Set it."})
+    _param_make(e).translate([MIRAGE, f"{MIRAGE}\n{MIRAGE}"])
+    assert [t for call in e.calls for t in call].count(SET) == 1
+    assert len(e.calls) == 1
+
+
+@pytest.mark.parametrize("how", ["bad", "pending"])
+def test_bad_or_pending_nested_keeps_the_japanese_and_never_fails_the_field(
+    how: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    e = ScriptedEngine({SET: None}) if how == "bad" else ScriptedEngine(pending=frozenset({SET}))
+    with caplog.at_level(logging.INFO, logger="bs_database.translate.protected"):
+        [r] = _param_make(e).translate([MIRAGE])
+    assert (r.text, r.status) == (f"【Mirage: Cost 4(2) ({SET})】", "machine")
+    assert "failed=0 unresolved=1" in caplog.text
+
+
+def test_nested_text_loses_its_trailing_stop_and_spans_inside_resolve() -> None:
+    e = ScriptedEngine({"自分のカウント3以上": "Count 3 or more.", "転醒は<k0/>": "Not <k0/>."})
+    [r] = _param_make(e).translate(["【転醒：自分のカウント3以上(転醒は《転醒》)】"])
+    assert r.text == "【Rebirth: Count 3 or more (Not 《Rebirth》)】"
+
+
+def test_qualifier_with_an_unknown_head_is_one_nested_segment() -> None:
+    e = ScriptedEngine({"ターンに1回：同名": "Once per turn: same name"})
+    [r] = _param_make(e).translate(["〔ターンに1回：同名〕"])
+    assert r.text == "〔Once per turn: same name〕"
+
+
+def test_bad_line_still_fails_the_field_with_a_plan() -> None:
+    e = ScriptedEngine({"<k0/>を得る": "Gain"})
+    [r] = _param_make(e).translate([f"{MIRAGE}を得る"])
+    assert r.status == "failed"
+
+
+def test_nested_text_is_cached_below_protection_and_glossary_edits_apply(tmp_path: Path) -> None:
+    from bs_database.translate.cache import TranslationCache
+    from bs_database.translate.cached import CachedTranslator
+
+    inner = ScriptedEngine({"<k0/>": "<k0/>", SET: "Set it."})
+    cached = CachedTranslator(inner, TranslationCache(tmp_path / "t.db"))
+    first = _param_make(cached).translate([MIRAGE])
+    again = _param_make(cached).translate([MIRAGE])
+    assert first == again
+    assert len(inner.calls) == 1
+    assert first[0].text == "【Mirage: Cost 4(2) (Set it)】"
+
+
+def test_field_whose_english_is_its_japanese_fails() -> None:
+    e = ScriptedEngine()  # echo
+    out = _param_make(e).translate(["【アクセル】", "あ", "いう。"])
+    assert [r.status for r in out] == ["failed"] * 3
+
+
+def test_no_latin_in_the_result_fails_even_if_it_changed() -> None:
+    out = _param_make(ScriptedEngine({"あ": "い"})).translate(["あ"])
+    assert out[0].status == "failed"
+
+
+def test_latin_source_that_comes_back_as_it_was_is_machine() -> None:
+    out = _param_make(ScriptedEngine()).translate(["WILLE", "ELS 2"])
+    assert [(r.status, r.text) for r in out] == [("machine", "WILLE"), ("machine", "ELS 2")]
+
+
+def test_parameter_span_alone_is_machine_with_latin() -> None:
+    e = ScriptedEngine({SET: "Set it."})
+    [r] = _param_make(e).translate([MIRAGE])
+    assert (r.status, r.text) == ("machine", "【Mirage: Cost 4(2) (Set it)】")
+
+
+_PARAM_SPANS = {
+    MIRAGE: "【Mirage: Cost 4(2) (Set it)】",
+    "【ミラージュ：コスト4(赤2青1)(このカードは手札からセットできる)】": (
+        "【Mirage: Cost 4(Red 2 Blue 1) (Set it)】"
+    ),
+    "【コスト4(3)】": "【Cost 4(3)】",
+    "【転醒：自分のカウント3以上(転醒は同時に使えない)】": "【Rebirth: Count 3+ (No)】",
+    "〔ターンに1回：同名〕": "〔Once per turn〕",
+    "【ミラージュ：1】": "【Mirage: 1】",
+    "【ダブルシンボル】": "【Double Symbol】",
+}
+_NESTED = {
+    SET: "Set it.",
+    "自分のカウント3以上": "Count 3+.",
+    "転醒は同時に使えない": "No",
+    "ターンに1回：同名": "Once per turn.",
+}
+
+
+def test_round_trip_property_with_parameter_spans() -> None:
+    rng = random.Random(167)
+    cases = []
+    for _ in range(300):
+        parts = [rng.choice([*_PARAM_SPANS, " and ", " x "]) for _ in range(rng.randint(1, 6))]
+        src = "".join(parts)
+        expected = "".join(_PARAM_SPANS.get(p, p) for p in parts)
+        cases.append((src, expected))
+    # the engine echoes the masked lines (tokens and ASCII only) and translates the segments
+    e = ScriptedEngine(dict(_NESTED))
+    out = _param_make(e).translate([c[0] for c in cases])
+    for (src, expected), r in zip(cases, out, strict=True):
+        assert (r.status, r.text) == ("machine", expected.strip()), src
+        assert r.text is not None
+        assert "<k" not in r.text
+        assert not re.search("[぀-ヿ一-鿿]", r.text), src  # no Japanese outside the fallbacks
+    assert len(e.calls) == 1
+
+
+def test_mutation_fuzz_with_parameter_spans_keeps_nested_text_clean() -> None:
+    rng = random.Random(1167)
+    for _ in range(100):
+        picks = [rng.choice(list(_PARAM_SPANS)) for _ in range(rng.randint(1, 3))]
+        src = " and ".join(picks)
+        masked, spans = protect(src, span_pattern(GLYPHS))
+        for mutated, status in _mutations(masked, len(spans), rng):
+            e = ScriptedEngine({**_NESTED, masked: mutated})
+            out = _param_make(e).translate([src])[0]
+            assert out.status == status, (src, mutated)
+            if status == "machine":
+                assert out.text is not None
+                assert "<k" not in out.text and "<K" not in out.text
+
+
+def test_golden_effect_text_with_parameter_spans() -> None:
+    src = f"{MIRAGE}\n【アタック時】【強襲：1】を得る。\n〔ターンに1回：同名〕"
+    engine = ScriptedEngine(
+        {
+            "<k0/>": "<k0/>",
+            "<k0/><k1/>を得る。": "Gain <k1/> on <k0/>.",
+            SET: "You can set this card from your hand.",
+            "ターンに1回：同名": "Once per turn: same name.",
+        }
+    )
+    out = _param_make(engine).translate([src])[0]
+    assert out.text == (
+        "【Mirage: Cost 4(2) (You can set this card from your hand)】\n"
+        "Gain 【強襲：1】 on 【アタック時】.\n"
+        "〔Once per turn: same name〕"
+    )
+    assert out.status == "machine"
+    assert len(engine.calls) == 1
+
+
+def test_japanese_detection_of_the_guard() -> None:
+    echo = _param_make(ScriptedEngine())
+    # a dot between Latin letters is not Japanese: a name comes back as it was
+    assert echo.translate(["BS・ELS"])[0].status == "machine"
+    # half-width katakana, the long vowel mark and kanji repeat mark are Japanese
+    assert echo.translate(["ｱｸｾﾙ"])[0].status == "failed"
+    assert echo.translate(["ー"])[0].status == "failed"
+    assert echo.translate(["々"])[0].status == "failed"

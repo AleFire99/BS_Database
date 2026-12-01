@@ -209,14 +209,234 @@ def _render(span: Span, resolver: TermResolver) -> str:
     return f"{span.text[0]}{en}{span.text[-1]}"
 
 
-def restore(validated: str, spans: Sequence[Span], resolver: TermResolver) -> str:
+@dataclass(frozen=True)
+class SpanPlan:
+    """A parameter span as a template: literal English parts and slots for nested JP segments.
+
+    ``parts`` holds strings (kept as they are) and ints (an index into ``nested``).
+    """
+
+    parts: tuple[str | int, ...]
+    nested: tuple[str, ...]
+
+    @property
+    def template(self) -> str:
+        """The parts joined, a slot written ``{i}``."""
+        return "".join(f"{{{p}}}" if isinstance(p, int) else p for p in self.parts)
+
+
+_OPENERS = {"【": "】", "《": "》", "〔": "〕", "『": "』", "「": "」", "(": ")", "（": "）"}
+_CLOSERS = frozenset(_OPENERS.values())
+_COST_RE = re.compile(r"コスト(\d+)(?:[(（]([^()（）]*)[)）])?")
+_NAME_RE = re.compile(r"「[^「」]*」")
+# a name has no bracket, digit or cost word; such a list is rule text for the engine
+_NOT_A_NAME_RE = re.compile(r"[【】《》〔〕『』「」()（）\d]|コスト")
+_COLON = "："
+# Heads whose slash list is names. Measured on the full scrape (23,981 effect texts): of the 14
+# heads with a bare slash list only チーム holds names; the others are triggers (バースト),
+# colours (装甲 family) or rule text (転召 ``星魂/ボイド``), which go to the engine.
+_NAME_LIST_HEADS = frozenset({"チーム"})
+
+
+def _balanced(text: str) -> bool:
+    stack: list[str] = []
+    for c in text:
+        if c in _OPENERS:
+            stack.append(_OPENERS[c])
+        elif c in _CLOSERS and (not stack or stack.pop() != c):
+            return False
+    return not stack
+
+
+def _split_group(args: str) -> tuple[str, str | None]:
+    """Split a trailing ``(…)``/``（…）`` group off ``args``: (rest, group inner)."""
+    if not args or args[-1] not in ")）":
+        return args, None
+    depth = 0
+    for i in range(len(args) - 1, -1, -1):
+        if args[i] in ")）":
+            depth += 1
+        elif args[i] in "(（":
+            depth -= 1
+            if depth == 0:
+                return args[:i], args[i + 1 : -1]
+    return args, None
+
+
+class _Plan:
+    """Builds the parts of one ``SpanPlan``."""
+
+    def __init__(self, resolver: TermResolver) -> None:
+        self.resolver = resolver
+        self.head = ""  # the Japanese head of the span being planned
+        self.parts: list[str | int] = []
+        self.nested: list[str] = []
+
+    def text(self, text: str) -> None:
+        self.parts.append(text)
+
+    def slot(self, jp: str) -> None:
+        if jp not in self.nested:
+            self.nested.append(jp)
+        self.parts.append(self.nested.index(jp))
+
+    def plan(self) -> SpanPlan:
+        return SpanPlan(tuple(self.parts), tuple(self.nested))
+
+    def number_or_glyphs(self, m: str) -> str | None:
+        """``2`` as it is; a run such as ``紫2青1`` as ``Purple 2 Blue 1``."""
+        words: list[str] = []
+        for run in re.findall(r"\d+|\D+", m):
+            en = run if run.isdigit() else self.resolver.resolve(SpanKind.SYMBOLS, run)
+            if en is None:
+                return None
+            words.append(en)
+        return " ".join(words) or None
+
+    def cost(self, piece: str, group: str | None) -> bool | None:
+        """Render ``コストN(M)``: ``None`` no match, else whether ``group`` was consumed."""
+        m = _COST_RE.fullmatch(piece)
+        if m is None:
+            return None
+        n, inner = m.groups()
+        if inner is not None:
+            glyphs = self.number_or_glyphs(inner)
+            if glyphs is None:
+                return None
+            self.text(f"Cost {n}({glyphs})")
+            return False
+        glyphs = self.number_or_glyphs(group) if group else None
+        if glyphs is not None:
+            self.text(f"Cost {n}({glyphs})")
+            return True
+        self.text(f"Cost {n}")
+        return False
+
+    def list_of(self, kind: SpanKind, piece: str, minimum: int) -> str | None:
+        """A slash list whose parts all resolve as ``kind``, joined by ``/``."""
+        parts = piece.split("/")
+        if len(parts) < minimum or not all(parts):
+            return None
+        if kind is SpanKind.NAME and any(_NOT_A_NAME_RE.search(p) for p in parts):
+            return None
+        out: list[str] = []
+        for p in parts:
+            en = self.resolver.resolve(kind, p)
+            if en is None:
+                return None
+            out.append(en)
+        return "/".join(out)
+
+    def piece(self, piece: str) -> None:
+        """Render one piece of the arguments; an unbalanced one stays Japanese."""
+        if piece.isdigit():
+            self.text(piece)
+        elif (colours := self.list_of(SpanKind.SYMBOLS, piece, 1)) is not None:
+            self.text(colours)
+        elif (
+            self.head in _NAME_LIST_HEADS
+            and (names := self.list_of(SpanKind.NAME, piece, 2)) is not None
+        ):
+            self.text(names)
+        elif _NAME_RE.fullmatch(piece) and (
+            en := self.resolver.resolve(SpanKind.NAME, piece[1:-1])
+        ):
+            self.text(f"「{en}」")
+        elif _balanced(piece):
+            self.slot(piece)
+        else:
+            self.text(piece)
+
+    def group(self, group: str) -> None:
+        self.text("(")
+        if group.isdigit():
+            self.text(group)
+        elif (en := self.resolver.resolve(SpanKind.SYMBOLS, group)) is not None:
+            self.text(en)
+        elif _balanced(group):
+            self.slot(group)
+        else:
+            self.text(group)
+        self.text(")")
+
+    def args(self, args: str) -> None:
+        rest, group = _split_group(args)
+        consumed = self.cost(rest, group)
+        if consumed is None and rest:
+            self.piece(rest)
+        if group is not None and not consumed:
+            if rest:
+                self.text(" ")
+            self.group(group)
+
+
+def _cost_plan(span: Span, resolver: TermResolver) -> SpanPlan | None:
+    """``コストN(M)`` without a head as ``Cost N(M)``; ``None`` when it is anything else."""
+    plan = _Plan(resolver)
+    plan.text(span.text[0])
+    rest, group = _split_group(span.inner)
+    consumed = plan.cost(rest, group)
+    if consumed is None or (group is not None and not consumed):
+        return None
+    plan.text(span.text[-1])
+    return plan.plan()
+
+
+def plan_span(span: Span, resolver: TermResolver) -> SpanPlan | None:
+    """The template of a span the resolver does not know whole, or ``None`` (keeps its JP).
+
+    ``X：args`` with a known head ``X`` becomes ``Head: …``, the arguments rendered by the
+    fixed rules (numbers, ``コストN(M)``, colours, names) or as nested JP segments for the
+    engine. ``コストN(M)`` alone is ``Cost N(M)``. A ``〔…〕`` with an unknown head is one
+    nested segment inside its brackets. See docs/architecture/translation.md.
+    """
+    if span.kind not in (SpanKind.KEYWORD, SpanKind.GUILLEMET, SpanKind.QUALIFIER):
+        return None
+    inner = span.inner
+    plan = _Plan(resolver)
+    plan.text(span.text[0])
+    head, colon, args = inner.partition(_COLON)
+    en_head = resolver.resolve(SpanKind.KEYWORD, head) if colon else None
+    if en_head is not None and args:
+        plan.head = head
+        plan.text(f"{en_head}: ")
+        plan.args(args)
+    elif not colon and inner.startswith("コスト") and (cost := _cost_plan(span, resolver)):
+        return cost
+    elif span.kind is SpanKind.QUALIFIER and inner and _balanced(inner):
+        plan.slot(inner)
+    else:
+        return None
+    plan.text(span.text[-1])
+    return plan.plan()
+
+
+def render_plan(plan: SpanPlan, translations: Mapping[str, str]) -> str:
+    """The plan with each slot filled from ``translations`` (JP text -> English), else its JP."""
+    return "".join(
+        translations.get(plan.nested[p], plan.nested[p]) if isinstance(p, int) else p
+        for p in plan.parts
+    )
+
+
+def restore(
+    validated: str,
+    spans: Sequence[Span],
+    resolver: TermResolver,
+    plans: Mapping[int, SpanPlan] | None = None,
+    nested: Mapping[str, str] | None = None,
+) -> str:
     """Replace each token of a validated line by the rendering of its span.
 
-    ``Family:`` gets a space after it when the next character is not whitespace.
+    ``Family:`` gets a space after it when the next character is not whitespace. A span with
+    a plan (by index) is rendered from it, its slots filled from ``nested`` (JP -> English).
     """
 
     def sub(m: re.Match[str]) -> str:
-        span = spans[int(m.group(1))]
+        index = int(m.group(1))
+        span = spans[index]
+        if plans is not None and index in plans:
+            return render_plan(plans[index], nested or {})
         text = _render(span, resolver)
         nxt = m.string[m.end() : m.end() + 1]
         if span.kind is SpanKind.FAMILY_LABEL and text != span.text and nxt and not nxt.isspace():

@@ -5,8 +5,11 @@ from bs_database.translate.protect import (
     GlossaryResolver,
     Span,
     SpanKind,
+    SpanPlan,
     kakasi_romaniser,
+    plan_span,
     protect,
+    render_plan,
     restore,
     span_pattern,
     split_sentences,
@@ -204,3 +207,119 @@ def test_family_label_gets_a_space_before_a_non_space() -> None:
     assert restore(masked, spans, r) == "Family: 「Demon Contract」"
     assert restore("<k0/> x", protect("系統：", PAT)[1], r) == "Family: x"
     assert restore("<k0/>", protect("系統：", PAT)[1], r) == "Family:"
+
+
+# --- parameter spans (#167) -------------------------------------------------------------
+
+
+def _param_resolver() -> GlossaryResolver:
+    kw = {"ミラージュ": "Mirage", "チーム": "Team", "重装甲": "Heavy Armor", "強襲": "Assault"}
+    kw |= {"転召": "Tribute", "転醒": "Rebirth"}
+    sym = {"赤": "Red", "緑": "Green", "青": "Blue", "紫": "Purple"}
+    g = Glossary(
+        entries={
+            "keywords": tuple(_entry(k, v) for k, v in kw.items()),
+            "symbols": tuple(_entry(k, v) for k, v in sym.items()),
+        },
+        legacy_family_aliases=(),
+    )
+    return GlossaryResolver(g, romanise=lambda jp: f"rom({jp})")
+
+
+def _plan(jp: str) -> SpanPlan | None:
+    _, spans = protect(jp, PAT)
+    return plan_span(spans[0], _param_resolver())
+
+
+@pytest.mark.parametrize(
+    ("jp", "template", "nested"),
+    [
+        (
+            "【ミラージュ：コスト4(2)(このカードは手札からセットできる)】",
+            "【Mirage: Cost 4(2) ({0})】",
+            ("このカードは手札からセットできる",),
+        ),
+        (
+            "【ミラージュ：コスト4(紫2青1)(このカードは手札からセットできる)】",
+            "【Mirage: Cost 4(Purple 2 Blue 1) ({0})】",
+            ("このカードは手札からセットできる",),
+        ),
+        ("【チーム：百華繚乱/アブソリューツ】", "【Team: rom(百華繚乱)/rom(アブソリューツ)】", ()),
+        ("【重装甲：緑/青】", "【Heavy Armor: Green/Blue】", ()),
+        ("【強襲：1】", "【Assault: 1】", ()),
+        ("【コスト4(3)】", "【Cost 4(3)】", ()),
+        ("【コスト2(紫1)】", "【Cost 2(Purple 1)】", ()),
+        ("【転召：コスト5以上/ボイド】", "【Tribute: {0}】", ("コスト5以上/ボイド",)),
+        (
+            "《転醒：自分のカウント3以上(転醒は同時に使えない)》",
+            "《Rebirth: {0} ({1})》",
+            ("自分のカウント3以上", "転醒は同時に使えない"),
+        ),
+        ("〔ターンに1回：同名〕", "〔{0}〕", ("ターンに1回：同名",)),
+        ("【ミラージュ：「ミカド」＆コスト7】", "【Mirage: {0}】", ("「ミカド」＆コスト7",)),
+        ("【ミラージュ：「ミカド」】", "【Mirage: 「rom(ミカド)」】", ()),
+        ("【重装甲：条件《神シンボル》】", "【Heavy Armor: {0}】", ("条件《神シンボル》",)),
+    ],
+)
+def test_plan_span(jp: str, template: str, nested: tuple[str, ...]) -> None:
+    plan = _plan(jp)
+    assert plan is not None
+    assert (plan.template, plan.nested) == (template, nested)
+
+
+@pytest.mark.parametrize(
+    "jp",
+    [
+        "【アクセル】",  # bare, unknown
+        "【未知：1】",  # unknown head
+        "《未知：1》",
+        "【ミラージュ：】",  # no arguments
+        "【コスト4(未知)】",  # cost group that is not a number or glyphs
+        "〔(あ〕",  # unbalanced qualifier
+        "『アタック時』",  # not a bracket class with parameters
+    ],
+)
+def test_plan_span_leaves_the_japanese(jp: str) -> None:
+    assert _plan(jp) is None
+
+
+def test_unbalanced_argument_stays_japanese_with_the_head_resolved() -> None:
+    plan = _plan("【強襲：相手の【神技】")
+    assert plan is not None
+    assert plan.template == "【Assault: 相手の【神技】"
+    assert plan.nested == ()
+
+
+def test_same_nested_text_is_one_slot() -> None:
+    plan = _plan("【ミラージュ：あ(あ)】")
+    assert plan is not None
+    assert (plan.template, plan.nested) == ("【Mirage: {0} ({0})】", ("あ",))
+
+
+def test_render_plan_fills_slots_and_keeps_the_japanese_when_missing() -> None:
+    plan = _plan("《転醒：自分のカウント3以上(転醒は同時に使えない)》")
+    assert plan is not None
+    assert (
+        render_plan(plan, {"転醒は同時に使えない": "No"}) == "《Rebirth: 自分のカウント3以上 (No)》"
+    )
+
+
+@pytest.mark.parametrize(
+    ("jp", "template", "nested"),
+    [
+        ("〔コスト3以上(このカード)〕", "〔{0}〕", ("コスト3以上(このカード)",)),
+        ("【転召：ボイド/トラッシュ】", "【Tribute: {0}】", ("ボイド/トラッシュ",)),
+        ("【チーム：A/B】", "【Team: rom(A)/rom(B)】", ()),
+        ("【重装甲：緑/青】", "【Heavy Armor: Green/Blue】", ()),
+    ],
+)
+def test_cost_qualifier_fallback_and_name_lists_only_for_team(
+    jp: str, template: str, nested: tuple[str, ...]
+) -> None:
+    plan = _plan(jp)
+    assert plan is not None
+    assert (plan.template, plan.nested) == (template, nested)
+
+
+def test_cost_keyword_that_is_not_a_cost_stays_japanese() -> None:
+    assert _plan("【コスト3以上(このカード)】") is None
