@@ -233,3 +233,69 @@ def test_closed_en_hit_none_and_miss() -> None:
     assert rules.closed_en(glossary, "timings", "『未知』", "BS01", u) is None
     assert u.terms() == (UnmappedTerm("timings", "『未知』", "BS01"),)
     assert u.terms()[0].closed
+
+
+def _header_glossary() -> Glossary:
+    return Glossary(
+        {
+            "timings": (
+                Entry(
+                    "『このスピリットの召喚時』",
+                    "when_summoned",
+                    "『When this Spirit is summoned』",
+                    "",
+                ),
+                Entry("『自分のアタックステップ』", "my_attack", "『During your Attack Step』", ""),
+            ),
+            "keywords": (
+                Entry("フラッシュ", "flash", "Flash", ""),
+                Entry("メイン", "main", "Main", ""),
+                Entry("早撃", "fast_draw", "Fast Draw", ""),
+                Entry("バースト", "burst", "Burst", ""),
+                Entry("合体中", "gattai_chu", "During Brave", ""),
+                Entry("激突", "", "", ""),
+            ),
+        },
+        (),
+        (),
+        (),
+    )
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("Lv1・Lv2", "Lv1・Lv2"),
+        ("『このスピリットの召喚時』", "『When this Spirit is summoned』"),
+        ("Lv1・Lv2『このスピリットの召喚時』", "Lv1・Lv2 『When this Spirit is summoned』"),
+        ("Lv2：フラッシュ『自分のアタックステップ』", "Lv2: Flash 『During your Attack Step』"),
+        ("フラッシュ：", "Flash:"),
+        ("メイン：", "Main:"),
+        ("：フラッシュ", ": Flash"),
+        ("【合体中】Lv1・Lv2・Lv3", "【During Brave】 Lv1・Lv2・Lv3"),
+        (
+            "Lv1【早撃：2】『自分のアタックステップ』",
+            "Lv1 【Fast Draw: 2】 『During your Attack Step』",
+        ),
+        ("【合体中】", "【During Brave】"),
+        ("【早撃：赤】", None),
+        ("【バースト：条件】", None),
+        ("【未知】Lv1", None),
+        ("【激突】", None),
+        ("フラッシュ《転醒：X》『自分のアタックステップ』", None),
+        ("〔Lv1〕", None),
+        ("『未知』", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_compose_header(header: str | None, expected: str | None) -> None:
+    glossary = _header_glossary()
+    assert rules.compose_header(glossary, header) == expected
+    assert (rules.header_residue(glossary, header) is None) == (expected is not None or not header)
+
+
+def test_header_residue_is_the_first_offending_token() -> None:
+    glossary = _header_glossary()
+    assert rules.header_residue(glossary, "Lv1【未知】《X》") == "【未知】"
+    assert rules.header_residue(glossary, "フラッシュ《転醒：X》『自分のアタックステップ』") == "《"

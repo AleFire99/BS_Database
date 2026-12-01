@@ -317,7 +317,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Lv1・Lv2・Lv3"
             },
             {
               "position": 3,
@@ -335,7 +335,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Spirit attacks or blocks』",
-              "header_en": null
+              "header_en": "Lv2・Lv3 『When this Spirit attacks or blocks』"
             }
           ],
           "fusion_conditions_jp": [],

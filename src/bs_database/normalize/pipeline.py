@@ -85,6 +85,7 @@ def _effect(e: Effect, number: str, glossary: Glossary, u: UnmappedCollector) ->
         timing_jp=e.timing,
         timing_en=rules.closed_en(glossary, "timings", e.timing, number, u),
         header_jp=e.header,
+        header_en=rules.compose_header(glossary, e.header),
         text_jp=e.text,
         text_en=None,
         en_source=None,

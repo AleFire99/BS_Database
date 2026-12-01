@@ -93,7 +93,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『At the start of your Attack Step』",
-              "header_en": null
+              "header_en": "【During Set】 『At the start of your Attack Step』"
             },
             {
               "position": 3,
@@ -108,7 +108,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Main:"
             }
           ],
           "fusion_conditions_jp": [],

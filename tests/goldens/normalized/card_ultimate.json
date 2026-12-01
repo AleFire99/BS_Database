@@ -112,7 +112,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Ultimate attacks』",
-              "header_en": null
+              "header_en": "【Ultimate Trigger】 Lv3・Lv4・Lv5 『When this Ultimate attacks』"
             },
             {
               "position": 2,
@@ -137,7 +137,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Ultimate attacks』",
-              "header_en": null
+              "header_en": "Lv4・Lv5: Flash 【True-Awaken】 『When this Ultimate attacks』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -307,7 +307,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Ultimate attacks』",
-              "header_en": null
+              "header_en": "【Ultimate Trigger】 Lv3・Lv4 『When this Ultimate attacks』"
             },
             {
               "position": 3,
@@ -332,7 +332,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Ultimate attacks』",
-              "header_en": null
+              "header_en": "【During OC】 Lv3・Lv4 『When this Ultimate attacks』"
             }
           ],
           "fusion_conditions_jp": [],

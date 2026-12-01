@@ -120,7 +120,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Spirit attacks』",
-              "header_en": null
+              "header_en": "Lv1・Lv2・Lv3 『When this Spirit attacks』"
             },
             {
               "position": 3,
@@ -138,7 +138,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During your Attack Step』",
-              "header_en": null
+              "header_en": "Lv2・Lv3 『During your Attack Step』"
             }
           ],
           "fusion_conditions_jp": [],

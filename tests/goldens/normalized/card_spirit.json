@@ -112,7 +112,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『At the start of your Attack Step』",
-              "header_en": null
+              "header_en": "Lv1・Lv2 『At the start of your Attack Step』"
             },
             {
               "position": 2,
@@ -129,7 +129,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During your Attack Step』",
-              "header_en": null
+              "header_en": "Lv2 『During your Attack Step』"
             }
           ],
           "fusion_conditions_jp": [],

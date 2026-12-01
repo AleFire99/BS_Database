@@ -97,7 +97,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Brave is summoned』",
-              "header_en": null
+              "header_en": "Lv1 『When this Brave is summoned』"
             },
             {
               "position": 3,
@@ -119,7 +119,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "【During Brave】"
             },
             {
               "position": 4,
@@ -156,7 +156,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Spirit attacks』",
-              "header_en": null
+              "header_en": "【During Brave】 Flash 『When this Spirit attacks』"
             }
           ],
           "fusion_conditions_jp": [

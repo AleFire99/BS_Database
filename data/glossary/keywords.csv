@@ -57,6 +57,7 @@ MD装甲,emudi_soko,MD Armor,fandom: MD Armor
 炎走破,ensouha,Pyro Drive,fandom: Pyro Drive
 PS装甲,feizushifutosoko_lit_phase_shift_armor,PS Armor,fandom: PS Armor
 フィーバーアピール,fiba_apiru,Fever Appeal,fandom: Fever Appeal
+フラッシュ,flash,Flash,step name used in effect headers
 フルールパート,fleur_part,Fleur Part,fandom: Fleur Part
 Fチェンジ,formu_chanji,Form Change,fandom: Form Change
 封印,fuin,Seal,fandom: Seal
@@ -174,6 +175,7 @@ C・Cブレイク,kurono_kaunto_bureiku,Chrono-Count Break,fandom: Chrono-Count 
 装弾,load,Load,fandom: Load
 ラブミーゾーン,love_me_zone,Love Me Zone,fandom: Love Me Zone
 マイユニット,mai_yunitto,My Unit,fandom: My Unit
+メイン,main,Main,step name used in effect headers
 魔界放,makaiho,Devil Unleash,fandom: Devil Unleash
 魔光芒,makoubou,Evil Light,fandom: Evil Light
 冥不死,meifushi,Nether Immortality,fandom: Nether Immortality

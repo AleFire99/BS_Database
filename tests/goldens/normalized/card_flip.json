@@ -106,7 +106,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Nexus is placed』",
-              "header_en": null
+              "header_en": "Lv1 『When this Nexus is placed』"
             },
             {
               "position": 3,
@@ -123,7 +123,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During your Attack Step』",
-              "header_en": null
+              "header_en": "Lv1 『During your Attack Step』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -237,7 +237,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Spirit is Rebirthed』",
-              "header_en": null
+              "header_en": "Lv1 『When this Spirit is Rebirthed』"
             },
             {
               "position": 3,
@@ -261,7 +261,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Lv1 【Return to Prime】"
             },
             {
               "position": 4,
@@ -278,7 +278,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Lv1"
             }
           ],
           "fusion_conditions_jp": [],
@@ -401,7 +401,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Nexus is placed』",
-              "header_en": null
+              "header_en": "Lv1 『When this Nexus is placed』"
             },
             {
               "position": 3,
@@ -418,7 +418,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During your Attack Step』",
-              "header_en": null
+              "header_en": "Lv1 『During your Attack Step』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -547,7 +547,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Spirit is Rebirthed or attacks』",
-              "header_en": null
+              "header_en": "Lv1・Lv2 『When this Spirit is Rebirthed or attacks』"
             },
             {
               "position": 3,
@@ -572,7 +572,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Lv1・Lv2 【Return to Prime】"
             },
             {
               "position": 4,
@@ -590,7 +590,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Lv1・Lv2"
             }
           ],
           "fusion_conditions_jp": [],

@@ -82,7 +82,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During your opponent's Attack Step』",
-              "header_en": null
+              "header_en": "Lv1・Lv2 『During your opponent's Attack Step』"
             },
             {
               "position": 2,
@@ -99,7 +99,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During your opponent's Attack Step』",
-              "header_en": null
+              "header_en": "Lv2 『During your opponent's Attack Step』"
             }
           ],
           "fusion_conditions_jp": [],

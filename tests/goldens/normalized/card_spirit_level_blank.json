@@ -98,7 +98,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Spirit is summoned』",
-              "header_en": null
+              "header_en": "Lv1・Lv2・Lv3 『When this Spirit is summoned』"
             },
             {
               "position": 2,
@@ -115,7 +115,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Spirit is destroyed』",
-              "header_en": null
+              "header_en": "Lv3 『When this Spirit is destroyed』"
             }
           ],
           "fusion_conditions_jp": [],

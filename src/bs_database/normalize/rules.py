@@ -5,6 +5,8 @@ is reported to the collector and never raises. Whether a miss is an error or a w
 decided by the kind (see :attr:`UnmappedTerm.closed`).
 """
 
+import re
+
 from bs_database.glossary import Entry, FamilyEntry, Glossary
 from bs_database.normalize.records import (
     SOURCE_MANUAL,
@@ -196,3 +198,63 @@ def map_keywords(
         _report_miss(unmapped, "keywords", name, number, entry)
         records.append(KeywordRecord(k.bracket, name, code, k.parameter))
     return tuple(records)
+
+
+_HEADER_TOKEN = re.compile(
+    r"(?P<lv>Lv\d+(?:[・～]Lv\d+)*)|(?P<timing>『[^』]*』)|【(?P<kw>[^】]*)】"
+    r"|(?P<word>フラッシュ|メイン)|(?P<colon>：)|(?P<space>\s+)|(?P<bad>.)",
+    re.DOTALL,
+)
+_DIGITS = re.compile(r"\d+")
+
+
+def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | None]:
+    """``(english, None)`` when ``header`` composes, else ``(None, first offending token)``."""
+    parts: list[str] = []
+    for m in _HEADER_TOKEN.finditer(header):
+        kind, token = m.lastgroup, m.group()
+        if kind == "lv":
+            parts.append(token)
+        elif kind == "timing":
+            entry = glossary.lookup("timings", token)
+            if entry is None or not entry.en:
+                return None, token
+            parts.append(entry.en)
+        elif kind == "kw":
+            name, _, parameter = m.group("kw").partition("：")
+            entry = glossary.lookup("keywords", name)
+            if entry is None or not entry.en or (parameter and not _DIGITS.fullmatch(parameter)):
+                return None, token
+            parts.append(f"【{entry.en}{': ' + parameter if parameter else ''}】")
+        elif kind == "word":
+            entry = glossary.lookup("keywords", token)
+            if entry is None or not entry.en:
+                return None, token
+            parts.append(entry.en)
+        elif kind == "colon":
+            parts.append(":")
+        elif kind == "bad":
+            return None, token
+    text = " ".join(parts).replace(" :", ":")
+    return (text, None) if text else (None, None)
+
+
+def compose_header(glossary: Glossary, header: str | None) -> str | None:
+    """English of an effect header built from the glossaries, or ``None``.
+
+    Tokens keep their source order and are joined by one space: ``Lv1・Lv2`` verbatim, a
+    ``『timing』`` from ``timings``, ``【keyword】`` or ``【keyword：N】`` (digits only) from
+    ``keywords`` as ``【En: N】``, the words ``フラッシュ`` and ``メイン`` from ``keywords``,
+    and ``：`` as ``:`` glued to the previous token. Any other token (``《…》``, ``〔…〕``, a
+    non-numeric parameter, an unknown keyword, loose text) gives ``None``, never an error.
+    """
+    if not header:
+        return None
+    return _compose_header(glossary, header)[0]
+
+
+def header_residue(glossary: Glossary, header: str | None) -> str | None:
+    """The first token that stops ``header`` from composing, ``None`` when it composes."""
+    if not header:
+        return None
+    return _compose_header(glossary, header)[1]

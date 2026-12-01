@@ -152,7 +152,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Mirage is set』",
-              "header_en": null
+              "header_en": "【During Set】 『When this Mirage is set』"
             },
             {
               "position": 4,
@@ -174,7 +174,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "【During Set】"
             },
             {
               "position": 5,

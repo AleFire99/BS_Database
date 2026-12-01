@@ -134,7 +134,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Lv1・Lv2"
             },
             {
               "position": 4,
@@ -159,7 +159,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During either player's Attack Step』",
-              "header_en": null
+              "header_en": "【Grand Skill: 2】 Lv1・Lv2: Flash 『During either player's Attack Step』"
             },
             {
               "position": 5,
@@ -183,7 +183,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『During your Attack Step』",
-              "header_en": null
+              "header_en": "【Grand Field】 Lv2 『During your Attack Step』"
             }
           ],
           "fusion_conditions_jp": [],

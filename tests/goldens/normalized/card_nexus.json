@@ -90,7 +90,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": "『When this Nexus is placed』",
-              "header_en": null
+              "header_en": "Lv1・Lv2 『When this Nexus is placed』"
             },
             {
               "position": 2,
@@ -107,7 +107,7 @@
               "en_source": null,
               "en_status": "pending",
               "timing_en": null,
-              "header_en": null
+              "header_en": "Lv2"
             }
           ],
           "fusion_conditions_jp": [],
