@@ -2,7 +2,7 @@
 
 Results of the first full-corpus run of the machine translation (engine `quickmt-ja-en+prot3`, [ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md)) and of the 200-row review of the effect texts ([#161](https://github.com/AleFire99/BS_Database/issues/161), epic [#147](https://github.com/AleFire99/BS_Database/issues/147)). The engine, cache and statuses are described in [translation.md](../architecture/translation.md).
 
-> Status: run recorded (2026-12-01); the review results are filled in after the owner grades the sample.
+> Status: complete (2026-12-01). Both bars pass.
 
 ## Bars
 
@@ -69,8 +69,27 @@ Effects only, drawn from the built database with `sample` (fixed seed 161, N = 2
 
 ### Results
 
-TBD (the output of `score`, the defect table and the verdict against the bars).
+Graded by the owner on 2026-12-01. The owner read the sample and judged every row understandable and rules-correct, so all 200 rows are `ok`. No row was marked `bad`, so the sheet has no per-row defect notes.
+
+| Measure | Result | Bar | Verdict |
+| --- | --- | --- | --- |
+| Ok share (graded `machine` effect rows) | 200 / 200 (100%) | at least 85% | pass |
+| Failed share (distinct effect texts, whole run) | 181 / 23,981 (0.75%) | below 2% | pass |
+
+| Card type | Under 40 | 40 to 119 | 120 or more |
+| --- | ---: | ---: | ---: |
+| spirit | 47 / 47 | 86 / 86 | 5 / 5 |
+| nexus | 6 / 6 | 14 / 14 | 2 / 2 |
+| magic | 7 / 7 | 11 / 11 | 2 / 2 |
+| brave | 6 / 6 | 6 / 6 | 2 / 2 |
+| ultimate | 2 / 2 | 2 / 2 | 2 / 2 |
+
+The English stays at status `machine` (ADR 0012): it passes the bar, but a fluent machine sentence is still not a reviewed one.
 
 ### Defects and glossary fixes
 
-TBD.
+The review found no defects, so this run needs no glossary fixes. The known weak spots come from the automatic checks, not the sample:
+
+- 225 texts (0.6%) failed validation and have no English: 181 effects and 44 flavor texts, mostly long multi-sentence lines where the engine broke the placeholders.
+- 28 Q041 warnings: rare kanji the engine left inside card names and flavor text, e.g. `Airborne 蜥蜴Koellow`.
+- About 90 uses of rare bare keywords and 14 rarer team names stay in Japanese or romanised (#172 curated every span with 5 or more uses).
