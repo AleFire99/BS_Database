@@ -232,6 +232,10 @@ _NAME_RE = re.compile(r"「[^「」]*」")
 # a name has no bracket, digit or cost word; such a list is rule text for the engine
 _NOT_A_NAME_RE = re.compile(r"[【】《》〔〕『』「」()（）\d]|コスト")
 _COLON = "："
+# Heads whose slash list is names. Measured on the full scrape (23,981 effect texts): of the 14
+# heads with a bare slash list only チーム holds names; the others are triggers (バースト),
+# colours (装甲 family) or rule text (転召 ``星魂/ボイド``), which go to the engine.
+_NAME_LIST_HEADS = frozenset({"チーム"})
 
 
 def _balanced(text: str) -> bool:
@@ -264,6 +268,7 @@ class _Plan:
 
     def __init__(self, resolver: TermResolver) -> None:
         self.resolver = resolver
+        self.head = ""  # the Japanese head of the span being planned
         self.parts: list[str | int] = []
         self.nested: list[str] = []
 
@@ -328,7 +333,10 @@ class _Plan:
             self.text(piece)
         elif (colours := self.list_of(SpanKind.SYMBOLS, piece, 1)) is not None:
             self.text(colours)
-        elif (names := self.list_of(SpanKind.NAME, piece, 2)) is not None:
+        elif (
+            self.head in _NAME_LIST_HEADS
+            and (names := self.list_of(SpanKind.NAME, piece, 2)) is not None
+        ):
             self.text(names)
         elif _NAME_RE.fullmatch(piece) and (
             en := self.resolver.resolve(SpanKind.NAME, piece[1:-1])
@@ -362,6 +370,18 @@ class _Plan:
             self.group(group)
 
 
+def _cost_plan(span: Span, resolver: TermResolver) -> SpanPlan | None:
+    """``コストN(M)`` without a head as ``Cost N(M)``; ``None`` when it is anything else."""
+    plan = _Plan(resolver)
+    plan.text(span.text[0])
+    rest, group = _split_group(span.inner)
+    consumed = plan.cost(rest, group)
+    if consumed is None or (group is not None and not consumed):
+        return None
+    plan.text(span.text[-1])
+    return plan.plan()
+
+
 def plan_span(span: Span, resolver: TermResolver) -> SpanPlan | None:
     """The template of a span the resolver does not know whole, or ``None`` (keeps its JP).
 
@@ -378,13 +398,11 @@ def plan_span(span: Span, resolver: TermResolver) -> SpanPlan | None:
     head, colon, args = inner.partition(_COLON)
     en_head = resolver.resolve(SpanKind.KEYWORD, head) if colon else None
     if en_head is not None and args:
+        plan.head = head
         plan.text(f"{en_head}: ")
         plan.args(args)
-    elif not colon and _COST_RE.search(inner) and inner.startswith("コスト"):
-        rest, group = _split_group(inner)
-        consumed = plan.cost(rest, group)
-        if consumed is None or (group is not None and not consumed):
-            return None
+    elif not colon and inner.startswith("コスト") and (cost := _cost_plan(span, resolver)):
+        return cost
     elif span.kind is SpanKind.QUALIFIER and inner and _balanced(inner):
         plan.slot(inner)
     else:

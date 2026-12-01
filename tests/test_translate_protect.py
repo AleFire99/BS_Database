@@ -302,3 +302,24 @@ def test_render_plan_fills_slots_and_keeps_the_japanese_when_missing() -> None:
     assert (
         render_plan(plan, {"転醒は同時に使えない": "No"}) == "《Rebirth: 自分のカウント3以上 (No)》"
     )
+
+
+@pytest.mark.parametrize(
+    ("jp", "template", "nested"),
+    [
+        ("〔コスト3以上(このカード)〕", "〔{0}〕", ("コスト3以上(このカード)",)),
+        ("【転召：ボイド/トラッシュ】", "【Tribute: {0}】", ("ボイド/トラッシュ",)),
+        ("【チーム：A/B】", "【Team: rom(A)/rom(B)】", ()),
+        ("【重装甲：緑/青】", "【Heavy Armor: Green/Blue】", ()),
+    ],
+)
+def test_cost_qualifier_fallback_and_name_lists_only_for_team(
+    jp: str, template: str, nested: tuple[str, ...]
+) -> None:
+    plan = _plan(jp)
+    assert plan is not None
+    assert (plan.template, plan.nested) == (template, nested)
+
+
+def test_cost_keyword_that_is_not_a_cost_stays_japanese() -> None:
+    assert _plan("【コスト3以上(このカード)】") is None
