@@ -45,7 +45,7 @@ WITH t(kind, id, en) AS (
     UNION ALL SELECT 'ultimate', card_id, summon_condition_en FROM ultimate_details
 )
 SELECT kind || ' ' || id FROM t
-WHERE en LIKE '%<k%' OR en LIKE '%</k%' OR en LIKE '%/>%' OR en LIKE '%⟦%'
+WHERE en GLOB '*<k*' OR en GLOB '*</k*' OR en LIKE '%/>%' OR en LIKE '%⟦%'
    OR en GLOB '*{[0-9]*}*'
 ORDER BY kind, id
 """
