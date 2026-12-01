@@ -5,13 +5,18 @@ No I/O: :func:`collect_requests` lists what needs machine translation and
 
 Lookup order: a family English name from the glossary (``manual/reviewed``) and a card name
 printed by batspi (``batspi/reviewed``) are kept; every other card name, product name and
-family goes to the translator. Effect, flavor and condition texts are never translated here.
+family goes to the translator. Effect, flavor and condition texts are translated in a second,
+protected phase (#159, ADR 0012): :func:`collect_text_requests` and
+:func:`apply_text_translations` are its pure halves.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from bs_database.normalize.records import (
+    STATUS_PENDING,
+    CardTextRecord,
+    EffectRecord,
     EntryRecord,
     FamilyRecord,
     NormalizedPage,
@@ -99,4 +104,109 @@ def apply_translations(
         page,
         entries=tuple(_entry(e, results) for e in page.entries),
         printings=tuple(_printing(p, results) for p in page.printings),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class TextRequests:
+    """Effect, flavor and condition texts to translate, each sorted and without duplicates."""
+
+    conditions: tuple[str, ...] = ()
+    effects: tuple[str, ...] = ()
+    flavors: tuple[str, ...] = ()
+
+    def ordered(self) -> list[str]:
+        """Conditions, then effects, then flavors (short, high-value texts first), no repeats."""
+        return list(dict.fromkeys([*self.conditions, *self.effects, *self.flavors]))
+
+
+def _texts(page: NormalizedPage) -> list[CardTextRecord]:
+    return [e.text for e in page.entries if e.text is not None]
+
+
+def collect_text_requests(page: NormalizedPage) -> TextRequests:
+    """Every effect text, flavor text and fusion or summon condition of ``page``."""
+    conditions: list[str] = []
+    effects: list[str] = []
+    flavors: list[str] = []
+    for text in _texts(page):
+        conditions.extend(text.fusion_conditions_jp)
+        if text.summon_condition_jp is not None:
+            conditions.append(text.summon_condition_jp)
+        effects.extend(e.text_jp for e in text.effects)
+        if text.flavor_jp is not None:
+            flavors.append(text.flavor_jp)
+    return TextRequests(_needed(conditions), _needed(effects), _needed(flavors))
+
+
+def _effect_text(e: EffectRecord, results: Mapping[str, TranslationResult]) -> EffectRecord:
+    result = results.get(e.text_jp)
+    if result is None:
+        return e
+    en, source, status = _fields(result)
+    return replace(e, text_en=en, en_source=source, en_status=status)
+
+
+def _group(
+    texts: tuple[str, ...], results: Mapping[str, TranslationResult]
+) -> tuple[tuple[str, ...] | None, str | None, str] | None:
+    """English items, source and status of a list of texts; ``None`` when none was requested.
+
+    The group is ``machine`` only if every item is; any ``failed`` makes it ``failed``, else
+    any ``pending`` makes it ``pending``, and then there is no English at all.
+    """
+    wanted = [t for t in texts if t.strip()]
+    if not wanted or any(t not in results for t in wanted):
+        return None
+    statuses = [results[t].status for t in wanted]
+    if all(
+        s == "machine" and results[t].text is not None
+        for s, t in zip(statuses, wanted, strict=True)
+    ):
+        return (
+            tuple("" if not t.strip() else str(results[t].text) for t in texts),
+            "machine",
+            "machine",
+        )
+    if "failed" in statuses:
+        return None, None, "failed"
+    return None, None, STATUS_PENDING
+
+
+def _card_text(t: CardTextRecord, results: Mapping[str, TranslationResult]) -> CardTextRecord:
+    changes: dict[str, object] = {"effects": tuple(_effect_text(e, results) for e in t.effects)}
+    if t.flavor_jp is not None and (result := results.get(t.flavor_jp)) is not None:
+        en, source, status = _fields(result)
+        changes.update(flavor_en=en, en_source=source, en_status=status)
+    if (fusion := _group(t.fusion_conditions_jp, results)) is not None:
+        items, source, status = fusion
+        changes.update(fusion_conditions_en=items, fusion_en_source=source, fusion_en_status=status)
+    if t.summon_condition_jp is not None:
+        summon = _group((t.summon_condition_jp,), results)
+        if summon is not None:
+            items, source, status = summon
+            changes.update(
+                summon_condition_en=None if items is None else items[0],
+                summon_en_source=source,
+                summon_en_status=status,
+            )
+    return replace(t, **changes)  # type: ignore[arg-type]
+
+
+def apply_text_translations(
+    page: NormalizedPage, results: Mapping[str, TranslationResult]
+) -> NormalizedPage:
+    """A new page with the effect, flavor and condition ``results`` (keyed by Japanese) applied.
+
+    ``machine`` gives the English with source and status ``machine``; ``failed`` and
+    ``pending`` give ``None``, no source and that status. A condition row (the fusion list, the
+    summon condition) is ``machine`` only if all its items are. Texts absent from ``results``
+    keep their ``None``/``None``/``pending`` default.
+    """
+    return replace(
+        page,
+        entries=tuple(
+            e if e.text is None else replace(e, text=_card_text(e.text, results))
+            for e in page.entries
+        ),
     )
