@@ -149,11 +149,11 @@ def normalize(
         f"Translation ({translator.name}): {statuses.count('machine')} machine, "
         f"{statuses.count('pending')} pending, {statuses.count('failed')} failed"
     )
+    texts = report["translation"]["texts"]
     failed_texts, distinct_texts = text_failures(result)
-    text_statuses = [r.status for r in result.text_translations.values()]
     typer.echo(
-        f"Texts: {text_statuses.count('machine')} machine, {text_statuses.count('pending')} "
-        f"pending, {failed_texts} failed of {distinct_texts} distinct"
+        f"Texts: {texts['machine']} machine, {texts['pending']} pending, "
+        f"{failed_texts} failed of {distinct_texts} distinct"
     )
     typer.echo(f"Report: {settings.normalized_dir / REPORT_MD}")
     if result.failed:

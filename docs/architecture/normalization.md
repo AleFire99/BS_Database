@@ -135,11 +135,13 @@ Exit 1 when a page failed (a closed unmapped term or an unreadable file), the gl
 {schema_version, engine, pages: {written, failed: [paths]},
  unmapped: {closed: [Term], warnings: [Term]}, uncurated: [Term],
  headers: {composed, uncomposed, residues: [{residue, effects}]},   # top 10, from report 1.2.0
- translation: {families|names|products: {distinct, from_glossary_or_batspi, chars_to_translate, machine, pending, failed}}}
+ translation: {families|names|products|effects|flavors|conditions:
+                 {distinct, from_glossary_or_batspi, chars_to_translate, machine, pending, failed},
+               texts: {distinct, machine, pending, failed, failed_share, limit}}}   # from report 1.3.0
 Term = {kind, jp, pages, samples: [up to 5 sorted URLs]}
 ```
 
-`chars_to_translate` is the number of Japanese characters in the distinct texts of that category that still need the engine (no glossary or batspi name), which sizes a run and the `--max-chars` budget. The Markdown report shows only the first sample of each term; the JSON keeps up to 5. `headers` counts the effects of the written pages whose `header_jp` did (`composed`) or did not (`uncomposed`) compose, with the top residues (`《…》`, `〔…〕`, `【name：…】` for a non-numeric parameter, an unknown token) by effect count. Terms and translation counts describe the parsed tree as pass 1 read it; the written and failed page counts are final (a page that changes or breaks between the two passes is counted as failed).
+`chars_to_translate` is the number of Japanese characters in the distinct texts of that category that still need the engine (no glossary or batspi name), which sizes a run and the `--max-chars` budget. The Markdown report shows only the first sample of each term; the JSON keeps up to 5. `headers` counts the effects of the written pages whose `header_jp` did (`composed`) or did not (`uncomposed`) compose, with the top residues (`《…》`, `〔…〕`, `【name：…】` for a non-numeric parameter, an unknown token) by effect count. Report 1.3.0 ([#160](https://github.com/AleFire99/BS_Database/issues/160), additive) counts the effect, flavor and condition texts per field as distinct Japanese strings (`from_glossary_or_batspi` is always 0 there; `conditions` is the fusion and summon conditions together). `texts` is their union, so a string used in two fields counts once: the same denominator as the `--strict` check and the `Texts:` stdout line, with `failed_share` and the 2% `limit`. The Markdown table has a `Failed %` column and a `total texts` row. Terms and translation counts describe the parsed tree as pass 1 read it; the written and failed page counts are final (a page that changes or breaks between the two passes is counted as failed).
 
 ## Glossary review and fandom names
 
