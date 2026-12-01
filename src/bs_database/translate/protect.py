@@ -403,13 +403,22 @@ def plan_span(span: Span, resolver: TermResolver) -> SpanPlan | None:
     ``X：args`` with a known head ``X`` becomes ``Head: …``, the arguments rendered by the
     fixed rules (numbers, ``コストN(M)``, colours, names) or as nested JP segments for the
     engine. ``コストN(M)`` alone is ``Cost N(M)``. A ``〔…〕`` with an unknown head is one
-    nested segment inside its brackets. See docs/architecture/translation.md.
+    nested segment inside its brackets, and so is a ``「…」`` that is not a name (a sentence).
+    See docs/architecture/translation.md.
     """
-    if span.kind not in (SpanKind.KEYWORD, SpanKind.GUILLEMET, SpanKind.QUALIFIER):
+    kinds = (SpanKind.KEYWORD, SpanKind.GUILLEMET, SpanKind.QUALIFIER, SpanKind.NAME)
+    if span.kind not in kinds:
         return None
     inner = span.inner
     plan = _Plan(resolver)
     plan.text(span.text[0])
+    if span.kind is SpanKind.NAME:
+        # a quote the NAME rule refused (a sentence, spaces, too long): one nested segment
+        if not inner.strip() or not _balanced(inner):
+            return None
+        plan.slot(inner)
+        plan.text(span.text[-1])
+        return plan.plan()
     head, colon, args = inner.partition(_COLON)
     en_head = resolver.resolve(SpanKind.KEYWORD, head) if colon else None
     if en_head is not None and args:

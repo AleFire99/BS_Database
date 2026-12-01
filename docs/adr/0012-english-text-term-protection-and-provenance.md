@@ -124,6 +124,10 @@ Recorded with the implementation of [#167](https://github.com/AleFire99/BS_Datab
 - **Engine name (decision 6).** The protection version is 2: `quickmt-ja-en+prot2`.
 - Bare keywords missing from the glossary (`【アクセル】`, `【チェンジ】`, team names) are not grammar; they are curated in [#172](https://github.com/AleFire99/BS_Database/issues/172).
 
+Recorded with the implementation of [#159](https://github.com/AleFire99/BS_Database/issues/159), at the owner's decision of 2026-12-01 on #159. It extends decisions 3 and 6.
+
+- **Quotes that are not names (decision 3).** A `「…」` that fails the name rule (it holds `。` or a space, or is longer than 20 characters) is a nested segment rendered inside its `「」`, like a `〔…〕` with an unknown head, instead of keeping its Japanese. Short unknown names still go through the name rule and are romanised. The protection version is 3: `quickmt-ja-en+prot3`.
+
 ## Links
 
 - Issue: [#154](https://github.com/AleFire99/BS_Database/issues/154), epic [#147](https://github.com/AleFire99/BS_Database/issues/147)

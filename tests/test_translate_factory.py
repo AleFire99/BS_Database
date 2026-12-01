@@ -78,7 +78,7 @@ def test_protect_wraps_the_cached_engine(tmp_path: Path, monkeypatch: pytest.Mon
     s = Settings(data_dir=tmp_path / "data", mt_model_dir=model)
     t = make_translator(s, protect=_protect())
     assert isinstance(t, ProtectedTranslator)
-    assert t.name == "quickmt-ja-en+prot2"
+    assert t.name == "quickmt-ja-en+prot3"
     assert not isinstance(make_translator(s), ProtectedTranslator)
 
 

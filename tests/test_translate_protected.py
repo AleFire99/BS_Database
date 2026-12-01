@@ -31,7 +31,7 @@ def _make(engine: ScriptedEngine, *, retry: bool = True) -> ProtectedTranslator:
 
 def test_name_and_pair_check() -> None:
     t = _make(ScriptedEngine())
-    assert t.name == f"scripted+prot{PROTECTION_VERSION}" == "scripted+prot2"
+    assert t.name == f"scripted+prot{PROTECTION_VERSION}" == "scripted+prot3"
     with pytest.raises(ValueError, match="unsupported"):
         t.translate(["a"], src="jp", tgt="jp")
 
@@ -41,8 +41,8 @@ def test_multi_line_field_is_one_engine_call_and_rejoined() -> None:
     out = _make(e).translate(["【ダブルシンボル】を持つ\n二行目", "二行目"])
     assert e.calls == [["<k0/>を持つ", "二行目", "二行目"]]
     assert [(r.text, r.status, r.engine) for r in out] == [
-        ("Has 【Double Symbol】\nSecond line", "machine", "scripted+prot2"),
-        ("Second line", "machine", "scripted+prot2"),
+        ("Has 【Double Symbol】\nSecond line", "machine", "scripted+prot3"),
+        ("Second line", "machine", "scripted+prot3"),
     ]
 
 
@@ -139,7 +139,7 @@ def test_cache_below_protection(tmp_path: Path) -> None:
     t = ProtectedTranslator(CachedTranslator(e, cache), _resolver(), GLYPHS)
     first = t.translate(["【ダブルシンボル】を得る"])
     assert first[0].text == "Gain 【Double Symbol】"
-    assert first[0].engine == "scripted+prot2"
+    assert first[0].engine == "scripted+prot3"
     assert len(e.calls) == 1
     # a glossary edit applies without an engine call
     g = Glossary(
@@ -471,3 +471,33 @@ def test_japanese_detection_of_the_guard() -> None:
     assert echo.translate(["ｱｸｾﾙ"])[0].status == "failed"
     assert echo.translate(["ー"])[0].status == "failed"
     assert echo.translate(["々"])[0].status == "failed"
+
+
+def test_quote_that_is_not_a_name_is_translated_inside_its_brackets() -> None:
+    e = ScriptedEngine(
+        {"<k0/>": "<k0/>", "アプロディーテは何をしようとしてるのかしら。": "What is she up to."}
+    )
+    out = _make(e).translate(["「アプロディーテは何をしようとしてるのかしら。」"])
+    assert out[0].status == "machine"
+    assert out[0].text == "「What is she up to」"
+    assert e.calls[0] == ["<k0/>", "アプロディーテは何をしようとしてるのかしら。"]
+
+
+def test_short_name_still_goes_through_the_name_rule(caplog: pytest.LogCaptureFixture) -> None:
+    e = ScriptedEngine({"<k0/>を得る": "Gain <k0/>"})
+    with caplog.at_level(logging.INFO):
+        out = _make(e).translate(["「ミカド」を得る"])
+    assert out[0].text == "Gain 「Mikado」"
+    assert e.calls == [["<k0/>を得る"]]  # no nested segment
+
+
+def test_failed_nested_quote_keeps_its_japanese_and_does_not_fail_the_field(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    jp = "あいう。えお"
+    e = ScriptedEngine({"<k0/>を得る": "Gain <k0/>", jp: None})
+    with caplog.at_level(logging.INFO):
+        out = _make(e).translate([f"「{jp}」を得る"])
+    assert out[0].status == "machine"
+    assert out[0].text == f"Gain 「{jp}」"
+    assert "unresolved=1" in caplog.text

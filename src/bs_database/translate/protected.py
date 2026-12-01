@@ -36,7 +36,7 @@ from bs_database.translate.types import Lang, TranslationResult, Translator, che
 
 log = logging.getLogger(__name__)
 
-PROTECTION_VERSION = 2  # bump on any change of the masking, validation or segmentation rules
+PROTECTION_VERSION = 3  # bump on any change of the masking, validation or segmentation rules
 
 _JAPANESE_RE = re.compile(r"[ぁ-ヺー㐀-䶿一-鿿々ｦ-ﾟ]")  # kana (incl. ー, half-width) and kanji
 _LATIN_RE = re.compile(r"[A-Za-z]")
