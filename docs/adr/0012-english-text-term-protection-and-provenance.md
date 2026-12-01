@@ -115,6 +115,14 @@ Recorded with the implementation of [#156](https://github.com/AleFire99/BS_Datab
 - **Rendering (decision 3).** The canonical English keeps the source brackets (`【Duel】`, `《…》`, `〔…〕`, `『…』`, `「…」`). A span the glossaries do not know keeps its Japanese inside the brackets; the field does not fail, and the translator logs how many spans were unresolved. `系統：` becomes `Family:` and a run of symbol glyphs becomes the glyphs' English joined by spaces.
 - **Romanisation (decision 4).** Names missing from the family glossary and the card name map are romanised with `pykakasi`, an optional dependency of the `mt` group (GPL-3.0-or-later, to be handled by the release epic [#14](https://github.com/AleFire99/BS_Database/issues/14)).
 
+Recorded with the implementation of [#167](https://github.com/AleFire99/BS_Database/issues/167), at the owner's Gate B decision of 2026-12-01 on #167. They extend decisions 3, 5 and 6; nothing else changes.
+
+- **Parameter spans (decision 3).** A bracket span with parameters (`【ミラージュ：コスト4(2)(…)】`) that the glossaries do not know whole is rendered from a template: the head from the keyword English, the arguments by fixed rules (numbers, `Cost N(M)`, colours, names) or as nested Japanese segments translated by the engine. An unknown head keeps the span in Japanese, except `〔…〕`, which is translated whole as a nested segment inside its brackets. Team names in slash lists are romanised through the name rule and counted as fallbacks.
+- **Nested segments (decision 5).** They travel in the same first engine batch as the lines. A nested segment that is bad or pending keeps its Japanese, is counted as unresolved and never fails the field.
+- **Identical text (decision 5).** A field is `failed` when the source has kana or kanji and the result equals the source or has no Latin letter. A span-only field with nothing resolved is therefore `failed`.
+- **Engine name (decision 6).** The protection version is 2: `quickmt-ja-en+prot2`.
+- Bare keywords missing from the glossary (`【アクセル】`, `【チェンジ】`, team names) are not grammar; they are curated in [#172](https://github.com/AleFire99/BS_Database/issues/172).
+
 ## Links
 
 - Issue: [#154](https://github.com/AleFire99/BS_Database/issues/154), epic [#147](https://github.com/AleFire99/BS_Database/issues/147)
