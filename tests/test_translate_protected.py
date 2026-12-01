@@ -47,7 +47,7 @@ def test_multi_line_field_is_one_engine_call_and_rejoined() -> None:
 
 
 def test_blank_texts_are_pending_and_never_sent() -> None:
-    e = ScriptedEngine()
+    e = ScriptedEngine({"あ": "A"})
     out = _make(e).translate(["", "  \n ", "あ"])
     assert [r.status for r in out] == ["pending", "pending", "machine"]
     assert e.calls == [["あ"]]
@@ -120,11 +120,13 @@ def test_failed_beats_pending_in_a_field() -> None:
 def test_order_and_length_are_preserved_and_unresolved_is_logged(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    e = ScriptedEngine()
+    e = ScriptedEngine(
+        {"あ": "A", "<k0/>い": "<k0/> i", "<k0/>う": "<k0/> u", "え": "E"},
+    )
     texts = ["あ", "", "【未知】い", "赤青う", "え"]
     with caplog.at_level(logging.INFO):
         out = _make(e).translate(texts)
-    assert [r.text for r in out] == ["あ", None, "【未知】い", "Red Blueう", "え"]
+    assert [r.text for r in out] == ["A", None, "【未知】 i", "Red Blue u", "E"]
     assert "unresolved=1" in caplog.text
 
 
@@ -178,7 +180,14 @@ def test_round_trip_property() -> None:
     out = _make(ScriptedEngine()).translate(texts)  # the echo engine keeps the tokens
     for (src, expected), r in zip(cases, out, strict=True):
         if src.strip():
-            assert (r.status, r.text) == ("machine", expected.strip() or expected), src
+            # the echo engine leaves the Japanese: such a field is failed (#167 guard)
+            japanese = re.search("[぀-ヿ一-鿿]", src)
+            if japanese and (
+                expected.strip() == src.strip() or not re.search("[A-Za-z]", expected)
+            ):
+                assert r.status == "failed", src
+            else:
+                assert (r.status, r.text) == ("machine", expected.strip() or expected), src
 
 
 def test_golden_effect_text() -> None:
@@ -217,8 +226,10 @@ def test_retry_does_not_split_inside_a_span() -> None:
 
 def test_romanised_fallback_is_counted_as_unresolved(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO):
-        out = _make(ScriptedEngine()).translate(["「未登録」", "「ミカド」"])
-    assert [r.text for r in out] == ["「未登録」", "「Mikado」"]
+        out = _make(ScriptedEngine({"<k0/>を得る": "Gain <k0/>"})).translate(
+            ["「未登録」を得る", "「ミカド」を得る"]
+        )
+    assert [r.text for r in out] == ["Gain 「未登録」", "Gain 「Mikado」"]
     assert "unresolved=1" in caplog.text
 
 
@@ -352,3 +363,25 @@ def test_nested_text_is_cached_below_protection_and_glossary_edits_apply(tmp_pat
     assert first == again
     assert len(inner.calls) == 1
     assert first[0].text == "【Mirage: Cost 4(2) (Set it)】"
+
+
+def test_field_whose_english_is_its_japanese_fails() -> None:
+    e = ScriptedEngine()  # echo
+    out = _param_make(e).translate(["【アクセル】", "あ", "いう。"])
+    assert [r.status for r in out] == ["failed"] * 3
+
+
+def test_no_latin_in_the_result_fails_even_if_it_changed() -> None:
+    out = _param_make(ScriptedEngine({"あ": "い"})).translate(["あ"])
+    assert out[0].status == "failed"
+
+
+def test_latin_source_that_comes_back_as_it_was_is_machine() -> None:
+    out = _param_make(ScriptedEngine()).translate(["WILLE", "ELS 2"])
+    assert [(r.status, r.text) for r in out] == [("machine", "WILLE"), ("machine", "ELS 2")]
+
+
+def test_parameter_span_alone_is_machine_with_latin() -> None:
+    e = ScriptedEngine({SET: "Set it."})
+    [r] = _param_make(e).translate([MIRAGE])
+    assert (r.status, r.text) == ("machine", "【Mirage: Cost 4(2) (Set it)】")

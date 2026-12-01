@@ -6,6 +6,8 @@ resolver does not know whole (``【ミラージュ：コスト4(2)(…)】``) is
 and nested JP segments (#167); the segments travel in the same batch and fill the template.
 A line that fails is retried once by splitting it on ``。`` and translating the sentences as
 a second batch. If a line still fails, the whole field is ``failed``: never a partial text.
+A field whose English is its Japanese (same text, or no
+Latin letter) is also ``failed``, unless the source has no kana or kanji.
 
 The cache belongs *below* this layer (``ProtectedTranslator(CachedTranslator(engine))``):
 it stores the engine output per masked line, so glossary or name edits apply on the next
@@ -13,6 +15,7 @@ run without re-translating, and a change of the masking rules misses the cache b
 """
 
 import logging
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
@@ -35,7 +38,20 @@ log = logging.getLogger(__name__)
 
 PROTECTION_VERSION = 2  # bump on any change of the masking, validation or segmentation rules
 
+_JAPANESE_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")  # kana and kanji
+_LATIN_RE = re.compile(r"[A-Za-z]")
+
 _Outcome = Literal["ok", "bad", "pending"]
+
+
+def _untranslated(src: str, text: str) -> bool:
+    """A field whose English is its Japanese: kana or kanji in, and no change or no Latin out.
+
+    A source without kana or kanji (a name like ``WILLE``) legitimately comes back as it was.
+    """
+    return bool(_JAPANESE_RE.search(src)) and (
+        text.strip() == src.strip() or not _LATIN_RE.search(text)
+    )
 
 
 @dataclass(frozen=True)
@@ -187,7 +203,8 @@ class ProtectedTranslator:
                 out[i] = pending
             else:
                 text = "\n".join(done.get(id(u), "") for u in units)
-                out[i] = TranslationResult(text, "machine", self.name)
+                bad = _untranslated(texts[i], text)
+                out[i] = failed if bad else TranslationResult(text, "machine", self.name)
         log.info(
             "protect engine=%s fields=%d lines=%d retried=%d failed=%d unresolved=%d",
             self.name,
