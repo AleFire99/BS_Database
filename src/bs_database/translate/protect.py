@@ -401,14 +401,24 @@ def render_plan(plan: SpanPlan, translations: Mapping[str, str]) -> str:
     )
 
 
-def restore(validated: str, spans: Sequence[Span], resolver: TermResolver) -> str:
+def restore(
+    validated: str,
+    spans: Sequence[Span],
+    resolver: TermResolver,
+    plans: Mapping[int, SpanPlan] | None = None,
+    nested: Mapping[str, str] | None = None,
+) -> str:
     """Replace each token of a validated line by the rendering of its span.
 
-    ``Family:`` gets a space after it when the next character is not whitespace.
+    ``Family:`` gets a space after it when the next character is not whitespace. A span with
+    a plan (by index) is rendered from it, its slots filled from ``nested`` (JP -> English).
     """
 
     def sub(m: re.Match[str]) -> str:
-        span = spans[int(m.group(1))]
+        index = int(m.group(1))
+        span = spans[index]
+        if plans is not None and index in plans:
+            return render_plan(plans[index], nested or {})
         text = _render(span, resolver)
         nxt = m.string[m.end() : m.end() + 1]
         if span.kind is SpanKind.FAMILY_LABEL and text != span.text and nxt and not nxt.isspace():

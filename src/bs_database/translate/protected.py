@@ -1,9 +1,11 @@
 """Term protection around a translator (#156, ADR 0012).
 
 ``ProtectedTranslator`` masks the protected spans of every line, sends all lines of all
-texts to the inner engine as one batch, validates and restores them. A line that fails is
-retried once by splitting it on ``。`` and translating the sentences as a second batch. If
-a line still fails, the whole field is ``failed``: never a partial text.
+texts to the inner engine as one batch, validates and restores them. A parameter span the
+resolver does not know whole (``【ミラージュ：コスト4(2)(…)】``) is planned into a template
+and nested JP segments (#167); the segments travel in the same batch and fill the template.
+A line that fails is retried once by splitting it on ``。`` and translating the sentences as
+a second batch. If a line still fails, the whole field is ``failed``: never a partial text.
 
 The cache belongs *below* this layer (``ProtectedTranslator(CachedTranslator(engine))``):
 it stores the engine output per masked line, so glossary or name edits apply on the next
@@ -12,13 +14,15 @@ run without re-translating, and a change of the masking rules misses the cache b
 
 import logging
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from bs_database.translate.protect import (
     Span,
     SpanKind,
+    SpanPlan,
     TermResolver,
+    plan_span,
     protect,
     restore,
     span_pattern,
@@ -29,7 +33,7 @@ from bs_database.translate.types import Lang, TranslationResult, Translator, che
 
 log = logging.getLogger(__name__)
 
-PROTECTION_VERSION = 1  # bump on any change of the masking, validation or segmentation rules
+PROTECTION_VERSION = 2  # bump on any change of the masking, validation or segmentation rules
 
 _Outcome = Literal["ok", "bad", "pending"]
 
@@ -49,6 +53,7 @@ class _Unit:
     raw: str
     masked: str
     spans: list[Span]
+    plans: dict[int, SpanPlan] = field(default_factory=dict)  # span index -> parameter plan
     outcome: _Outcome = "bad"
     text: str = ""  # validated text with tokens, when ``outcome`` is ok
 
@@ -84,9 +89,21 @@ class ProtectedTranslator:
         self._retry = retry
         self.name = f"{engine.name}+prot{PROTECTION_VERSION}"
 
-    def _unit(self, raw: str) -> _Unit:
+    def _unit(self, raw: str, cache: dict[str, SpanPlan | None] | None = None) -> _Unit:
+        """Mask ``raw``; with a ``cache``, also plan its parameter spans (not resolved whole)."""
         masked, spans = protect(raw, self._pattern)
-        return _Unit(raw, masked, spans)
+        unit = _Unit(raw, masked, spans)
+        if cache is not None:
+            for i, span in enumerate(spans):
+                if span.text not in cache:
+                    whole = self._resolver.resolve(span.kind, span.inner)
+                    cache[span.text] = (
+                        None if whole is not None else plan_span(span, self._resolver)
+                    )
+                plan = cache[span.text]
+                if plan is not None:
+                    unit.plans[i] = plan
+        return unit
 
     def _run(self, units: Sequence[_Unit], src: Lang, tgt: Lang) -> None:
         """Translate the masked units in one engine call and set each outcome."""
@@ -109,24 +126,41 @@ class ProtectedTranslator:
         self, texts: Sequence[str], *, src: Lang = "jp", tgt: Lang = "en"
     ) -> list[TranslationResult]:
         check_pair(src, tgt)
+        cache: dict[str, SpanPlan | None] = {}
         fields: dict[int, list[_Unit]] = {
-            i: [self._unit(line) for line in t.split("\n")]
+            i: [self._unit(line, cache) for line in t.split("\n")]
             for i, t in enumerate(texts)
             if t.strip()
         }
         # blank lines inside a field are kept as they are and never sent
         lines = [u for units in fields.values() for u in units if u.raw.strip()]
-        self._run(lines, src, tgt)
+        # nested JP segments of parameter spans travel in the same first batch, once each
+        segments = dict.fromkeys(s for u in lines for p in u.plans.values() for s in p.nested)
+        nested_units = [self._unit(jp) for jp in segments]
+        self._run(lines + nested_units, src, tgt)
 
         retries: dict[int, list[_Unit]] = {}
         if self._retry:
             for n, line in enumerate(lines):
                 sentences = split_sentences(line.raw, self._pattern)
                 if line.outcome == "bad" and len(sentences) > 1:
-                    retries[n] = [self._unit(s) for s in sentences]
+                    retries[n] = [self._unit(s, cache) for s in sentences]
         self._run([u for units in retries.values() for u in units], src, tgt)
 
         counter = _Counting(self._resolver)
+        # a nested segment that is bad or pending keeps its Japanese and counts as unresolved
+        nested = {
+            u.raw: restore(u.text, u.spans, counter).removesuffix(".")
+            for u in nested_units
+            if u.outcome == "ok"
+        }
+
+        def render(unit: _Unit) -> str:
+            counter.unresolved += sum(
+                s not in nested for p in unit.plans.values() for s in p.nested
+            )
+            return restore(unit.text, unit.spans, counter, unit.plans, nested)
+
         fallbacks_before = getattr(self._resolver, "fallbacks", 0)
         done: dict[int, str] = {}  # id(line) -> restored text
         for n, line in enumerate(lines):
@@ -134,13 +168,13 @@ class ProtectedTranslator:
                 pieces = retries[n]
                 if all(p.outcome == "ok" for p in pieces):
                     line.outcome = "ok"
-                    done[id(line)] = " ".join(restore(p.text, p.spans, counter) for p in pieces)
+                    done[id(line)] = " ".join(render(p) for p in pieces)
                 elif any(p.outcome == "bad" for p in pieces):
                     line.outcome = "bad"
                 else:
                     line.outcome = "pending"
             elif line.outcome == "ok":
-                done[id(line)] = restore(line.text, line.spans, counter)
+                done[id(line)] = render(line)
 
         pending = TranslationResult(None, "pending", self.name)
         failed = TranslationResult(None, "failed", self.name)
