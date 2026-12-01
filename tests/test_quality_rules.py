@@ -205,6 +205,11 @@ def test_q024_ignores_plain_braces_and_angle_brackets() -> None:
     assert not _fired("Q024", "UPDATE card_effects SET text_en = 'a {x} <b> c' WHERE id = 1")
 
 
+def test_q024_is_case_sensitive_so_names_like_kai_pass() -> None:
+    # Real card names carry <Kai> (改); tokens are lowercase only (ADR 0012).
+    assert not _fired("Q024", "UPDATE cards SET name_en = 'Kiryu <Kai>' WHERE id = 1")
+
+
 def test_q024_covers_the_condition_texts() -> None:
     assert _fired(
         "Q024",

@@ -111,6 +111,8 @@ About 410 MB. The flags `--exclude` and `--local-dir` were checked against `hf d
 - Identical-text rule: a field is `failed` when its source has kana or kanji and the result equals the source or has no Latin letter (an untranslated field must not look translated). Sources with no kana or kanji (`WILLE`) legitimately come back as they were.
 - `pykakasi` is GPL-3.0-or-later; see the release epic [#14](https://github.com/AleFire99/BS_Database/issues/14).
 
+The measured quality of the full-corpus run and the review of a 200-row sample are in [../translation/quality-v0.6.0.md](../translation/quality-v0.6.0.md).
+
 ## Third-party models
 
 | Model | URL | Licence |
