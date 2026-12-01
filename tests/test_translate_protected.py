@@ -300,7 +300,11 @@ SET = "このカードは手札からセットできる"
 def _param_make(engine: Translator) -> ProtectedTranslator:
     g = Glossary(
         entries={
-            "keywords": (Entry("ミラージュ", "m", "Mirage", ""), Entry("転醒", "r", "Rebirth", "")),
+            "keywords": (
+                Entry("ミラージュ", "m", "Mirage", ""),
+                Entry("転醒", "r", "Rebirth", ""),
+                Entry("ダブルシンボル", "d", "Double Symbol", ""),
+            ),
             "symbols": (Entry("赤", "red", "Red", ""), Entry("青", "blue", "Blue", "")),
         },
         legacy_family_aliases=(),
@@ -385,3 +389,76 @@ def test_parameter_span_alone_is_machine_with_latin() -> None:
     e = ScriptedEngine({SET: "Set it."})
     [r] = _param_make(e).translate([MIRAGE])
     assert (r.status, r.text) == ("machine", "【Mirage: Cost 4(2) (Set it)】")
+
+
+_PARAM_SPANS = {
+    MIRAGE: "【Mirage: Cost 4(2) (Set it)】",
+    "【ミラージュ：コスト4(赤2青1)(このカードは手札からセットできる)】": (
+        "【Mirage: Cost 4(Red 2 Blue 1) (Set it)】"
+    ),
+    "【コスト4(3)】": "【Cost 4(3)】",
+    "【転醒：自分のカウント3以上(転醒は同時に使えない)】": "【Rebirth: Count 3+ (No)】",
+    "〔ターンに1回：同名〕": "〔Once per turn〕",
+    "【ミラージュ：1】": "【Mirage: 1】",
+    "【ダブルシンボル】": "【Double Symbol】",
+}
+_NESTED = {
+    SET: "Set it.",
+    "自分のカウント3以上": "Count 3+.",
+    "転醒は同時に使えない": "No",
+    "ターンに1回：同名": "Once per turn.",
+}
+
+
+def test_round_trip_property_with_parameter_spans() -> None:
+    rng = random.Random(167)
+    cases = []
+    for _ in range(300):
+        parts = [rng.choice([*_PARAM_SPANS, " and ", " x "]) for _ in range(rng.randint(1, 6))]
+        src = "".join(parts)
+        expected = "".join(_PARAM_SPANS.get(p, p) for p in parts)
+        cases.append((src, expected))
+    # the engine echoes the masked lines (tokens and ASCII only) and translates the segments
+    e = ScriptedEngine(dict(_NESTED))
+    out = _param_make(e).translate([c[0] for c in cases])
+    for (src, expected), r in zip(cases, out, strict=True):
+        assert (r.status, r.text) == ("machine", expected.strip()), src
+        assert r.text is not None
+        assert "<k" not in r.text
+        assert not re.search("[぀-ヿ一-鿿]", r.text), src  # no Japanese outside the fallbacks
+    assert len(e.calls) == 1
+
+
+def test_mutation_fuzz_with_parameter_spans_keeps_nested_text_clean() -> None:
+    rng = random.Random(1167)
+    for _ in range(100):
+        picks = [rng.choice(list(_PARAM_SPANS)) for _ in range(rng.randint(1, 3))]
+        src = " and ".join(picks)
+        masked, spans = protect(src, span_pattern(GLYPHS))
+        for mutated, status in _mutations(masked, len(spans), rng):
+            e = ScriptedEngine({**_NESTED, masked: mutated})
+            out = _param_make(e).translate([src])[0]
+            assert out.status == status, (src, mutated)
+            if status == "machine":
+                assert out.text is not None
+                assert "<k" not in out.text and "<K" not in out.text
+
+
+def test_golden_effect_text_with_parameter_spans() -> None:
+    src = f"{MIRAGE}\n【アタック時】【強襲：1】を得る。\n〔ターンに1回：同名〕"
+    engine = ScriptedEngine(
+        {
+            "<k0/>": "<k0/>",
+            "<k0/><k1/>を得る。": "Gain <k1/> on <k0/>.",
+            SET: "You can set this card from your hand.",
+            "ターンに1回：同名": "Once per turn: same name.",
+        }
+    )
+    out = _param_make(engine).translate([src])[0]
+    assert out.text == (
+        "【Mirage: Cost 4(2) (You can set this card from your hand)】\n"
+        "Gain 【強襲：1】 on 【アタック時】.\n"
+        "〔Once per turn: same name〕"
+    )
+    assert out.status == "machine"
+    assert len(engine.calls) == 1
