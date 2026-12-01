@@ -20,9 +20,10 @@ from bs_database.normalize.report import (
     build_report,
     render_json,
     render_markdown,
+    text_failures,
     write_report,
 )
-from bs_database.translate import NullTranslator
+from bs_database.translate import NullTranslator, TranslationResult
 from bs_database.translate.cache import TranslationCache
 from bs_database.translate.cached import CachedTranslator
 
@@ -214,3 +215,14 @@ def test_markdown_escapes_table_cells() -> None:
         },
     }
     assert "| fam\\|ilies | a\\|b c | 1 | http://x/?a\\|b |" in render_markdown(report)
+
+
+def test_text_failures_counts_failed_over_distinct_texts() -> None:
+    results = {
+        "a": TranslationResult("A", "machine", "fake"),
+        "b": TranslationResult(None, "failed", "fake"),
+        "c": TranslationResult(None, "pending", "fake"),
+    }
+    result = TreeResult(0, (), (), text_translations=results)
+    assert text_failures(result) == (1, 3)
+    assert text_failures(TreeResult(0, (), ())) == (0, 0)

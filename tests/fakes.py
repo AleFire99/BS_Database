@@ -2,6 +2,7 @@
 
 import functools
 import json
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal
@@ -192,3 +193,31 @@ class ScriptedEngine:
             else:
                 out.append(TranslationResult(self.script.get(t, t), "machine", self.name))
         return out
+
+
+class TokenEngine:
+    """A translator for protected texts: ``EN`` plus every placeholder of the input, in order.
+
+    ``fail`` texts (masked lines, as the engine sees them) come back failed. Every call is
+    recorded in ``calls``. Plain names and products go through unchanged in meaning: ``EN``.
+    """
+
+    name = "token"
+
+    def __init__(self, fail: frozenset[str] = frozenset(), *, fail_all: bool = False) -> None:
+        self.calls: list[list[str]] = []
+        self.fail = fail
+        self.fail_all = fail_all
+
+    def translate(
+        self, texts: Sequence[str], *, src: Lang = "jp", tgt: Lang = "en"
+    ) -> list[TranslationResult]:
+        self.calls.append(list(texts))
+        return [
+            TranslationResult(None, "failed", self.name)
+            if self.fail_all or t in self.fail
+            else TranslationResult(
+                " ".join(["EN", *re.findall(r"<\w+/>", t)]), "machine", self.name
+            )
+            for t in texts
+        ]
