@@ -7,6 +7,7 @@ import pytest
 from bs_database.glossary import FamilyEntry, Glossary, load_glossary
 from bs_database.parsers.batspi.card import parse_card_page
 from bs_database.parsers.card_models import CardPage
+from bs_database.translate.protect import GlossaryResolver, SpanKind
 
 ROOT = Path(__file__).resolve().parent.parent
 GLOSSARY_DIR = ROOT / "data" / "glossary"
@@ -156,3 +157,39 @@ def test_every_normalized_timing_and_class_is_mapped(glossary: Glossary) -> None
                     seen.add(("timings", effect["timing_jp"]))
     assert seen
     assert sorted(k for k in seen if glossary.lookup(*k) is None) == []
+
+
+BARE_SPANS = {
+    "アクセル": "Accel",
+    "チェンジ": "Change",
+    "歌": "Song",
+    "アブソリューツ": "Absoluts",
+    "シャイニーハーツ": "Shiny Hearts",
+    "CoZ12": "CoZ12",
+    "トワイライトゴシック": "Twilight Gothic",
+    "プリティアニマルズ": "Pretty Animals",
+    "ダブルヒット": "Double Hit",
+    "クリティカルヒット": "Critical Hit",
+    "グランシエスタ": "Grand Siesta",
+    "超変身": "Super Transformation",
+    "ソウルドライブ": "Soul Drive",
+    "華": "Flower",
+    "百華繚乱": "Hundred Flowers in Bloom",
+    "セイクリッドソーズ": "Sacred Swords",
+    "幻魂": "Vision",
+    "ルミナス": "Luminous",
+    "XUトリガー": "XU Trigger",
+    "スターアニス": "Star Anise",
+    "ダブルビビッド": "Double Vivid",
+    "自分のライフ減少後": "After your Life decreases",
+    "ソレイユ": "Soleil",
+    "ダブルドライブ": "Double Drive",
+    "トリプルヒット": "Triple Hit",
+}
+
+
+@pytest.mark.parametrize(("jp", "en"), sorted(BARE_SPANS.items()))
+def test_bare_keyword_spans_resolve(glossary: Glossary, jp: str, en: str) -> None:
+    """The bare ``【…】`` spans curated in #172 resolve to their English."""
+    resolver = GlossaryResolver(glossary, romanise=lambda s: "ROM")
+    assert resolver.resolve(SpanKind.KEYWORD, jp) == en
