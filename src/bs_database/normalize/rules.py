@@ -225,11 +225,11 @@ def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | 
                 return None, token
             parts.append(entry.en)
         elif kind == "kw":
-            name, _, parameter = m.group("kw").partition("：")
+            name, colon, parameter = m.group("kw").partition("：")
             entry = glossary.lookup("keywords", name)
             if entry is None or not entry.en:
                 return None, token
-            if parameter and not _DIGITS.fullmatch(parameter):
+            if colon and not _DIGITS.fullmatch(parameter):
                 return None, f"【{name}：…】"
             parts.append(f"【{entry.en}{': ' + parameter if parameter else ''}】")
         elif kind == "word":
@@ -238,12 +238,15 @@ def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | 
                 return None, token
             parts.append(entry.en)
         elif kind == "colon":
-            parts.append(":")
+            if parts:
+                parts[-1] += ":"
+            else:
+                parts.append(":")
         elif kind == "angle":
             return None, f"{token[0]}…{'》' if token[0] == '《' else '〕'}"
         elif kind == "bad":
             return None, token
-    text = " ".join(parts).replace(" :", ":")
+    text = " ".join(parts)
     return (text, None) if text else (None, None)
 
 

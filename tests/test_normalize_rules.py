@@ -279,6 +279,7 @@ def _header_glossary() -> Glossary:
         ),
         ("【合体中】", "【During Brave】"),
         ("【早撃：赤】", None),
+        ("【早撃：】", None),
         ("【バースト：条件】", None),
         ("【未知】Lv1", None),
         ("【激突】", None),
