@@ -214,7 +214,7 @@ def test_family_label_gets_a_space_before_a_non_space() -> None:
 
 def _param_resolver() -> GlossaryResolver:
     kw = {"ミラージュ": "Mirage", "チーム": "Team", "重装甲": "Heavy Armor", "強襲": "Assault"}
-    kw |= {"転召": "Tribute", "転醒": "Rebirth"}
+    kw |= {"転召": "Tribute", "転醒": "Rebirth", "召喚条件": "Summon Condition"}
     kw |= {
         "百華繚乱": "Hundred Flowers in Bloom",
         "アブソリューツ": "Absoluts",
@@ -260,6 +260,7 @@ def _plan(jp: str) -> SpanPlan | None:
             "《Rebirth: {0} ({1})》",
             ("自分のカウント3以上", "転醒は同時に使えない"),
         ),
+        ("【召喚条件：自分のライフ2以上】", "【Summon Condition: {0}】", ("自分のライフ2以上",)),
         ("〔ターンに1回：同名〕", "〔{0}〕", ("ターンに1回：同名",)),
         ("【ミラージュ：「ミカド」＆コスト7】", "【Mirage: {0}】", ("「ミカド」＆コスト7",)),
         ("【ミラージュ：「ミカド」】", "【Mirage: 「rom(ミカド)」】", ()),

@@ -29,7 +29,7 @@ def test_lookups_come_from_the_glossary(tmp_path: Path) -> None:
     assert counts["rarities"] == 32
     assert counts["product_types"] == 8
     assert counts["variants"] == 4
-    assert counts["keywords"] == 347
+    assert counts["keywords"] == 348
     assert counts["families"] == 313
     assert counts["symbols"] == 9
     assert counts["effect_kinds"] == 7
