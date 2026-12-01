@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 
 PROTECTION_VERSION = 3  # bump on any change of the masking, validation or segmentation rules
 
-_JAPANESE_RE = re.compile(r"[ぁ-ヺー㐀-䶿一-鿿々ｦ-ﾟ]")  # kana (incl. ー, half-width) and kanji
+JAPANESE_RE = re.compile(r"[ぁ-ヺー㐀-䶿一-鿿々ｦ-ﾟ]")  # kana (incl. ー, half-width) and kanji
 _LATIN_RE = re.compile(r"[A-Za-z]")
 
 _Outcome = Literal["ok", "bad", "pending"]
@@ -49,7 +49,7 @@ def _untranslated(src: str, text: str) -> bool:
 
     A source without kana or kanji (a name like ``WILLE``) legitimately comes back as it was.
     """
-    return bool(_JAPANESE_RE.search(src)) and (
+    return bool(JAPANESE_RE.search(src)) and (
         text.strip() == src.strip() or not _LATIN_RE.search(text)
     )
 

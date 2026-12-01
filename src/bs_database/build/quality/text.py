@@ -3,7 +3,7 @@
 import re
 import sqlite3
 
-from bs_database.translate.protected import _JAPANESE_RE
+from bs_database.translate.protected import JAPANESE_RE
 
 # an innermost bracket pair: Japanese inside is the owner rule (an unresolved span keeps it)
 _BRACKETED = re.compile(r"[【《〔『「][^【《〔『「】》〕』」]*[】》〕』」]")
@@ -19,7 +19,7 @@ def jp_outside_brackets(text: str | None) -> int:
     previous = None
     while previous != text:
         previous, text = text, _BRACKETED.sub("", text)
-    return int(_JAPANESE_RE.search(text) is not None)
+    return int(JAPANESE_RE.search(text) is not None)
 
 
 def register(conn: sqlite3.Connection) -> None:
