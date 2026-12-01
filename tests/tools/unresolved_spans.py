@@ -28,7 +28,7 @@ from bs_database.translate.protect import (
 )
 
 
-def classify(kind: SpanKind, opener: str, inner: str) -> str:
+def classify(kind: SpanKind, inner: str) -> str:
     """Class of an unresolved span: unknown_head, guillemet, qualifier, other_kw or bare_kw."""
     if "：" in inner:
         return "unknown_head"
@@ -79,7 +79,7 @@ def measure(
             if res.resolve(span.kind, span.inner) is not None or plan_span(span, res) is not None:
                 continue
             key = (span.text[0], span.inner.partition("：")[0])
-            by_class[classify(span.kind, span.text[0], span.inner)][key] += 1
+            by_class[classify(span.kind, span.inner)][key] += 1
     return by_class, total, timing_unknown
 
 

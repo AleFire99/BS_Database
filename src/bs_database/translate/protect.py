@@ -327,16 +327,31 @@ class _Plan:
             out.append(en)
         return "/".join(out)
 
+    def team_list(self, piece: str) -> str | None:
+        """A ``チーム`` slash list (one name or more): each part from the keywords, else a name.
+
+        A team name curated in ``keywords.csv`` wins over the name rules, which romanise.
+        """
+        parts = piece.split("/")
+        if not all(parts) or any(_NOT_A_NAME_RE.search(p) for p in parts):
+            return None
+        out: list[str] = []
+        for p in parts:
+            en = self.resolver.resolve(SpanKind.KEYWORD, p) or self.resolver.resolve(
+                SpanKind.NAME, p
+            )
+            if en is None:
+                return None
+            out.append(en)
+        return "/".join(out)
+
     def piece(self, piece: str) -> None:
         """Render one piece of the arguments; an unbalanced one stays Japanese."""
         if piece.isdigit():
             self.text(piece)
         elif (colours := self.list_of(SpanKind.SYMBOLS, piece, 1)) is not None:
             self.text(colours)
-        elif (
-            self.head in _NAME_LIST_HEADS
-            and (names := self.list_of(SpanKind.NAME, piece, 2)) is not None
-        ):
+        elif self.head in _NAME_LIST_HEADS and (names := self.team_list(piece)) is not None:
             self.text(names)
         elif _NAME_RE.fullmatch(piece) and (
             en := self.resolver.resolve(SpanKind.NAME, piece[1:-1])
