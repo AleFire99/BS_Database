@@ -348,6 +348,8 @@ Each item of [field-inventory.md](../data-model/field-inventory.md) marked `pend
 
 Image URLs only; no image file was downloaded for this catalogue. Facts from the card pages fetched live on 2026-11-14 and from the fixtures.
 
+The review browser hotlinks these URLs on its card detail view only ([ADR 0013](../adr/0013-static-review-browser.md), decision 6).
+
 ### URL rules
 
 | Part | Rule | Examples |

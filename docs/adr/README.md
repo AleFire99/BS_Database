@@ -16,3 +16,4 @@ One ADR per decision, using the [template](0000-template.md). Numbers are sequen
 | [0010](0010-parsed-schema-type-marks-levels-symbols-credits.md) | Parsed schema additions for type marks, levels, symbols and credits | Accepted | 2026-11-16 |
 | [0011](0011-schema-sql-source-of-truth-without-migrations.md) | schema.sql as the source of truth, without migrations | Accepted | 2026-11-21 |
 | [0012](0012-english-text-term-protection-and-provenance.md) | English text, term protection and provenance | Accepted | 2026-11-28 |
+| [0013](0013-static-review-browser.md) | Static review browser on GitHub Pages | Proposed | 2026-12-05 |
