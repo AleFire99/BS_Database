@@ -6,7 +6,8 @@ from collections.abc import Callable
 import pytest
 from quality_support import clean_db
 
-from bs_database.build.quality import RULES, Severity, run_rules
+from bs_database.build.quality import RULES, Severity, rule, run_rules
+from bs_database.build.quality.text import register
 
 Mutation = Callable[[sqlite3.Connection], None]
 
@@ -287,3 +288,69 @@ def test_q042_is_quiet_without_effects() -> None:
         "DELETE FROM card_effect_keywords",
         "DELETE FROM card_effects",
     )
+
+
+def test_every_rule_returns_the_four_column_contract() -> None:
+    conn = clean_db()
+    register(conn)
+    for r in RULES:
+        cursor = conn.execute(r.sql)
+        names = [d[0] for d in cursor.description]
+        assert len(names) == 4, r.id
+
+
+def _first_row(rule_id: str, mutation: Mutation) -> tuple[object, ...]:
+    conn = clean_db()
+    mutation(conn)
+    register(conn)
+    return tuple(conn.execute(rule(rule_id).sql).fetchall()[0][1:])
+
+
+@pytest.mark.parametrize(
+    ("rule_id", "expected"),
+    [
+        ("Q002", ("card", 2, 2)),
+        ("Q003", ("card_number", 2, 1)),
+        ("Q005", ("effect", 1, 1)),
+        ("Q006", ("product", 1, None)),
+        ("Q015", ("card_level", 2, 1)),
+        ("Q019", ("product", 1, None)),
+        ("Q032", ("family", 1, None)),
+        ("Q034", ("keyword", 2, None)),
+        ("Q038", ("source_page", 2, None)),
+        ("Q040", ("printing", 1, 1)),
+        ("Q042", (None, None, None)),
+        ("Q050", ("effect", 1, 1)),
+        ("Q053", ("printing", 2, 1)),
+    ],
+)
+def test_entity_columns_point_at_the_offending_row(
+    rule_id: str, expected: tuple[object, ...]
+) -> None:
+    assert _first_row(rule_id, FAILING[rule_id]) == expected
+
+
+def test_mixed_kind_rules_use_the_kind_of_each_branch() -> None:
+    conn = clean_db()
+    conn.execute("UPDATE cards SET card_class_en = 'A {0}' WHERE id = 1")
+    conn.execute("UPDATE card_effects SET timing_en = 'A ⟦' WHERE id = 2")
+    conn.execute("UPDATE products SET name_en = 'A {3}'")
+    register(conn)
+    rows = conn.execute(rule("Q024").sql).fetchall()
+    assert rows == [
+        ("card class 1", "card", 1, 1),
+        ("effect timing 2", "effect", 2, 1),
+        ("product 1", "product", 1, None),
+    ]
+
+
+def test_q019_schema_meta_row_is_an_aggregate() -> None:
+    conn = clean_db()
+    conn.execute(
+        "INSERT INTO schema_meta (id, schema_version, data_version, built_at, generator)"
+        " VALUES (1, '0.1.0', 'dev', 'now', 'test')"
+    )
+    register(conn)
+    assert conn.execute(rule("Q019").sql).fetchall() == [
+        ("schema_meta built_at now", None, None, None)
+    ]
