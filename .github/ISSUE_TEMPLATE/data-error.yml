@@ -1,0 +1,54 @@
+name: Data error
+description: A wrong value, bad translation, missing image or gap found in the card database
+title: "Data error: "
+labels: ["type:data-error"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report one problem per issue. The review browser fills in these fields for you; the field ids
+        (`number`, `card`, `url`, `finding`, `what`, `expected`) are used by its pre-fill link, so keep them stable.
+  - type: input
+    id: number
+    attributes:
+      label: Card number
+      description: The printed number, for example BS72-007.
+      placeholder: BS72-007
+    validations:
+      required: true
+  - type: input
+    id: card
+    attributes:
+      label: Card name
+      description: English or Japanese name, as shown in the browser.
+    validations:
+      required: false
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      description: The review browser link to the card, or the batspi.com page.
+    validations:
+      required: false
+  - type: input
+    id: finding
+    attributes:
+      label: Quality finding
+      description: The rule id from the findings panel (for example Q041), if the problem is one.
+      placeholder: Q041
+    validations:
+      required: false
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong
+      description: The field and the value you see.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: The correct value and, if you can, where it comes from (printed card, official site, batspi).
+    validations:
+      required: false

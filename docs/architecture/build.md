@@ -1,6 +1,6 @@
 # Database build (`bsdb build`)
 
-The build ([#120](https://github.com/AleFire99/BS_Database/issues/120), epic [#12](https://github.com/AleFire99/BS_Database/issues/12), [ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md)) turns the normalized card pages of `data/normalized/` into one SQLite file with the 34 tables of [schema.sql](../../src/bs_database/schema.sql) ([target-schema.md](../data-model/target-schema.md)). It uses only the standard library `sqlite3`; SQLAlchemy and the legacy loader were removed.
+The build ([#120](https://github.com/AleFire99/BS_Database/issues/120), epic [#12](https://github.com/AleFire99/BS_Database/issues/12), [ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md)) turns the normalized card pages of `data/normalized/` into one SQLite file with the 36 tables of [schema.sql](../../src/bs_database/schema.sql) ([target-schema.md](../data-model/target-schema.md)). It uses only the standard library `sqlite3`; SQLAlchemy and the legacy loader were removed.
 
 ```bash
 uv run bsdb build [--out PATH] [--built-at ISO8601] [--data-version TAG] [--strict]
@@ -50,7 +50,7 @@ flowchart TD
     CHECK -- bad --> FAIL
 ```
 
-`build_database` (in `src/bs_database/build/builder.py`) does these steps: write to `<out>.tmp`, run `schema.sql`, set `foreign_keys=ON`, insert everything in **one transaction**, run the quality rules and map the loader warnings to findings (still inside the transaction, read-only), commit, run `integrity_check`, then `os.replace` onto the output. A failing finding raises `BuildQualityError` before the commit. On any error the temp file is deleted and the old output stays.
+`build_database` (in `src/bs_database/build/builder.py`) does these steps: write to `<out>.tmp`, run `schema.sql`, set `foreign_keys=ON`, insert everything in **one transaction**, run the quality rules (read-only queries), write their results into `quality_rules` and `findings` (#184, still inside the transaction, after the rules so Q001 never sees them) and map the loader warnings to report findings, commit, run `integrity_check`, then `os.replace` onto the output. A failing finding raises `BuildQualityError` before the commit. On any error the temp file is deleted and the old output stays.
 
 | Module (`bs_database.build`) | Role |
 | --- | --- |
@@ -113,7 +113,7 @@ Concept credits are loaded (`card_credits`, role `コンセプト`).
 | `warning` | Reported; fails the build only with `--strict`. |
 | `info` | Reported, never fails, not even with `--strict`. |
 
-There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` errors, `Q03x` warnings, `Q05x` info) are read-only SQL queries on the finished database; each returns one row per violation, and the runner counts the rows and keeps three examples. **Loader warnings** (`bs_database.build.quality.loader`) are the repairs the loaders count while inserting; each kind has a severity in `LOADER_KINDS`, and a test fails if a kind used in `build/*.py` is not mapped. "Full" is the count on the full local data (13,480 pages, 2026-11-22); the fixtures have no error.
+There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` errors, `Q03x` warnings, `Q05x` info) are read-only SQL queries on the finished database; each returns one row per violation with four columns (see [Findings table](#findings-table)), and the runner counts the rows and keeps three examples. **Loader warnings** (`bs_database.build.quality.loader`) are the repairs the loaders count while inserting; each kind has a severity in `LOADER_KINDS`, and a test fails if a kind used in `build/*.py` is not mapped. "Full" is the count on the full local data (13,480 pages, 2026-11-22); the fixtures have no error.
 
 | Id | Severity | What | Full |
 | --- | --- | --- | ---: |
@@ -186,6 +186,21 @@ Loader warning kinds (the key is the finding id). In both tables "Full" is the c
 
 The full build of the #161 run has status `ok`: 0 errors, 9 warning findings (144 occurrences) and 12 info findings. [#138](https://github.com/AleFire99/BS_Database/issues/138) is closed, so Q006 no longer fires.
 
+## Findings table
+
+[#184](https://github.com/AleFire99/BS_Database/issues/184). The build stores every rule finding in the database, so a consumer (the review page, [ADR 0013](../adr/0013-static-review-browser.md)) can list them per card without the report. `quality_rules` has one row per rule that ran (also those without findings: id, severity, title). `findings` has one row per violating row of a rule (`rule_id`, `entity_kind`, `entity_id`, `card_id`, `example`), so its row count per rule equals the `count` of the report.
+
+Every rule query returns exactly four columns, in this order:
+
+| Column | Content |
+| --- | --- |
+| `example` | The short text of the report examples (whitespace collapsed). |
+| `entity_kind` | `card`, `effect`, `card_number`, `printing`, `card_level`, `product`, `family`, `keyword` or `source_page`; NULL for an aggregate row (Q042, the `schema_meta` row of Q019, and Q001, whose rows are mixed tables). |
+| `entity_id` | The primary key of that entity (the `card_numbers` id for `card_number`); NULL when no single entity is meant (aggregates, and the duplicated product names of Q023). |
+| `card_id` | The card the finding belongs to when there is one (through numbers, printings, effects or levels), else NULL. |
+
+Rules that mix kinds set the kind per branch: Q010 (card or product), Q018 (always the card), Q024 and the English text rules Q020 to Q022, Q041 (card name, flavor and class, brave and ultimate conditions map to the card; effect text and timing to the effect; product and family to themselves).
+
 ## Build report
 
 Every build writes `<db-stem>.build_report.json` and `<db-stem>.build_report.md` next to the output database (`battle_spirits.build_report.json` for `battle_spirits.db`), also when it fails on quality findings (then there is no new database). Both are deterministic: no timestamp, findings sorted by severity then id, atomic writes.
@@ -205,6 +220,8 @@ JSON (`schema_version` `1.0.0`):
 The report has no translation coverage key. Coverage of the English texts is in the normalize report (`translation.texts`, see [normalization.md](normalization.md#report)); on the build side Q042 warns when more than 2% of the effect texts are `failed`, Q041 flags machine texts that kept Japanese and Q050 counts the effects with no English yet.
 
 The Markdown file has the same data as a summary table and a findings table; `|` and line breaks in examples are escaped.
+
+The report format is unchanged by #184 except that `tables` lists the two new tables. **Loader warnings are not stored in `findings`**: they are counted while inserting and have no entity to point at, so they are only in the report.
 
 ## In CI
 

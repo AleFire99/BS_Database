@@ -21,10 +21,12 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [domain/glossary.md](domain/glossary.md) | Battle Spirits domain glossary (EN/JP) |
 | [architecture/ingestion-state.md](architecture/ingestion-state.md) | Ingestion state machine, retry rules and the SQLite state store schema |
 | [architecture/scraper.md](architecture/scraper.md) | `bsdb scrape` pipeline: components, fetch/cache/parse/state sequence, run semantics, options and exit codes, parsed JSON layout, report |
-| [architecture/build.md](architecture/build.md) | `bsdb build`: normalized to SQLite flow (mermaid), card grouping, product, printing and image rules, determinism, dropped fields, quality rules and severities (including the English text rules Q024, Q041, Q042), build report |
+| [architecture/build.md](architecture/build.md) | `bsdb build`: normalized to SQLite flow (mermaid), card grouping, product, printing and image rules, determinism, dropped fields, quality rules and severities (including the English text rules Q024, Q041, Q042), findings table (#184), build report |
 | [architecture/normalization.md](architecture/normalization.md) | `bsdb normalize`: parsed to normalized flow, rules, translation wiring, protected text phase (#159), product-code prefix and product-name keyword rules, review command, known gaps, unmapped and uncurated terms, `--strict`, the report, normalized document shape |
 | [architecture/translation.md](architecture/translation.md) | Translator: engines (quickmt, null, protected `+prot3`), term protection and nested segments, protect-translate-validate-restore flow, SQLite cache, character budget, statuses, model setup, third-party models, wiring into `bsdb normalize` |
 | [translation/quality-v0.6.0.md](translation/quality-v0.6.0.md) | Translation quality of the first full-corpus run: run numbers, the 200-row review of the effect texts, defect classes and the verdict against the bars (#161) |
+| [architecture/review-browser.md](architecture/review-browser.md) | Review browser (`web/`, ADR 0013): throw-away notice, flow and page-load diagrams, file layout, queries, in-memory LIKE search, measured timings, extension points for the card and set views |
+| [design/corecheck.md](design/corecheck.md) | Corecheck design: fonts, colour tokens in both themes, spacing, radii, components, badges and states exported from the canvas |
 | [configuration.md](configuration.md) | Settings and `BSDB_*` environment variables |
 | [adr/README.md](adr/README.md) | Architecture Decision Records index |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute (workflow, commits, tooling) |

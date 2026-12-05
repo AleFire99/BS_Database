@@ -13,14 +13,16 @@ from typer.testing import CliRunner
 import bs_database.build.builder as builder
 import bs_database.build.quality.loader as loader
 from bs_database.build import BuildQualityError, build_database
-from bs_database.build.quality import Rule, Severity
+from bs_database.build.quality import RULES, Rule, Severity
 from bs_database.cli import app
 
 runner = CliRunner()
 
-ERR = Rule("Q900", Severity.ERROR, "Test error", "SELECT 'bad' FROM schema_meta")
-WARN = Rule("Q930", Severity.WARNING, "Test warning", "SELECT 'meh' FROM schema_meta")
-INFO = Rule("Q950", Severity.INFO, "Test info", "SELECT 'fyi' FROM schema_meta")
+ERR = Rule("Q900", Severity.ERROR, "Test error", "SELECT 'bad', NULL, NULL, NULL FROM schema_meta")
+WARN = Rule(
+    "Q930", Severity.WARNING, "Test warning", "SELECT 'meh', NULL, NULL, NULL FROM schema_meta"
+)
+INFO = Rule("Q950", Severity.INFO, "Test info", "SELECT 'fyi', NULL, NULL, NULL FROM schema_meta")
 
 
 def _fk_break(conn: sqlite3.Connection, *_: object) -> None:
@@ -136,3 +138,40 @@ def test_cli_info_never_fails_even_strict(data_dir: Path, monkeypatch: pytest.Mo
     result = runner.invoke(app, ["build", "--strict"])
     assert result.exit_code == 0, result.output
     assert "[info] Q950" in result.output
+
+
+def test_findings_table_matches_the_report_rule_counts(tmp_path: Path) -> None:
+    result = build(tmp_path / "x.db", golden_documents())
+    with sqlite3.connect(tmp_path / "x.db") as conn:
+        stored = dict(conn.execute("SELECT rule_id, count(*) FROM findings GROUP BY rule_id"))
+    expected = {f.id: f.count for f in result.findings if f.origin == "rule"}
+    assert expected  # the fixtures raise at least the info rules
+    assert stored == expected
+    assert result.table_counts["findings"] == sum(expected.values())
+
+
+def test_quality_rules_has_one_row_per_rule(tmp_path: Path) -> None:
+    build(tmp_path / "x.db", golden_documents())
+    with sqlite3.connect(tmp_path / "x.db") as conn:
+        rows = conn.execute("SELECT id, severity, title FROM quality_rules ORDER BY id").fetchall()
+    assert rows == sorted((r.id, r.severity.value, r.title) for r in RULES)
+
+
+def test_findings_rows_carry_the_entity_columns(tmp_path: Path) -> None:
+    build(tmp_path / "x.db", golden_documents())
+    with sqlite3.connect(tmp_path / "x.db") as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        kind, entity_id, card_id, example = conn.execute(
+            "SELECT entity_kind, entity_id, card_id, example FROM findings"
+            " WHERE rule_id = 'Q050' ORDER BY id LIMIT 1"
+        ).fetchone()
+    assert kind == "effect" and entity_id is not None
+    assert card_id is not None and example
+
+
+def test_findings_of_a_failed_build_are_not_kept(tmp_path: Path) -> None:
+    out = tmp_path / "x.db"
+    with pytest.raises(BuildQualityError):
+        build_database(out, real_glossary(), rules=[ERR])
+    assert not out.exists()

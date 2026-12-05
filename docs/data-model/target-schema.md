@@ -4,7 +4,7 @@ This is the design document for the new normalized schema. It is extended by [#3
 
 ## Overview
 
-The model has 34 tables: 33 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
+The model has 36 tables: 35 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
 
 ### Complete ER diagram
 
@@ -57,6 +57,8 @@ erDiagram
     source_pages ||--o{ card_source_pages : "feeds"
     products ||--o{ product_source_pages : "built from"
     source_pages ||--o{ product_source_pages : "feeds"
+    quality_rules ||--o{ findings : "raised by"
+    cards |o--o{ findings : "about"
     printings ||--o{ printing_images : "shown by"
     image_sizes ||--o{ printing_images : "sizes"
 
@@ -214,6 +216,15 @@ erDiagram
         integer printing_id FK
         integer image_size_id FK
         integer position
+    }
+    quality_rules {
+        text id PK
+        text severity
+    }
+    findings {
+        integer id PK
+        text rule_id FK
+        integer card_id FK
     }
     schema_meta {
         integer id PK
@@ -1219,6 +1230,54 @@ Pure junction table. The pages a product was built from (for example a set list 
 
 The build always has at least one source page per card; whether that is enforced in the schema or by a build check is left to [#12](https://github.com/AleFire99/BS_Database/issues/12).
 
+## Quality
+
+The findings of the build's quality rules ([build.md](../architecture/build.md#rules)), one row per violation, so a consumer such as the review page ([ADR 0013](../adr/0013-static-review-browser.md)) can list them per card. They are written by the build inside its transaction and are derived data: they hold no game information. Loader warnings are not stored, because they have no entity to point at; they are only in the build report.
+
+```mermaid
+erDiagram
+    quality_rules ||--o{ findings : "raised by"
+    cards |o--o{ findings : "about"
+
+    quality_rules {
+        text id PK
+        text severity
+        text title
+    }
+    findings {
+        integer id PK
+        text rule_id FK
+        text entity_kind
+        integer entity_id
+        integer card_id FK
+        text example
+    }
+    cards {
+        integer id PK
+    }
+```
+
+### quality_rules
+
+One row per rule that ran, including the rules without findings.
+
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | Rule id such as `Q024`. |
+| `severity` | TEXT | NOT NULL, CHECK in `error`, `warning`, `info` | |
+| `title` | TEXT | NOT NULL | What the rule checks. |
+
+### findings
+
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PRIMARY KEY | |
+| `rule_id` | TEXT | NOT NULL, FOREIGN KEY to `quality_rules.id` | |
+| `entity_kind` | TEXT | | `card`, `effect`, `card_number`, `printing`, `card_level`, `product`, `family`, `keyword` or `source_page`; NULL for an aggregate row. |
+| `entity_id` | INTEGER | | Primary key of that entity (the `card_numbers` id for `card_number`); NULL when no single entity is meant. Not a foreign key, because the table it points at depends on `entity_kind`. |
+| `card_id` | INTEGER | FOREIGN KEY to `cards.id` | The card the finding belongs to, when there is one. |
+| `example` | TEXT | NOT NULL | Short human-readable description, the same text as in the report examples. |
+
 ## Images
 
 Images belong to the printing, not to the card: BS72-007 has two images for its normal and its secret printing (see [ADR 0004](../adr/0004-card-printing-identity.md)). `printing_images` replaces the legacy `cards.image` path string and the earlier `printings.image` column.
@@ -1280,7 +1339,7 @@ Lookup (`code` plus English `name`).
 
 Table constraint: `UNIQUE (printing_id, image_size_id, position)`. Storage, download and versioning of the files are decided in [#13](https://github.com/AleFire99/BS_Database/issues/13). A row says where an image is and where it came from; it does not require the file to be in the artefact.
 
-`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema is `0.2.0` since #158 (flavor provenance and `card_class_en`).
+`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema was `0.2.0` from #158 (flavor provenance and `card_class_en`) and is `0.3.0` since #184.
 
 ### Worked example (BS72-007)
 
@@ -1350,7 +1409,7 @@ Summary of where this model departs from the sister project [BSS_app](https://gi
 
 The DDL and the static lookup seeds live in [`src/bs_database/schema.sql`](../../src/bs_database/schema.sql), the single source of truth ([ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md), [#119](https://github.com/AleFire99/BS_Database/issues/119)); this document no longer repeats it. `tests/test_schema_sql.py` checks that the table set equals the entities of the complete ER diagram. Notes on the choices:
 
-- `PRAGMA user_version = 200` is schema `0.2.0` (#158; a breaking change in 0.x is a minor bump) under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
+- `PRAGMA user_version = 300` is schema `0.3.0` (#184 added `quality_rules` and `findings`; #158 made it `0.2.0`; a breaking change in 0.x is a minor bump) under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
 - Constraints are named `pk_`, `fk_`, `uq_`, `ck_` and `ix_` followed by `<table>_<cols>`. Primary keys are table constraints on an `INTEGER` column, which SQLite still treats as the rowid alias.
 - `en_status_id` and `variant_id` default to `1`; `schema.sql` seeds `pending` and `normal` with id 1. The other lookups (colors, card types, rarities, product types, families, keywords, symbols, further variants) are filled by the loader from `data/glossary`.
 - A foreign key in SQLite cannot check that a `card_levels` row belongs to the same card as the `card_effects` row, nor that a `brave_details` card has type `brave`; the build checks both.
