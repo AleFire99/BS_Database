@@ -10,7 +10,7 @@ Collaborators need to review the built database to find wrong values, bad transl
 The existing pieces constrain the design in four ways:
 
 - **Findings.** The build report keeps at most 3 free-text examples per quality rule (`MAX_EXAMPLES`, `build/quality/model.py`). It cannot show every finding on a card.
-- **Search.** FTS is not in `schema.sql`. [ADR 0005](0005-text-first-effects-and-translations.md) leaves search as a later build option.
+- **Search.** FTS is not in `schema.sql`. [ADR 0005](0005-text-first-effects-and-translations.md) leaves search as a later build option. The stock sql.js 1.17.0 is compiled with FTS3 only: it has no FTS5 and no trigram tokenizer, so `CREATE VIRTUAL TABLE ... USING fts5` fails with `no such module: fts5`.
 - **Redistribution.** [ADR 0006](0006-scraping-and-redistribution-policy.md) allows the redistribution of card data and text, with attribution, an unofficial fan-project notice and a takedown route. It never allows images or raw HTML. It is silent on showing batspi images by hotlinking them, and one of its drivers is low load on the source sites.
 - **Schema.** Changes are not migrated ([ADR 0011](0011-schema-sql-source-of-truth-without-migrations.md)), so a reader must check the schema version.
 
@@ -47,7 +47,8 @@ Epic [#148](https://github.com/AleFire99/BS_Database/issues/148) asked the owner
    - The DB committed to a `gh-pages` branch: binary history in git.
    - Wait for the release asset of [#14](https://github.com/AleFire99/BS_Database/issues/14): blocks the epic until v1.0.0.
 6. **Search index**
-   - Built in the browser at load: no artefact change, but the load is slower.
+   - LIKE on an in-memory aggregated text, built in the browser at load: works with the stock sql.js, no artefact change, no index to build beyond one table.
+   - An FTS5 trigram index built in the browser at load: it needs a sql.js build with FTS5, which means a custom build or another library (both against the plain-vendored-sql.js driver).
    - `bsdb build --fts`: a fast page and a bigger artefact for every consumer.
 
 ## Decision
@@ -62,7 +63,11 @@ Epic [#148](https://github.com/AleFire99/BS_Database/issues/148) asked the owner
    The page is labelled as a review tool.
 3. **Database.** The Pages workflow downloads the full database from a pre-release asset that the owner uploads. CI never builds the full database. When the release asset of #14 exists, it replaces the pre-release.
 4. **Findings.** `bsdb build` writes every quality-rule finding with its entity kind and id to a `findings` table ([#184](https://github.com/AleFire99/BS_Database/issues/184), schema 0.3.0). The page only reads that table and never runs rule SQL. The report stays as it is.
-5. **Search.** The page builds an FTS5 trigram index on names and effect text, in Japanese and English, in the browser after load. The artefact does not change. If building the index takes more than a few seconds on a laptop, the fallback is an optional `bsdb build --fts` output, which needs its own decision (an amendment to this ADR or a new ADR).
+5. **Search.** The page searches names, card numbers and effect text, in Japanese and English, with `LIKE` over an in-memory table that holds one aggregated text per card. It is built in the browser after load and the artefact does not change. The stock sql.js 1.17.0 has no FTS5, so a trigram index is not available (amended 2026-12-05, [#185](https://github.com/AleFire99/BS_Database/issues/185)). Measured on the full database (14,693 cards):
+   - building the text table: 137 ms in Node, 146 ms in headless Chromium;
+   - one query: 10 to 15 ms in Node, 10 to 19 ms in Chromium, whatever the term (a Japanese substring, a common word with 2,817 hits).
+
+   A substring of any length matches, with no minimum. If the data grows or `LIKE` becomes slow, the fallback is an optional `bsdb build --fts` output, which needs its own decision (an amendment to this ADR or a new ADR).
 6. **Images.**
    - The page hotlinks images from `printing_images.source_url` on the card detail view only, one card at a time, with `referrerpolicy="no-referrer"` and `loading="lazy"`.
    - The grid shows placeholders, with an opt-in toggle for thumbnails.
@@ -89,7 +94,7 @@ This is the project's position, not legal advice.
 ### Negative and costs
 
 - The whole database becomes a public, easily copied mirror, ahead of the first release. The copyright risk accepted in ADR 0006 applies, and the takedown must also purge Pages.
-- The first load is about 31 MB (Pages compresses it). The time to build the in-browser index is not measured yet; [#185](https://github.com/AleFire99/BS_Database/issues/185) measures it.
+- The first load is about 31 MB (Pages compresses it). Building the in-browser search text takes about 150 ms ([#185](https://github.com/AleFire99/BS_Database/issues/185), measured).
 - The Python CI does not test JavaScript. [#188](https://github.com/AleFire99/BS_Database/issues/188) adds a smoke test against the fixture database.
 - batspi may block hotlinks, or ask the project to stop. The kill switch handles both.
 - The page must follow every schema version bump.

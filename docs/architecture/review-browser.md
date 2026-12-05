@@ -1,0 +1,150 @@
+# Review browser (`web/`)
+
+Corecheck is a static page that lets collaborators browse the built database, filter it and spot wrong values, bad translations, missing images and gaps. Decision: [ADR 0013](../adr/0013-static-review-browser.md). Issue: [#185](https://github.com/AleFire99/BS_Database/issues/185) (epic [#148](https://github.com/AleFire99/BS_Database/issues/148)). Design tokens and components: [design/corecheck.md](../design/corecheck.md).
+
+> **Throw-away tool.** The page is for this phase only. It gets no feature beyond review, and the owner removes `web/`, the Pages workflow and the Pages site when the Android app covers the review use or after a release cycle without use (ADR 0013, decision 9).
+
+## Principles
+
+- Plain HTML, CSS and ES modules. No npm, no bundler, no backend.
+- sql.js 1.17.0 is vendored in `web/vendor/sql.js/` with its source and checksums ([VERSION.md](../../web/vendor/sql.js/VERSION.md)).
+- Every view carries the attribution text of [policy.md §4](../sources/policy.md#4-redistribution-and-attribution), the fan-project notice, a takedown link and the build date. The page is `noindex`.
+- No image file is stored anywhere. Thumbnails are hotlinked from batspi.com on demand, behind an opt-in and a kill switch (`IMAGES_ENABLED` in `web/js/config.js`).
+- The page refuses a database whose `schema_version` is not `EXPECTED_SCHEMA` (0.3.0).
+
+## Flow
+
+```mermaid
+flowchart LR
+    build["bsdb build<br/>(owner's machine)"] --> pre["pre-release asset<br/>battle_spirits.db"]
+    pre --> pages["GitHub Pages<br/>web/ + db/battle_spirits.db.gz<br/>(#188)"]
+    pages --> browser["Browser"]
+    browser --> sqljs["sql.js<br/>in-memory database"]
+    sqljs --> text["search_text table<br/>one text per card"]
+    sqljs --> catalog["Catalog in JS<br/>one object per card"]
+    text --> views["Views<br/>table, grid, card, set"]
+    catalog --> views
+```
+
+## Page load
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant App as app.js
+    participant DB as db.js
+    participant Host as Pages / http.server
+    participant SQL as sql.js
+    participant Search as search.js and data.js
+    participant Router as router.js
+
+    User->>App: open the page
+    App->>DB: loadDatabase(progress)
+    DB->>Host: GET db/battle_spirits.db.gz
+    Host-->>DB: bytes (progress bar)
+    DB->>DB: gunzip with DecompressionStream
+    DB->>SQL: new Database(bytes)
+    DB->>SQL: SELECT from schema_meta
+    alt schema_version differs from 0.3.0
+        DB-->>App: LoadError(schema)
+        App-->>User: error state
+    else matches
+        DB-->>App: db, meta, timings
+        App->>Search: buildSearchIndex, loadCatalog
+        App->>Router: initBrowse, start
+        Router-->>User: table or grid from the URL hash
+    end
+```
+
+## Files
+
+| Path | Role |
+| --- | --- |
+| `web/index.html`, `web/css/app.css` | Shell, tokens, layout, mobile rules |
+| `web/js/config.js` | `DB_URL`, `EXPECTED_SCHEMA`, `IMAGES_ENABLED`, repository URL, attribution |
+| `web/js/db.js` | Fetch with progress, gunzip, open, `schema_meta` check, error kinds |
+| `web/js/search.js` | `search_text` table and the `LIKE` query |
+| `web/js/data.js` | One-time catalog queries into plain objects |
+| `web/js/filters.js` | Filter and sort state, URL hash parse and serialise, filtering |
+| `web/js/virtual.js`, `web/js/browse.js`, `web/js/images.js` | Windowed list, browse view, thumbnails |
+| `web/js/router.js`, `web/js/placeholder.js` | View registry and the placeholder card and set views |
+| `web/js/shortcuts.js`, `web/js/theme.js` | Shortcuts and help dialog, theme |
+
+### Extension points for #186 and #187
+
+A view is `{el, show(route, ctx), hide()}` registered with `register(name, view)` from `router.js`. The routes `#/card/<card_id>` and `#/set/<product_id>` already exist and open a placeholder. #186 and #187 add a module that registers `"card"` and `"set"` and remove the matching call in `placeholder.js`. `ctx` is `{db, meta, catalog}`. `browseHash()` returns the browse URL with its filters, for a back link. `#header-extra` in `index.html` is a slot for the report button.
+
+## URL hash
+
+The browse state is in the hash, so a link reproduces the view: `#/?q=phoenix&color=red,blue&cost=5&type=spirit&set=12&family=40&review=findings,noen&view=grid&sort=cost&dir=desc`. Defaults are omitted. Typing in the search replaces the history entry; filter changes push one.
+
+## Queries
+
+All SQL runs once at load, except the search and the thumbnail lookup.
+
+| Purpose | Tables |
+| --- | --- |
+| Lookups for the filters | `card_types`, `colors`, `products` (English name, falls back to the code), `families` |
+| One object per card | `cards` with `translation_statuses` and `translation_sources` (English name status and source) |
+| Numbers | `card_numbers`: the first number is shown, the count after it as `+n` (ADR 0004: a card can have several numbers) |
+| Colours, families | `card_colors`, `card_families` |
+| Products | `printings` joined to `card_numbers`: every product a card is printed in (set filter), the earliest one is shown |
+| Findings | `findings` joined to `quality_rules`: count and worst severity per card |
+| Effects | `card_effects`: any `machine` status, any blank `text_en` |
+| Images | `printing_images` through `printings` and `card_numbers`: cards with at least one image |
+| Thumbnail (on demand) | `printing_images` with `image_sizes.code = 'small'`, first by `position` |
+
+Review filters:
+
+- **Has findings**: the card has a row in `findings` (`card_id`).
+- **Machine-translated**: the name status is `machine`, or any effect status is `machine`.
+- **Missing image**: no `printing_images` row on any printing.
+- **Missing English**: blank `name_en`, or any effect with a blank `text_en`.
+
+All filters combine with AND and with the search. Colour is the exception inside its own group: several selected colours match any of them. Filtering and sorting run on the in-memory catalog, not in SQL.
+
+## Search
+
+sql.js 1.17.0 is compiled with FTS3 only, so there is no FTS5 and no trigram tokenizer (ADR 0013, decision 5, amended). The page builds one table after load:
+
+```sql
+CREATE TABLE search_text AS
+SELECT c.id AS card_id,
+       c.name_jp || ' ' || ifnull(c.name_en, '') || ' ' || <all numbers> || ' ' || <all effects jp and en> AS txt
+FROM cards c;
+```
+
+A query is split on spaces, and every word must appear (`txt LIKE '%word%' ESCAPE '\'`, words ANDed). `LIKE` ignores ASCII case, and Japanese matches as typed. There is no minimum length. A search runs on every keystroke.
+
+If the data grows or `LIKE` becomes slow, the fallback is an optional `bsdb build --fts` output, which needs its own decision.
+
+## Measured timings
+
+Full database (`data/battle_spirits.db`: 39.2 MB, 11.8 MB gzipped, 14,693 cards, 7,186 findings), headless Chromium 1243 on a laptop, served by `python -m http.server` on localhost. The download is a loopback copy, so it says nothing about a real network.
+
+| Step | Time |
+| --- | --- |
+| Download (loopback) | about 50 ms |
+| Gunzip (`DecompressionStream`) | about 135 ms |
+| Open in sql.js, read `schema_meta` | about 50 ms |
+| Build `search_text` | about 150 ms (137 ms in Node 22) |
+| Load the catalog (8 queries) | about 235 ms |
+| One search, any term | 10 to 19 ms (`phoenix` 57 hits, a Japanese substring 43 hits, `draw` 2,817 hits) |
+| Search plus filter and redraw | about 18 ms |
+
+After the bytes arrive, the page is usable in about 0.6 s. On a real connection the 11.8 MB download dominates. The table renders about 18 rows and the grid about 42 tiles at a time, whatever the result count. The page prints its own timings in the footer.
+
+## Run locally
+
+See [web/README.md](../../web/README.md).
+
+```bash
+gzip -kc data/battle_spirits.db > web/db/battle_spirits.db.gz
+uv run python -m http.server -d web 8000
+```
+
+## Known limits
+
+- The page has no automated test yet. #188 adds a smoke test against the fixture database.
+- The set shown for a card is its earliest product by release date. Cards without printings show a dash.
+- Card detail (#186), the findings panel and the report button (#186) and the set view (#187) are placeholders or absent.
