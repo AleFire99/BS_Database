@@ -7,7 +7,7 @@ Guidance for Claude Code in this repository.
 This repo opts into the owner's global workflow (`.github/workflow.yml`), so **load the `wf-workflow` skill first** before planning, coding, committing or touching GitHub. In short:
 
 - Work only from an issue.
-- Stop at human gates 🛑 A–D.
+- Two human gates: 🛑 A (epic plan) and 🛑 D (merge to `dev`/`main`). In between, run the sub-issues on your own up to merged PRs, and ask only real decisions.
 - The chat is the Opus orchestrator and delegates to the `wf-*` haiku/sonnet subagents.
 - Branches: `feature/<epic#>-…` and `task/<sub#>-…`. Never commit to `main` or `dev`.
 - Milestones are release targets (`vX.Y.Z`); an epic and its sub-issues share one.

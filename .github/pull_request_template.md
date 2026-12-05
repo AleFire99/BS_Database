@@ -20,9 +20,9 @@ Closes #
 <commands + output>
 ```
 
-## Gate C approval
+## Approval
 
-<!-- Link to the approval comment. -->
+<!-- Task PR: link to the epic's Gate A approval. Feature/release/hotfix PR: link to the Gate D approval. -->
 
 ## Docs updated
 
