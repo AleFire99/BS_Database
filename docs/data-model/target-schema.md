@@ -712,28 +712,28 @@ Families are segment 3 of the cost line, separated by `・`. Magic and Nexus car
 
 ### brave_details
 
-1:1 side table for Brave cards only. Text first (Gate A); all fields are **pending #9** because no Brave fixture exists.
+1:1 side table for Brave cards only. Text first (Gate A). `bsdb build` fills it for every Brave card from the normalized `text` and `gameplay` records ([ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md) decision 7).
 
 | Column | Type | Constraints | Notes |
 | --- | --- | --- | --- |
 | `card_id` | INTEGER | PRIMARY KEY, FOREIGN KEY to `cards.id` | The card must have type `brave`. |
-| `fusion_condition_jp` | TEXT | | Fusion condition as printed. Pending #9. |
-| `fusion_condition_en` | TEXT | | Translation. Pending #9. |
-| `fusion_bp_bonus` | INTEGER | | NULL when absent. Pending #9. |
-| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `fusion_condition_en`. Pending #9. |
-| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status; defaults to `pending`. Pending #9. |
+| `fusion_condition_jp` | TEXT | | Fusion conditions as printed, one per line (the items joined with a line break). NULL when there are none. |
+| `fusion_condition_en` | TEXT | | English of the fusion conditions, the items joined with a line break like the Japanese ones. NULL when any item is `failed` or `pending`, or there are no conditions. |
+| `fusion_bp_bonus` | INTEGER | | NULL when absent. |
+| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `fusion_condition_en` (`machine` when every item is machine translated); NULL while untranslated. |
+| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Status of `fusion_condition_en`; defaults to `pending`; `machine` only if every item is `machine`. |
 
 ### ultimate_details
 
-1:1 side table for Ultimate cards only. Text first, **pending #9**. The Ultimate level rows stay in `card_levels` (they start at 3).
+1:1 side table for Ultimate cards only. Text first, loaded like `brave_details`. The Ultimate level rows stay in `card_levels` (they start at 3).
 
 | Column | Type | Constraints | Notes |
 | --- | --- | --- | --- |
 | `card_id` | INTEGER | PRIMARY KEY, FOREIGN KEY to `cards.id` | The card must have type `ultimate`. |
-| `summon_condition_jp` | TEXT | | Summon condition as printed. Pending #9. |
-| `summon_condition_en` | TEXT | | Translation. Pending #9. |
-| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `summon_condition_en`. Pending #9. |
-| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status; defaults to `pending`. Pending #9. |
+| `summon_condition_jp` | TEXT | | Summon condition as printed. |
+| `summon_condition_en` | TEXT | | English of the summon condition; NULL while `failed` or `pending`. |
+| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `summon_condition_en`; NULL while untranslated. |
+| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Status of `summon_condition_en`; defaults to `pending`. |
 
 Side tables instead of nullable columns on `cards`: `cards` stays free of type-specific NULL columns, and a new type with its own attributes (for example a 創界神ネクサス) adds a side table without touching `cards`. The cost is one extra join for those types.
 
@@ -903,10 +903,10 @@ One row per effect block in the `<pre>`, in printed order.
 | `position` | INTEGER | NOT NULL, CHECK `position` >= 1 | Order of the block on the card. |
 | `effect_kind_id` | INTEGER | NOT NULL, FOREIGN KEY to `effect_kinds.id` | Kind of block. |
 | `timing_jp` | TEXT | | The timing as printed, brackets included (`『自分のアタックステップ』`). NULL when the block has none. Kept as text, not parsed. |
-| `timing_en` | TEXT | | English timing; NULL until translated. |
+| `timing_en` | TEXT | | English timing, taken from `timings.csv` by exact lookup ([#157](https://github.com/AleFire99/BS_Database/issues/157)); NULL when the timing is absent or not in the glossary. |
 | `text_jp` | TEXT | NOT NULL | The effect text as printed: the lines of the block after its header, joined with line breaks. For a `keyword_block` it is the whole `【…】` line. A block ends at the next effect header or at the first of `シンボル：`, `イラスト：` or `フレーバーテキスト：`. |
-| `text_en` | TEXT | | English text; NULL until translated. |
-| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `timing_en` and `text_en`; NULL while untranslated. |
+| `text_en` | TEXT | | English text; NULL until translated, and NULL when the translation is `failed`. |
+| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `text_en` only; NULL while untranslated. `timing_en` is curated in the glossary and has no source of its own (ADR 0012 amendment). |
 | `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Defaults to `pending`. |
 
 Table constraint: `UNIQUE (card_id, position)`. How blocks are segmented in older eras, and in Brave and Ultimate cards, is pending #9: only the three fixtures were checked.
@@ -1022,7 +1022,7 @@ The `メイン：` label is not part of `text_jp`: it becomes the kind `main`. W
 
 ## Multilingual text
 
-Pattern decided in [ADR 0005](../adr/0005-text-first-effects-and-translations.md), option 1. Every translatable text has a Japanese source column `X_jp` (NOT NULL where the source always has it) and an English column `X_en` (NULL until translated). Each row with English text carries two foreign keys that describe it.
+Pattern decided in [ADR 0005](../adr/0005-text-first-effects-and-translations.md), option 1. Every translatable text has a Japanese source column `X_jp` (NOT NULL where the source always has it) and an English column `X_en` (NULL until translated). Each row with English text carries two foreign keys that describe it. A `failed` or `pending` translation leaves `X_en` NULL; the build rule Q024 ([build.md](../architecture/build.md#quality-rules)) fails a build in which an `X_en` still holds placeholder residue from the term protection.
 
 ```mermaid
 erDiagram
