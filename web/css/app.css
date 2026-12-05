@@ -1712,3 +1712,265 @@ ul.plain {
     flex: 1 1 auto;
   }
 }
+
+/* ---- set links (browse) ---- */
+
+.row .c-set a,
+.set-open {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.row .c-set a:hover,
+.set-open:hover {
+  text-decoration: underline;
+}
+
+.set-open {
+  align-self: flex-end;
+  padding-bottom: 6px;
+  white-space: nowrap;
+}
+
+/* ---- set view ---- */
+
+.set-view {
+  display: block;
+}
+
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s3) var(--s5);
+  margin-bottom: var(--s4);
+}
+
+.set-title {
+  display: flex;
+  flex: 1 1 360px;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.set-title h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0;
+}
+
+.stat {
+  padding: var(--s2) 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.stat dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stat dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat.tone-err dd {
+  color: var(--err-fg);
+}
+.stat.tone-warn dd {
+  color: var(--warn-fg);
+}
+.stat.tone-info dd {
+  color: var(--info-fg);
+}
+
+.set-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s2);
+}
+
+.set-tools .check {
+  color: var(--fg);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.key {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.key-gap {
+  border: 1px dashed var(--err-fg);
+}
+.key-dup {
+  background: var(--warn-bg);
+  border: 1px solid var(--pend-bd);
+}
+.key-skip {
+  border: 1px dashed var(--line2);
+}
+
+.set-hint {
+  margin: 0 0 var(--s3);
+}
+
+.set-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.set-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.set-table th,
+.set-table td {
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.set-table thead th {
+  height: 34px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.set-table th:first-child,
+.set-table td:first-child {
+  padding-left: var(--s4);
+}
+
+.set-table .num {
+  text-align: right;
+}
+
+.set-table tbody td {
+  height: 32px;
+}
+
+.set-table .num-cell {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.set-table .name-cell a {
+  color: var(--fg);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.set-table .name-cell a:hover {
+  text-decoration: underline;
+}
+
+.set-table .name-cell a.missing {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.set-table .group-row th {
+  height: 30px;
+  background: var(--sunken);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.set-table .group-row th span + span {
+  margin-left: var(--s3);
+}
+
+.set-table tr.is-dup {
+  background: var(--warn-bg);
+}
+
+.set-table tr.is-dup .num-cell {
+  color: var(--warn-fg);
+  font-weight: 600;
+}
+
+.dup-note {
+  color: var(--warn-fg);
+  font-size: 12px;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s3);
+  font-size: 12px;
+}
+
+.rule-ids {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.set-table .span-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s3);
+  min-height: 26px;
+  margin: 3px 0;
+  padding: 0 10px;
+  border: 1px dashed var(--miss-bd);
+  border-radius: 5px;
+  color: var(--err-fg);
+}
+
+.set-table .span-box .num-cell {
+  min-width: 72px;
+  color: inherit;
+}
+
+.set-table .skip-row .span-box {
+  border-color: var(--line2);
+  color: var(--muted);
+}
+
+.set-table.only-issues .plain {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .set-title h1 {
+    font-size: 20px;
+  }
+  .set-table {
+    min-width: 640px;
+  }
+}

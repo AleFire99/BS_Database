@@ -77,9 +77,10 @@ def wait_count(page: Any, predicate: Callable[[int], bool], what: str) -> int:
 
 
 def check_detail_view(page: Any, base: str, route: str, problems: list[str]) -> None:
+    view = "#view-set" if route.startswith("/set/") else "#view-detail"
     page.goto(f"{base}#{route}")
-    page.wait_for_selector("#view-detail:not([hidden])", timeout=TIMEOUT_MS)
-    expect(page.locator("#view-detail").inner_text().strip() != "", f"{route}: view is empty")
+    page.wait_for_selector(f"{view}:not([hidden])", timeout=TIMEOUT_MS)
+    expect(page.locator(view).inner_text().strip() != "", f"{route}: view is empty")
     expect(not page.locator("#state.is-error").is_visible(), f"{route}: error state shown")
     expect(not problems, f"{route}: console problems: {problems}")
 

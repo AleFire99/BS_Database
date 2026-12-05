@@ -58,6 +58,7 @@ function buildControls(catalog) {
   $id("f-cost").append(option("", "Any"), ...Array.from({ length: COST_MAX_EXACT + 1 }, (_, i) => option(String(i), String(i))), option(`${COST_MAX_EXACT + 1}+`, `${COST_MAX_EXACT + 1}+`));
   $id("f-type").append(option("", "Any"), ...catalog.types.map((t) => option(t.code, t.name)));
   $id("f-set").append(option("", "Any"), ...catalog.products.map((p) => option(String(p.id), p.code ? `${p.code} · ${p.name}` : p.name)));
+  $id("f-set").closest("label").after(h("a", { id: "f-set-open", class: "set-open", href: "#/", hidden: true }, "Open set view →"));
   $id("f-family").append(option("", "Any"), ...catalog.families.map((f) => option(String(f.id), f.name)));
   const review = $id("f-review");
   review.append(h("span", { class: "muted label" }, "Review"));
@@ -121,7 +122,7 @@ function nameText(card) {
 
 function renderRow(index) {
   const card = results[index];
-  const meta = `${card.typeName} · cost ${card.cost}${card.setCode ? ` · ${card.setCode}` : ""}`;
+  const meta = `${card.typeName} · cost ${card.cost}${card.setLabel ? ` · ${card.setLabel}` : ""}`;
   const row = h(
     "div",
     { class: `row${card.id === selId ? " is-selected" : ""}`, role: "row", "aria-selected": card.id === selId ? "true" : "false", dataset: { id: card.id } },
@@ -130,7 +131,7 @@ function renderRow(index) {
     h("span", { class: "cell c-colors", role: "cell" }, colorDots(card)),
     h("span", { class: "cell c-type", role: "cell" }, card.typeName),
     h("span", { class: "cell c-cost num", role: "cell" }, String(card.cost)),
-    h("span", { class: "cell c-set mono", role: "cell" }, card.setCode || "–"),
+    h("span", { class: "cell c-set", role: "cell" }, card.setId == null ? "–" : h("a", { href: `#/set/${card.setId}`, class: "set-link", title: `Open the set view: ${card.setLabel}` }, card.setLabel)),
     h("span", { class: "cell c-meta muted", role: "cell" }, meta),
     h("span", { class: "cell c-trans", role: "cell" }, transBadges(card)),
     h("span", { class: "cell c-find", role: "cell" }, findingIndicator(card)),
@@ -202,7 +203,7 @@ function filterLabel(f) {
       return `Type: ${catalog.types.find((t) => t.code === f.value)?.name || f.value}`;
     case "set": {
       const p = catalog.productsById.get(Number(f.value));
-      return `Set: ${p ? p.code || p.name : f.value}`;
+      return `Set: ${p ? p.label : f.value}`;
     }
     case "family":
       return `Family: ${catalog.families.find((x) => x.id === Number(f.value))?.name || f.value}`;
@@ -256,6 +257,9 @@ function syncControls() {
   for (const btn of document.querySelectorAll(".flag-btn")) btn.setAttribute("aria-pressed", String(state.flags.includes(btn.dataset.flag)));
   for (const key of ["cost", "type", "set", "family"]) $id(`f-${key}`).value = state[key];
   $id("sort").value = state.sort;
+  const setOpen = $id("f-set-open");
+  setOpen.hidden = !state.set;
+  if (state.set) setOpen.href = `#/set/${state.set}`;
   const desc = state.dir === "desc";
   $id("dir").textContent = desc ? "↓ Descending" : "↑ Ascending";
   $id("dir").setAttribute("aria-label", `Sort direction: ${desc ? "descending" : "ascending"}. Click to reverse.`);
