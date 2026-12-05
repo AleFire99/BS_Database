@@ -43,7 +43,8 @@ If a browser is already installed, add `--executable-path <chromium or chrome-he
 | `js/app.js` | Entry point: load, progress, error states, start |
 | `js/db.js`, `js/search.js`, `js/data.js` | Fetch and open the database, search text, catalog |
 | `js/filters.js`, `js/browse.js`, `js/virtual.js`, `js/images.js` | Browse state and URL hash, table and grid, windowing, thumbnails |
-| `js/router.js`, `js/placeholder.js` | Hash router with a view registry; placeholder card and set views |
+| `js/router.js`, `js/placeholder.js` | Hash router with a view registry; placeholder set view |
+| `js/detail.js`, `js/detail-data.js`, `js/report.js` | Card detail view, its queries, the report dialog |
 | `js/shortcuts.js`, `js/theme.js`, `js/theme-init.js` | Keyboard shortcuts, theme |
 | `vendor/sql.js/` | sql.js 1.17.0 with its checksums |
 

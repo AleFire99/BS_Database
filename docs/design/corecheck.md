@@ -57,7 +57,8 @@ Card colours (dots): red `#D9574A`, purple `#9068D0`, green `#3E9E67`, white `#E
 - **Table**: columns Number (mono, `+n` for more numbers), Name, Colour, Type, Cost, Set, English name badges, Findings. Selected row: `--sel` fill and a 3px accent bar. Missing English name: italic muted "No English name".
 - **Grid**: 5:7 placeholder tile tinted by the first colour, number, findings, name (two lines), badges. With thumbnails on, the image replaces the placeholder.
 - **Mobile (below 720px)**: stacked header, filters in a bottom sheet behind a "Filters · n" pill, list rows of three lines (number, colours, findings; name; type, cost and set, badges).
-- **Dialog**: the shortcuts help.
+- **Dialog**: the shortcuts help, and the report dialog (field select, current value, what is wrong, expected value, finding, include-link checkbox, title preview, Cancel and "Continue to GitHub").
+- **Card detail** (#186): a 720px right panel over the list from 1100px up, full screen below. A sticky bar (Close or Results, "Show original" switch), title block (numbers, type, colours, English name with badges, Japanese name when shown), actions (Open the batspi page, Report a problem), findings panel (grouped by severity, "No findings" state in the ok tint), then image column and groups: gameplay, effects, families, flavor text, identity and printings, provenance. The canvas says "official page"; the page links batspi only.
 
 ### Badges
 

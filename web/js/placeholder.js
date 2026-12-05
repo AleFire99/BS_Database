@@ -1,5 +1,4 @@
-// Placeholder for the card and set views until #186 (detail) and #187 (set view)
-// register their own. Replace by registering "card" / "set" from a new file.
+// Placeholder for the set view until #187 registers its own (the card view is detail.js).
 import { browseHash, register } from "./router.js";
 import { clear, h } from "./dom.js";
 
@@ -20,10 +19,6 @@ function makePlaceholder(name, issue, describe) {
 }
 
 export function registerPlaceholders() {
-  makePlaceholder("card", 186, (route, ctx) => {
-    const card = ctx.catalog.byId.get(route.id);
-    return card ? `${card.num}: ${card.nameEn || "No English name"}` : `Card ${route.id}`;
-  });
   makePlaceholder("set", 187, (route, ctx) => {
     const set = ctx.catalog.productsById.get(route.id);
     return set ? `${set.code || "Set"}: ${set.name}` : `Set ${route.id}`;

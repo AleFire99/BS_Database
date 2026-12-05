@@ -67,12 +67,13 @@ sequenceDiagram
 | `web/js/data.js` | One-time catalog queries into plain objects |
 | `web/js/filters.js` | Filter and sort state, URL hash parse and serialise, filtering |
 | `web/js/virtual.js`, `web/js/browse.js`, `web/js/images.js` | Windowed list, browse view, thumbnails |
-| `web/js/router.js`, `web/js/placeholder.js` | View registry and the placeholder card and set views |
+| `web/js/router.js`, `web/js/placeholder.js` | View registry (`register`, `getView`, `browseHash`) and the placeholder set view |
+| `web/js/detail.js`, `web/js/detail-data.js`, `web/js/report.js` | Card detail view (#186): queries, rendering, report dialog and link builder |
 | `web/js/shortcuts.js`, `web/js/theme.js` | Shortcuts and help dialog, theme |
 
 ### Extension points for #186 and #187
 
-A view is `{el, show(route, ctx), hide()}` registered with `register(name, view)` from `router.js`. The routes `#/card/<card_id>` and `#/set/<product_id>` already exist and open a placeholder. #186 and #187 add a module that registers `"card"` and `"set"` and remove the matching call in `placeholder.js`. `ctx` is `{db, meta, catalog}`. `browseHash()` returns the browse URL with its filters, for a back link. `#header-extra` in `index.html` is a slot for the report button.
+A view is `{el, show(route, ctx), hide()}` registered with `register(name, view)` from `router.js`. The routes `#/card/<card_id>` and `#/set/<product_id>` exist. `detail.js` registers `"card"` (#186); the set view is still a placeholder until #187. A view module registers itself and removes the matching call in `placeholder.js`. `ctx` is `{db, meta, catalog}`. `browseHash()` returns the browse URL with its filters, for a back link. `#header-extra` in `index.html` is a slot for the report button.
 
 ## URL hash
 
@@ -102,6 +103,49 @@ Review filters:
 - **Missing English**: blank `name_en`, or any effect with a blank `text_en`.
 
 All filters combine with AND and with the search. Colour is the exception inside its own group: several selected colours match any of them. Filtering and sorting run on the in-memory catalog, not in SQL.
+
+## Card detail
+
+`#/card/<id>` opens `detail.js`. On screens of 1100px and wider it is a 720px panel at the right and the list stays visible and keeps the card highlighted (`j` and `k` move to the next card, `Esc` closes). Below that it takes the page, with a "Results" back link.
+
+Queries (`detail-data.js`, one card, on demand, so the catalog stays free of Japanese text):
+
+| Group | Tables |
+| --- | --- |
+| Identity | `cards`, `card_types`, `card_numbers` (all numbers), `printings` with `products`, `variants`, `rarities` (all printings of every number, ADR 0004) |
+| Gameplay | `card_colors`, `card_symbols`, `card_reductions`, `card_levels`, `brave_details`, `ultimate_details`, `card_credits` |
+| Effects | `card_effects` by `position` with `effect_kinds`, `card_effect_levels`, `card_effect_keywords` |
+| Families, flavor | `card_families` with `families`; `cards.flavor_text_*` with its own status and source (ADR 0012) |
+| Provenance | `card_source_pages` with `source_pages` and `sources`: batspi URL, `fetched_at`, parser version |
+| Findings | `findings` joined to `quality_rules` on `card_id`, grouped by severity |
+| Images | `printing_images` with `image_sizes`: `large`, else `small` |
+
+Rules:
+
+- **Badges** use the real codes: status `pending`, `machine`, `reviewed`, `failed` and source `batspi`, `official`, `fandom`, `manual`, `machine`. A blank `text_en` shows "Translation pending".
+- **Show original** reveals every Japanese text (names, effects, timings, flavor, conditions, printing details). Japanese stays in the DOM but hidden by CSS; the switch is remembered in `localStorage` (`corecheck.original`).
+- **Image**: the selected printing's image is hotlinked (`referrerpolicy="no-referrer"`, `loading="lazy"`, alt text), only on this view, with a printing selector when there are several. With `IMAGES_ENABLED = false`, no image, or a load error, a placeholder and a link to the image or the batspi page are shown. The CSP `img-src` already allows `https://batspi.com`.
+
+### Report a problem
+
+The dialog (field, current value, what is wrong, expected value, optional finding) builds a link to the `data-error` form with the field ids of CONTRIBUTING.md. The page never posts anything: the visitor submits the issue on GitHub. The link is an anchor with `target="_blank"` and `rel="noopener noreferrer"`, updated on every input. `what` starts with the field and its current value and ends with the database version; `url` is the review link to the card. Values are cut, and `what` is shortened further, until the whole link is under 7,600 characters. Each finding row has a "Report" button that pre-fills `finding`.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Page as detail.js
+    participant Dialog as report.js
+    participant GH as GitHub issue form
+    User->>Page: Report a problem (header, card, or a finding row)
+    Page->>Dialog: openReport(card, fields, finding?)
+    Dialog-->>User: field, current value, what is wrong, expected
+    User->>Dialog: edits the form
+    Dialog->>Dialog: buildReportUrl(), truncate under 7600 characters
+    Dialog-->>User: "Continue to GitHub" link updated
+    User->>GH: opens the link in a new tab (noopener)
+    GH-->>User: data-error form pre-filled
+    User->>GH: submits the issue
+```
 
 ## Search
 
