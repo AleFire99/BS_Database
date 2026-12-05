@@ -306,7 +306,7 @@ function printingsGroup(d) {
                   h(
                     "tr",
                     {},
-                    h("td", {}, h("span", { class: "mono" }, p.productCode || ""), " ", p.productName || h("span", { class: "muted" }, "No English name"), h("span", { class: "jp" }, " ", jp(p.productNameJp))),
+                    h("td", {}, h("a", { href: `#/set/${p.productId}`, title: "Open the set view" }, h("span", { class: "mono" }, p.productCode || ""), " ", p.productName || h("span", { class: "muted" }, "No English name")), h("span", { class: "jp" }, " ", jp(p.productNameJp))),
                     h("td", {}, p.rarity || "–"),
                     h("td", {}, p.variant),
                     h("td", { class: "jp-col" }, [p.detailJp, p.noteJp].filter(Boolean).map((t) => jp(t))),

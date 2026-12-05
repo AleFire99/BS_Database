@@ -148,10 +148,9 @@ sequenceDiagram
     User->>GH: submits the issue
 ```
 
-
 ## Set view
 
-Route `#/set/<product_id>`, module `web/js/setview.js` (#187). It lists one product's card numbers in order and marks the gaps and the duplicates. Entry points: the Set cell of the browse table, the "Open set view" link that appears next to the Set filter once a set is selected, and (when #186 lands) the card detail. The view links back to `#/?set=<id>` and its card rows to `#/card/<id>`.
+Route `#/set/<product_id>`, module `web/js/setview.js` (#187). It lists one product's card numbers in order and marks the gaps and the duplicates. Entry points: the Set cell of the browse table, the "Open set view" link that appears next to the Set filter once a set is selected, and the product cells of the card detail's printings table. The view links back to `#/?set=<id>` and its card rows to `#/card/<id>`.
 
 The header shows the product code (or "No product code"), the English name (the Japanese one only if there is no English name), the product type and the release date. Tiles: numbers present, gaps, duplicates, cards with findings. The toggle "Only gaps, duplicates and findings" hides the plain rows with CSS only. The legend explains the gap, duplicate and expected-skip styles.
 
