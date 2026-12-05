@@ -22,6 +22,18 @@ gzip -kc build/fixtures.db > web/db/battle_spirits.db.gz
 
 `web/db/*.db*` is git-ignored: never commit a database or an image.
 
+## Smoke test
+
+`tests/web/smoke.py` (not run by pytest) loads the page in headless Chromium against the fixture database and exits non-zero on failure. CI runs it in `.github/workflows/pages.yml`. Locally, with the fixture database gzipped in `web/db/` as above:
+
+```bash
+uv run python -m http.server -d web 8000 &
+uv run --with playwright==1.65.3 playwright install chromium
+uv run --with playwright==1.65.3 python -I tests/web/smoke.py http://127.0.0.1:8000/ --db build/fixtures.db
+```
+
+If a browser is already installed, add `--executable-path <chromium or chrome-headless-shell>`. Playwright is not a project dependency: it is added per run by `uv run --with`.
+
 ## Files
 
 | Path | Role |
