@@ -1,5 +1,5 @@
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 200;
+PRAGMA user_version = 300;
 
 -- Versioning (ADR 0003): exactly one row.
 CREATE TABLE schema_meta (
@@ -418,6 +418,29 @@ CREATE TABLE product_source_pages (
     CONSTRAINT fk_product_source_pages_source_page_id FOREIGN KEY (source_page_id) REFERENCES source_pages (id)
 );
 CREATE INDEX ix_product_source_pages_source_page_id ON product_source_pages (source_page_id);
+
+-- Quality (#184): every finding of the quality rules, so a review page can list them per entity.
+CREATE TABLE quality_rules (
+    id TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    title TEXT NOT NULL,
+    CONSTRAINT pk_quality_rules_id PRIMARY KEY (id),
+    CONSTRAINT ck_quality_rules_severity CHECK (severity IN ('error', 'warning', 'info'))
+);
+
+CREATE TABLE findings (
+    id INTEGER NOT NULL,
+    rule_id TEXT NOT NULL,
+    entity_kind TEXT,
+    entity_id INTEGER,
+    card_id INTEGER,
+    example TEXT NOT NULL,
+    CONSTRAINT pk_findings_id PRIMARY KEY (id),
+    CONSTRAINT fk_findings_rule_id FOREIGN KEY (rule_id) REFERENCES quality_rules (id),
+    CONSTRAINT fk_findings_card_id FOREIGN KEY (card_id) REFERENCES cards (id)
+);
+CREATE INDEX ix_findings_rule_id ON findings (rule_id);
+CREATE INDEX ix_findings_card_id ON findings (card_id);
 
 -- Static lookup seeds. Glossary-derived lookups (colors, card_types, rarities,
 -- product_types, families, keywords, symbols, other variants) are filled by the loader.
