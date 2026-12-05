@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from fakes import FakeEngine
+from fakes import TokenEngine
 from golden_support import (
     GLOSSARY_DIR,
     NORMALIZED_GOLDENS,
@@ -212,6 +212,7 @@ def test_normalize_happy_path(glossary_data: Path) -> None:
     assert re.fullmatch(
         r"Normalized 2 pages, \d+ unmapped terms \(0 closed\), \d+ uncurated terms\n"
         r"Translation \(null\): 0 machine, \d+ pending, 0 failed\n"
+        r"Texts: 0 machine, \d+ pending, 0 failed of \d+ distinct\n"
         r"Report: \S+_report\.md\n",
         result.stdout,
     )
@@ -298,15 +299,49 @@ def test_normalize_with_an_engine_uses_the_engine_and_pending_does_not_fail_stri
     monkeypatch.setattr(
         "bs_database.cli.make_translator",
         lambda settings, *, max_chars=None: CachedTranslator(
-            FakeEngine(), TranslationCache(settings.translation_cache_path), max_chars=max_chars
+            TokenEngine(), TranslationCache(settings.translation_cache_path), max_chars=max_chars
         ),
     )
     result = runner.invoke(app, ["normalize", "--strict"])
     assert result.exit_code == 0, result.output
-    assert "Translation (fake):" in result.stdout
+    assert "Translation (token):" in result.stdout
+    assert re.search(r"Texts: [1-9]\d* machine, 0 pending, 0 failed of", result.stdout)
     assert ": 0 machine" not in result.stdout
     monkeypatch.setenv("BSDB_TRANSLATION_CACHE_PATH", str(glossary_data / "fresh.sqlite"))
     limited = runner.invoke(app, ["normalize", "--strict", "--max-chars", "0"])
     assert limited.exit_code == 0, limited.output
     assert ": 0 machine" in limited.stdout
     assert " 0 pending" not in limited.stdout
+
+
+def test_normalize_strict_fails_when_too_many_texts_failed(
+    glossary_data: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _parsed_data(glossary_data, "card_flip.html")
+    monkeypatch.setattr(
+        "bs_database.cli.make_translator",
+        lambda settings, *, max_chars=None: CachedTranslator(
+            TokenEngine(fail_all=True),
+            TranslationCache(settings.translation_cache_path),
+            max_chars=max_chars,
+        ),
+    )
+    plain = runner.invoke(app, ["normalize"])
+    assert plain.exit_code == 0, plain.output
+    assert re.search(r"Texts: 0 machine, 0 pending, [1-9]\d* failed of", plain.stdout)
+    strict = runner.invoke(app, ["normalize", "--strict"])
+    assert strict.exit_code == 1
+    assert "distinct texts failed to translate" in strict.output
+
+
+@pytest.mark.parametrize(("failed", "distinct", "exit_code"), [(1, 50, 0), (1, 49, 1)])
+def test_normalize_strict_threshold_is_strictly_above_two_percent(
+    glossary_data: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failed: int,
+    distinct: int,
+    exit_code: int,
+) -> None:
+    _parsed_data(glossary_data, "card_spirit.html")
+    monkeypatch.setattr("bs_database.cli.text_failures", lambda result: (failed, distinct))
+    assert runner.invoke(app, ["normalize", "--strict"]).exit_code == exit_code

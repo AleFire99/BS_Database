@@ -2,11 +2,13 @@
 
 import hashlib
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
-from fakes import FakeEngine
+from fakes import FakeEngine, ScriptedEngine, TokenEngine
 from golden_support import (
     card_fixture_names,
     parse_fixture,
@@ -15,11 +17,12 @@ from golden_support import (
     write_parsed_fixture,
 )
 
-from bs_database.normalize.pipeline import normalize_page, normalize_tree
-from bs_database.translate import NullTranslator
+from bs_database.normalize.pipeline import TreeResult, normalize_page, normalize_tree
+from bs_database.normalize.protection import build_protection
+from bs_database.translate import NullTranslator, ProtectedTranslator, protected
 from bs_database.translate.cache import TranslationCache
 from bs_database.translate.cached import CachedTranslator
-from bs_database.translate.types import Lang, TranslationResult
+from bs_database.translate.types import Lang, TranslationResult, Translator
 
 
 def _cache(tmp_path: Path) -> TranslationCache:
@@ -57,6 +60,23 @@ def test_codes_and_name_fields() -> None:
     assert {p.rarity_code for p in result.printings} == {"C"}
 
 
+def test_header_that_fails_keeps_the_timing_english() -> None:
+    page = parse_fixture("card_spirit_header_timing.html")
+    entry = page.entries[0]
+    assert entry.text is not None
+    effects = tuple(
+        replace(e, header="《転醒：X》" + (e.header or "")) if e.timing else e
+        for e in entry.text.effects
+    )
+    text = replace(entry.text, effects=effects)
+    page = replace(page, entries=(replace(entry, text=text), *page.entries[1:]))
+    result = normalize_page(page, real_glossary())
+    assert result.entries[0].text is not None
+    timed = [e for e in result.entries[0].text.effects if e.timing_jp]
+    assert timed
+    assert all(e.timing_en and e.header_en is None for e in timed)
+
+
 def test_pending_when_no_batspi_name() -> None:
     result = normalize_page(parse_fixture("card_spirit.html"), real_glossary())
     entry = result.entries[0]
@@ -90,7 +110,7 @@ def test_tree_writes_same_stem_and_is_idempotent(tmp_path: Path) -> None:
     for src in sources:
         target = out / "batspi" / src.name
         document = json.loads(target.read_text(encoding="utf-8"))
-        assert document["schema_version"] == "1.2.0"
+        assert document["schema_version"] == "1.4.0"
         assert document["parsed_schema_version"] == "2.1.0"
         assert document["provenance"]["source"] == "batspi"
     snapshot = _hash_tree(out)
@@ -233,6 +253,30 @@ def test_second_run_makes_no_engine_calls(tmp_path: Path) -> None:
     assert _written(tmp_path / "one") == _written(tmp_path / "two")
 
 
+def test_second_run_of_the_text_phase_makes_no_engine_calls(tmp_path: Path) -> None:
+    parsed = tmp_path / "parsed"
+    for name in card_fixture_names():
+        write_parsed_fixture(parsed, name)
+    glossary = real_glossary()
+    engine = TokenEngine()
+    cache = _cache(tmp_path)
+
+    def run(out: Path) -> None:
+        cached = CachedTranslator(engine, cache)
+
+        def texts(names: Mapping[str, str]) -> Translator:
+            return protected(cached, build_protection(glossary, names))
+
+        normalize_tree(parsed, out, glossary, cached, texts)
+
+    run(tmp_path / "one")
+    assert engine.calls
+    engine.calls.clear()
+    run(tmp_path / "two")
+    assert engine.calls == []
+    assert _written(tmp_path / "one") == _written(tmp_path / "two")
+
+
 class _RewritingTranslator:
     """Rewrites a parsed file during ``translate`` (between the two passes)."""
 
@@ -307,3 +351,177 @@ def test_engine_receives_families_then_names_then_products_sorted(tmp_path: Path
     assert sent == [*r.families, *r.names, *r.products]
     for part in (r.families, r.names, r.products):
         assert list(part) == sorted(part)
+
+
+def test_condition_english_defaults_to_pending() -> None:
+    result = normalize_page(parse_fixture("card_spirit.html"), real_glossary())
+    texts = [e.text for e in result.entries if e.text is not None]
+    assert texts
+    for text in texts:
+        assert (text.fusion_conditions_en, text.fusion_en_source, text.fusion_en_status) == (
+            None,
+            None,
+            "pending",
+        )
+        assert (text.summon_condition_en, text.summon_en_source, text.summon_en_status) == (
+            None,
+            None,
+            "pending",
+        )
+
+
+class _Recorder:
+    """A translator spy: forwards to ``inner`` and records every call."""
+
+    def __init__(self, inner: CachedTranslator) -> None:
+        self.inner = inner
+        self.name = inner.name
+        self.calls: list[list[str]] = []
+
+    def translate(
+        self, texts: Sequence[str], *, src: Lang = "jp", tgt: Lang = "en"
+    ) -> list[TranslationResult]:
+        self.calls.append(list(texts))
+        return self.inner.translate(texts, src=src, tgt=tgt)
+
+
+def _text_run(
+    tmp_path: Path, engine: FakeEngine, *, max_chars: int | None = None
+) -> tuple[TreeResult, Path, _Recorder, list[Mapping[str, str]]]:
+    parsed, out = tmp_path / "parsed", tmp_path / "normalized"
+    for name in ("card_brave.html", "card_flip.html"):
+        write_parsed_fixture(parsed, name)
+    base = CachedTranslator(engine, _cache(tmp_path), max_chars=max_chars)
+    phase1, phase2 = _Recorder(base), _Recorder(base)
+    maps: list[Mapping[str, str]] = []
+
+    def make(names: Mapping[str, str]) -> _Recorder:
+        maps.append(names)
+        return phase2
+
+    result = normalize_tree(parsed, out, uncurated_glossary(), phase1, make)
+    return result, out, phase2, maps
+
+
+def _texts_of(out: Path) -> list[dict[str, Any]]:
+    entries = (e for t in _written(out).values() for e in json.loads(t)["page"]["entries"])
+    return [e["text"] for e in entries if e["text"] is not None]
+
+
+def test_texts_are_translated_in_a_second_call_after_the_names(tmp_path: Path) -> None:
+    result, out, phase2, maps = _text_run(tmp_path, FakeEngine())
+    assert len(phase2.calls) == 1
+    assert phase2.calls[0] == result.text_requests.ordered()
+    assert len(maps) == 1
+    assert {r.status for r in result.text_translations.values()} == {"machine"}
+    for text in _texts_of(out):
+        for effect in text["effects"]:
+            assert (effect["text_en"], effect["en_status"]) == (f"<{effect['text_jp']}>", "machine")
+        if text["flavor_jp"]:
+            assert text["flavor_en"] == f"<{text['flavor_jp']}>"
+            assert (text["en_source"], text["en_status"]) == ("machine", "machine")
+        if text["fusion_conditions_jp"]:
+            assert text["fusion_conditions_en"] == [f"<{c}>" for c in text["fusion_conditions_jp"]]
+            assert (text["fusion_en_source"], text["fusion_en_status"]) == ("machine", "machine")
+
+
+def test_name_map_has_batspi_and_machine_names_batspi_first(tmp_path: Path) -> None:
+    result, _, _, maps = _text_run(tmp_path, FakeEngine())
+    (names,) = maps
+    batspi = parse_fixture("card_brave.html").entries[0]
+    assert batspi.name_en is not None
+    assert names[batspi.name_jp] == batspi.name_en
+    machine = [n for n in result.requests.names if result.translations[n].status == "machine"]
+    assert machine
+    assert all(names[n] == f"<{n}>" for n in machine)
+
+
+def test_failed_texts_have_no_english_and_failed_status(tmp_path: Path) -> None:
+    effect = parse_fixture("card_flip.html").entries[0].text
+    assert effect is not None
+    bad = effect.effects[0].text
+    result, out, _, _ = _text_run(tmp_path, FakeEngine(fail=frozenset({bad})))
+    assert result.text_translations[bad].status == "failed"
+    seen = [e for t in _texts_of(out) for e in t["effects"] if e["text_jp"] == bad]
+    assert seen
+    assert all(
+        (e["text_en"], e["en_source"], e["en_status"]) == (None, None, "failed") for e in seen
+    )
+
+
+def test_budget_zero_leaves_every_text_pending(tmp_path: Path) -> None:
+    engine = FakeEngine()
+    result, out, _, _ = _text_run(tmp_path, engine, max_chars=0)
+    assert engine.calls == []
+    assert {r.status for r in result.text_translations.values()} == {"pending"}
+    for text in _texts_of(out):
+        assert {e["en_status"] for e in text["effects"]} == {"pending"}
+        assert text["fusion_en_status"] == "pending"
+
+
+def test_partial_budget_funds_conditions_before_effects_and_flavors(tmp_path: Path) -> None:
+    probe, _, _, _ = _text_run(tmp_path / "probe", FakeEngine())
+    phase1 = sum(len(t) for t in probe.requests.ordered())
+    conditions = sum(len(t) for t in probe.text_requests.conditions)
+    assert conditions
+    result, out, _, _ = _text_run(tmp_path / "run", FakeEngine(), max_chars=phase1 + conditions)
+    for t in probe.text_requests.conditions:
+        assert result.text_translations[t].status == "machine"
+    for t in (*probe.text_requests.effects, *probe.text_requests.flavors):
+        assert result.text_translations[t].status == "pending"
+    fusion = {t["fusion_en_status"] for t in _texts_of(out) if t["fusion_conditions_jp"]}
+    assert fusion == {"machine"}
+
+
+def test_null_translator_output_only_gains_the_defaults(tmp_path: Path) -> None:
+    parsed = tmp_path / "parsed"
+    for name in ("card_brave.html", "card_ultimate.html"):
+        write_parsed_fixture(parsed, name)
+    plain = normalize_tree(parsed, tmp_path / "one", real_glossary(), NullTranslator())
+    seen: list[Mapping[str, str]] = []
+
+    def make(names: Mapping[str, str]) -> NullTranslator:
+        seen.append(names)
+        return NullTranslator()
+
+    texted = normalize_tree(parsed, tmp_path / "two", real_glossary(), NullTranslator(), make)
+    assert _written(tmp_path / "one") == _written(tmp_path / "two")
+    assert plain.text_requests == texted.text_requests
+    assert {r.status for r in texted.text_translations.values()} == {"pending"}
+    for text in _texts_of(tmp_path / "two"):
+        assert (text["fusion_conditions_en"], text["fusion_en_status"]) == (None, "pending")
+        assert (text["summon_condition_en"], text["summon_en_status"]) == (None, "pending")
+
+
+def test_no_text_translator_sends_no_text_requests(tmp_path: Path) -> None:
+    parsed = tmp_path / "parsed"
+    write_parsed_fixture(parsed, "card_brave.html")
+    engine = FakeEngine()
+    result = normalize_tree(
+        parsed, tmp_path / "out", real_glossary(), CachedTranslator(engine, _cache(tmp_path))
+    )
+    assert result.text_requests.effects
+    assert result.text_translations == {}
+    sent = {t for call in engine.calls for t in call}
+    assert not sent & set(result.text_requests.ordered())
+
+
+def test_machine_name_reaches_a_quoted_name_in_effect_text(tmp_path: Path) -> None:
+    parsed, out = tmp_path / "parsed", tmp_path / "normalized"
+    path = write_parsed_fixture(parsed, "card_flip.html")
+    document = json.loads(path.read_text(encoding="utf-8"))
+    entry = document["page"]["entries"][0]
+    assert entry["name_en"] is None
+    entry["text"]["effects"][0]["text"] = f"「{entry['name_jp']}」を破壊する。"
+    path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+    glossary = real_glossary()
+    base = CachedTranslator(FakeEngine(), _cache(tmp_path))
+    engine = ScriptedEngine({"<k0/>を破壊する。": "Destroy <k0/>."})
+
+    def protected_texts(names: Mapping[str, str]) -> ProtectedTranslator:
+        config = build_protection(glossary, names)
+        return ProtectedTranslator(engine, config.resolver, config.glyphs)
+
+    normalize_tree(parsed, out, glossary, base, protected_texts)
+    (text,) = (t for t in _texts_of(out) if t["effects"][0]["text_jp"].startswith("「"))
+    assert text["effects"][0]["text_en"] == f"Destroy 「<{entry['name_jp']}>」."

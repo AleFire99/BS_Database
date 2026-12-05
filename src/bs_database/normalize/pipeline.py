@@ -8,11 +8,17 @@ written.
 ``normalize_tree`` streams the tree twice so it never holds every page in memory: pass 1
 normalizes each page and keeps only the texts to translate; one batched ``translate`` call
 follows; pass 2 normalizes again, applies the results and writes.
+
+The batch has two phases (#159, ADR 0012). Phase 1 translates families, card names and
+product names with ``translator``, unprotected (ADR 0008). The ``「…」`` card name map is then
+built from the batspi names and the machine names of phase 1. Phase 2 translates effect,
+flavor and condition texts with the translator that ``text_translator`` builds from that map
+(one deduplicated call; normally the same cached engine behind term protection).
 """
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -20,6 +26,7 @@ from bs_database.glossary import Glossary
 from bs_database.ingest.atomic import atomic_write
 from bs_database.ingest.parsed_store import read_card_page
 from bs_database.normalize import rules
+from bs_database.normalize.protection import card_name_map
 from bs_database.normalize.records import (
     NORMALIZED_SCHEMA_VERSION,
     SOURCE_BATSPI,
@@ -36,9 +43,12 @@ from bs_database.normalize.records import (
     UnmappedTerm,
 )
 from bs_database.normalize.translation import (
+    TextRequests,
     TranslationRequests,
+    apply_text_translations,
     apply_translations,
     collect_requests,
+    collect_text_requests,
     collect_texts,
 )
 from bs_database.parsers.card_models import (
@@ -71,6 +81,7 @@ def _gameplay(g: Gameplay, number: str, glossary: Glossary, u: UnmappedCollector
         overclock=g.overclock,
         card_class_jp=g.card_class,
         type_mark_jp=g.type_mark,
+        card_class_en=rules.closed_en(glossary, "card_classes", g.card_class, number, u),
     )
 
 
@@ -82,7 +93,9 @@ def _effect(e: Effect, number: str, glossary: Glossary, u: UnmappedCollector) ->
         label=e.label,
         keywords=rules.map_keywords(glossary, e.keywords, number, u),
         timing_jp=e.timing,
+        timing_en=rules.closed_en(glossary, "timings", e.timing, number, u),
         header_jp=e.header,
+        header_en=rules.compose_header(glossary, e.header),
         text_jp=e.text,
         text_en=None,
         en_source=None,
@@ -164,11 +177,15 @@ def normalize_page(page: CardPage, glossary: Glossary) -> NormalizedPage:
 class TreeResult:
     """Outcome of one :func:`normalize_tree` run.
 
-    ``requests`` are the texts sent for translation and ``translations`` their results;
-    ``texts`` are all distinct texts of the written pages. ``unmapped_pages`` and
-    ``uncurated_pages`` map ``(kind, jp)`` to the URLs of the pages where it was seen.
+    ``requests`` are the names, products and families sent for translation and ``translations``
+    their results; ``texts`` are all distinct ones of the written pages. ``text_requests`` and
+    ``text_translations`` are the same for effect, flavor and condition texts (phase 2).
+    ``unmapped_pages`` and ``uncurated_pages`` map ``(kind, jp)`` to the URLs of the pages
+    where it was seen.
     Terms, ``requests`` and ``texts`` describe the parsed tree as pass 1 read it; ``written``
     and ``failed`` are final, so a page that changed or broke between the passes is failed.
+    ``headers_composed`` counts the effects of the written pages whose header got an English
+    text, ``header_residues`` maps why the others did not to an effect count (#157).
     """
 
     written: int
@@ -180,11 +197,30 @@ class TreeResult:
     texts: TranslationRequests = field(default_factory=TranslationRequests)
     unmapped_pages: Mapping[tuple[str, str], frozenset[str]] = field(default_factory=dict)
     uncurated_pages: Mapping[tuple[str, str], frozenset[str]] = field(default_factory=dict)
+    headers_composed: int = 0
+    header_residues: Mapping[str, int] = field(default_factory=dict)
+    text_requests: TextRequests = field(default_factory=TextRequests)
+    text_translations: Mapping[str, TranslationResult] = field(default_factory=dict)
 
     @property
     def closed(self) -> int:
         """Number of closed unmapped terms (errors)."""
         return sum(1 for t in self.unmapped if t.closed)
+
+
+def _count_headers(page: NormalizedPage, glossary: Glossary, residues: dict[str, int]) -> int:
+    """Count the composed headers of ``page`` and tally why the others did not compose."""
+    composed = 0
+    for entry in page.entries:
+        for effect in () if entry.text is None else entry.text.effects:
+            if not effect.header_jp:
+                continue
+            if effect.header_en is not None:
+                composed += 1
+                continue
+            why = rules.header_residue(glossary, effect.header_jp) or "(empty)"
+            residues[why] = residues.get(why, 0) + 1
+    return composed
 
 
 def _load(
@@ -220,7 +256,11 @@ def _write(
 
 
 def normalize_tree(
-    parsed_dir: Path, normalized_dir: Path, glossary: Glossary, translator: Translator
+    parsed_dir: Path,
+    normalized_dir: Path,
+    glossary: Glossary,
+    translator: Translator,
+    text_translator: Callable[[Mapping[str, str]], Translator] | None = None,
 ) -> TreeResult:
     """Normalize every ``<parsed_dir>/<source>/*.json`` into ``normalized_dir``.
 
@@ -229,6 +269,10 @@ def normalize_tree(
     with a closed unmapped term, or a parsed file that cannot be read, is not written, is
     counted as failed and sends nothing to the translator; the run continues. Normalized
     files whose parsed source was deleted are not pruned.
+
+    Effect, flavor and condition texts are translated in a second call, after the names, with
+    ``text_translator(card_names)``, given the ``name_jp -> name_en`` map of batspi names and
+    machine names. ``None`` leaves these texts ``pending`` (nothing is sent).
     """
     failed: list[Path] = []
     unmapped: list[UnmappedTerm] = []
@@ -239,9 +283,15 @@ def normalize_tree(
     all_families: set[str] = set()
     all_names: set[str] = set()
     all_products: set[str] = set()
+    conditions: set[str] = set()
+    effects: set[str] = set()
+    flavors: set[str] = set()
+    batspi_names: dict[str, str] = {}
     unmapped_pages: dict[tuple[str, str], set[str]] = {}
     uncurated_pages: dict[tuple[str, str], set[str]] = {}
     good: list[Path] = []
+    composed = 0
+    residues: dict[str, int] = {}
     for path in sorted(parsed_dir.glob("*/*.json")):
         loaded = _load(path, glossary)
         if loaded is None:
@@ -258,10 +308,16 @@ def normalize_tree(
             log.error("%s: closed unmapped terms, page not written", path)
             failed.append(path)
             continue
+        composed += _count_headers(result, glossary, residues)
         present = collect_texts(result)
         all_families.update(present.families)
         all_names.update(present.names)
         all_products.update(present.products)
+        batspi_names.update({e.name_jp: e.name_en for e in result.entries if e.name_en})
+        found = collect_text_requests(result)
+        conditions.update(found.conditions)
+        effects.update(found.effects)
+        flavors.update(found.flavors)
         wanted = collect_requests(result)
         families.update(wanted.families)
         names.update(wanted.names)
@@ -272,6 +328,14 @@ def normalize_tree(
     )
     to_send = requests.ordered()
     results = dict(zip(to_send, translator.translate(to_send), strict=True)) if to_send else {}
+    text_requests = TextRequests(
+        tuple(sorted(conditions)), tuple(sorted(effects)), tuple(sorted(flavors))
+    )
+    text_results: dict[str, TranslationResult] = {}
+    if text_translator is not None and text_requests.ordered():
+        name_map = card_name_map(batspi_names, results)
+        ordered = text_requests.ordered()
+        text_results = dict(zip(ordered, text_translator(name_map).translate(ordered), strict=True))
     written = 0
     for path in good:
         loaded = _load(path, glossary)
@@ -283,7 +347,8 @@ def normalize_tree(
             log.error("%s: closed unmapped terms after translation, page not written", path)
             failed.append(path)
             continue
-        _write(normalized_dir, path, page, provenance, apply_translations(result, results))
+        translated = apply_text_translations(apply_translations(result, results), text_results)
+        _write(normalized_dir, path, page, provenance, translated)
         written += 1
     return TreeResult(
         written,
@@ -297,4 +362,8 @@ def normalize_tree(
         ),
         {k: frozenset(v) for k, v in unmapped_pages.items()},
         {k: frozenset(v) for k, v in uncurated_pages.items()},
+        composed,
+        residues,
+        text_requests,
+        text_results,
     )

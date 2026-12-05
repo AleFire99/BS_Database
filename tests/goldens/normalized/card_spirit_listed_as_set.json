@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.4.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E6%8B%B3%E9%97%98%E5%B7%A8%E4%BA%BA%E3%82%B8%E3%83%A3%E3%82%B9%E3%83%86%E3%82%A3%E3%83%B3",
   "provenance": {
@@ -69,7 +69,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -87,7 +88,9 @@
               "text_jp": "自分のフィールドにネクサスがある間、このスピリットをBP+2000する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit attacks』",
+              "header_en": "Lv1・Lv2 『When this Spirit attacks』"
             },
             {
               "position": 2,
@@ -109,7 +112,9 @@
               "text_jp": "自分のネクサス1つを疲労させることで、ターン中に指定された回数まで、このスピリットは回復できる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit attacks』",
+              "header_en": "Lv2 【Assault: 1】 『When this Spirit attacks』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -127,7 +132,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       }
     ],

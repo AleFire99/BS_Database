@@ -5,6 +5,8 @@ is reported to the collector and never raises. Whether a miss is an error or a w
 decided by the kind (see :attr:`UnmappedTerm.closed`).
 """
 
+import re
+
 from bs_database.glossary import Entry, FamilyEntry, Glossary
 from bs_database.normalize.records import (
     SOURCE_MANUAL,
@@ -30,6 +32,23 @@ def closed_code(
         unmapped.add(kind, jp, number)
         return None
     return entry.code
+
+
+def closed_en(
+    glossary: Glossary, kind: str, jp: str | None, number: str, unmapped: UnmappedCollector
+) -> str | None:
+    """English of ``jp`` in the closed ``kind``; ``None`` stays ``None``, a miss is reported.
+
+    The English comes from the curated glossary (source ``manual``, status ``reviewed``,
+    ADR 0012 amendment), so it has no provenance fields of its own.
+    """
+    if jp is None:
+        return None
+    entry = glossary.lookup(kind, jp)
+    if entry is None:
+        unmapped.add(kind, jp, number)
+        return None
+    return entry.en or None
 
 
 def map_colors(
@@ -179,3 +198,74 @@ def map_keywords(
         _report_miss(unmapped, "keywords", name, number, entry)
         records.append(KeywordRecord(k.bracket, name, code, k.parameter))
     return tuple(records)
+
+
+_HEADER_TOKEN = re.compile(
+    r"(?P<lv>Lv\d+(?:[・～]Lv\d+)*)|(?P<timing>『[^』]*』)|【(?P<kw>[^】]*)】"
+    r"|(?P<angle>《[^》]*》|〔[^〕]*〕)|(?P<word>フラッシュ|メイン)|(?P<colon>：)|(?P<space>\s+)|(?P<bad>.)",
+    re.DOTALL,
+)
+_DIGITS = re.compile(r"\d+")
+
+
+def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | None]:
+    """``(english, None)`` when ``header`` composes, else ``(None, residue of the first stop)``.
+
+    The residue groups the headers that fail alike: ``《…》`` and ``〔…〕`` for any such span,
+    ``【name：…】`` for a parameter that is not digits, otherwise the offending token.
+    """
+    parts: list[str] = []
+    for m in _HEADER_TOKEN.finditer(header):
+        kind, token = m.lastgroup, m.group()
+        if kind == "lv":
+            parts.append(token)
+        elif kind == "timing":
+            entry = glossary.lookup("timings", token)
+            if entry is None or not entry.en:
+                return None, token
+            parts.append(entry.en)
+        elif kind == "kw":
+            name, colon, parameter = m.group("kw").partition("：")
+            entry = glossary.lookup("keywords", name)
+            if entry is None or not entry.en:
+                return None, token
+            if colon and not _DIGITS.fullmatch(parameter):
+                return None, f"【{name}：…】"
+            parts.append(f"【{entry.en}{': ' + parameter if parameter else ''}】")
+        elif kind == "word":
+            entry = glossary.lookup("keywords", token)
+            if entry is None or not entry.en:
+                return None, token
+            parts.append(entry.en)
+        elif kind == "colon":
+            if parts:
+                parts[-1] += ":"
+            else:
+                parts.append(":")
+        elif kind == "angle":
+            return None, f"{token[0]}…{'》' if token[0] == '《' else '〕'}"
+        elif kind == "bad":
+            return None, token
+    text = " ".join(parts)
+    return (text, None) if text else (None, None)
+
+
+def compose_header(glossary: Glossary, header: str | None) -> str | None:
+    """English of an effect header built from the glossaries, or ``None``.
+
+    Tokens keep their source order and are joined by one space: ``Lv1・Lv2`` verbatim, a
+    ``『timing』`` from ``timings``, ``【keyword】`` or ``【keyword：N】`` (digits only) from
+    ``keywords`` as ``【En: N】``, the words ``フラッシュ`` and ``メイン`` from ``keywords``,
+    and ``：`` as ``:`` glued to the previous token. Any other token (``《…》``, ``〔…〕``, a
+    non-numeric parameter, an unknown keyword, loose text) gives ``None``, never an error.
+    """
+    if not header:
+        return None
+    return _compose_header(glossary, header)[0]
+
+
+def header_residue(glossary: Glossary, header: str | None) -> str | None:
+    """Why ``header`` does not compose (see ``_compose_header``), ``None`` when it composes."""
+    if not header:
+        return None
+    return _compose_header(glossary, header)[1]

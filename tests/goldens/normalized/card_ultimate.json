@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.4.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%A2%E3%83%AB%E3%83%86%E3%82%A3%E3%83%A1%E3%83%83%E3%83%88%E3%83%BB%E3%82%B8%E3%83%BC%E3%82%AF%E3%83%95%E3%83%AA%E3%83%BC%E3%83%89",
   "provenance": {
@@ -83,7 +83,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -109,7 +110,9 @@
               "text_jp": "Uトリガーがヒットしたとき、相手は可能ならブロックする。\nただし、アルティメットはブロックしなくてもよい。\n相手のスピリットにブロックされたら、相手のライフのコア1個を相手のリザーブに置く。\n（Uトリガー：相手のデッキの1枚目をトラッシュに置く。そのカードのコストが、このアルティメットより低ければヒットとする）",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Ultimate attacks』",
+              "header_en": "【Ultimate Trigger】 Lv3・Lv4・Lv5 『When this Ultimate attacks』"
             },
             {
               "position": 2,
@@ -132,7 +135,9 @@
               "text_jp": "自分のスピリットのコア1個をこのアルティメットに置くことで、このアルティメットをBP+3000する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Ultimate attacks』",
+              "header_en": "Lv4・Lv5: Flash 【True-Awaken】 『When this Ultimate attacks』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -159,7 +164,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       },
       {
@@ -252,7 +263,8 @@
             "bp_bonus": 6000
           },
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -274,7 +286,9 @@
               "text_jp": "自分の[ソウルコア]をトラッシュに置くことで、対象の自分のスピリット/アルティメットに手札から重ねる。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『During your turn』",
+              "header_en": null
             },
             {
               "position": 2,
@@ -297,7 +311,9 @@
               "text_jp": "Uトリガーがヒットしたとき、相手のスピリット/アルティメットは可能ならブロックする。\nブロックされたとき、相手のライフのコア2個をリザーブに置く。\n（Uトリガー：相手デッキの上から1枚をトラッシュに置く。そのカードのコストが、このアルティメットより低ければヒットとする）",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Ultimate attacks』",
+              "header_en": "【Ultimate Trigger】 Lv3・Lv4 『When this Ultimate attacks』"
             },
             {
               "position": 3,
@@ -320,7 +336,9 @@
               "text_jp": "〔ターンに1回：同名〕このアルティメットのUトリガーがヒットしたとき、自分のトラッシュのコア1個をこのアルティメットに置くことで、このアルティメットは回復する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Ultimate attacks』",
+              "header_en": "【During OC】 Lv3・Lv4 『When this Ultimate attacks』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -343,7 +361,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       }
     ],
