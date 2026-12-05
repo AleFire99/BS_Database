@@ -33,3 +33,18 @@ def run_rules(
                 Finding(rule.id, rule.severity, "rule", rule.title, len(rows), examples)
             )
     return findings
+
+
+def store_findings(
+    conn: sqlite3.Connection, rules: Sequence[Rule], rows: Sequence[FindingRow]
+) -> None:
+    """Write one ``quality_rules`` row per rule that ran and one ``findings`` row per violation."""
+    conn.executemany(
+        "INSERT INTO quality_rules (id, severity, title) VALUES (?, ?, ?)",
+        [(r.id, r.severity.value, r.title) for r in rules],
+    )
+    conn.executemany(
+        "INSERT INTO findings (rule_id, entity_kind, entity_id, card_id, example)"
+        " VALUES (?, ?, ?, ?, ?)",
+        [(r.rule_id, r.entity_kind, r.entity_id, r.card_id, r.example) for r in rows],
+    )

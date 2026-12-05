@@ -13,7 +13,7 @@ from bs_database.build.quality.report import (
     write_report,
 )
 from bs_database.build.quality.rules import RULES, rule
-from bs_database.build.quality.runner import run_rules
+from bs_database.build.quality.runner import run_rules, store_findings
 
 __all__ = [
     "REPORT_SCHEMA_VERSION",
@@ -32,5 +32,6 @@ __all__ = [
     "rule",
     "run_rules",
     "sort_findings",
+    "store_findings",
     "write_report",
 ]
