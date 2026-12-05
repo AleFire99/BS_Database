@@ -115,7 +115,7 @@ const COMPARE = {
   name: (a, b) => collator.compare(a.nameEn || "￿", b.nameEn || "￿"),
   type: (a, b) => collator.compare(a.typeName, b.typeName),
   cost: (a, b) => a.cost - b.cost,
-  set: (a, b) => collator.compare(a.setCode || "￿", b.setCode || "￿"),
+  set: (a, b) => collator.compare(a.setLabel || "￿", b.setLabel || "￿"),
   findings: (a, b) => a.findN - b.findN,
 };
 

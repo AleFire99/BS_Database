@@ -12,12 +12,15 @@ export function loadCatalog(db) {
   const colors = rows(db, "SELECT id, code, name FROM colors ORDER BY id");
   const products = rows(
     db,
-    "SELECT id, code, ifnull(nullif(name_en, ''), code) AS name, release_date FROM products ORDER BY release_date DESC, code",
+    `SELECT id, code, ifnull(nullif(name_en, ''), name_jp) AS name, release_date, product_type_id AS typeId
+     FROM products ORDER BY release_date DESC, code`,
   );
   const families = rows(
     db,
     "SELECT id, ifnull(nullif(name_en, ''), ifnull(code, 'Family ' || id)) AS name FROM families ORDER BY name COLLATE NOCASE",
   );
+  // 722 products have no code (promos, magazines...): the label falls back to the English name.
+  for (const p of products) p.label = p.code || p.name;
   const productsById = new Map(products.map((p) => [p.id, p]));
   const productOrder = new Map(products.map((p, i) => [p.id, i]));
   const typesById = new Map(types.map((t) => [t.id, t]));
@@ -44,7 +47,7 @@ export function loadCatalog(db) {
       typeName: type.name,
       colors: [],
       products: [],
-      setCode: "",
+      setLabel: "",
       families: [],
       findN: 0,
       findTop: 0,
@@ -79,7 +82,7 @@ export function loadCatalog(db) {
     for (const pid of card.products) {
       if (best === null || productOrder.get(pid) > productOrder.get(best)) best = pid;
     }
-    card.setCode = best === null ? "" : productsById.get(best).code || "";
+    card.setLabel = best === null ? "" : productsById.get(best).label;
     card.setId = best;
   }
   for (const r of rows(db, "SELECT card_id AS id, family_id AS fid FROM card_families")) {

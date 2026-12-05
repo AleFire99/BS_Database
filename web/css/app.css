@@ -1712,3 +1712,22 @@ ul.plain {
     flex: 1 1 auto;
   }
 }
+
+/* ---- set links (browse) ---- */
+
+.row .c-set a,
+.set-open {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.row .c-set a:hover,
+.set-open:hover {
+  text-decoration: underline;
+}
+
+.set-open {
+  align-self: flex-end;
+  padding-bottom: 6px;
+  white-space: nowrap;
+}
