@@ -73,7 +73,7 @@ Ids are assigned in Python from sorted keys, never from the order of the input: 
 | --- | --- |
 | Reading | `schema_version` major must be 1. A number in two documents, or one url twice, is an error. `_report.*` files are skipped. |
 | Cards | Several numbers share one card only when the hash of `name_jp`, gameplay, effects (position, levels, header, text), conditions and flavor is equal ([ADR 0004 amendment](../adr/0004-card-printing-identity.md#amendment-2026-11-21-63)). Merged entries must share the name. English names, credits and images are not in the key; the member with the smallest number supplies them. |
-| Card English | Two pairs per card (ADR 0012): `en_source_id`/`en_status_id` come from the entry and describe `name_en`; `flavor_en_source_id`/`flavor_en_status_id` come from the text record and describe `flavor_text_en`. A card without a text record has a `pending` flavor pair. `card_class_en` is read from the gameplay record when present (NULL otherwise). The effect `timing_en` and the condition English with their pairs (`fusion_conditions_en`, `fusion_en_source`, `fusion_en_status`, `summon_condition_en`, `summon_en_source`, `summon_en_status`) are read the same way; absent keys give NULL and `pending`. |
+| Card English | Two pairs per card (ADR 0012): `en_source_id`/`en_status_id` come from the entry and describe `name_en`; `flavor_en_source_id`/`flavor_en_status_id` come from the text record and describe `flavor_text_en`. A card without a text record has a `pending` flavor pair. `card_class_en` is read from the gameplay record when present (NULL otherwise). The effect `timing_en` is derived from the glossary (`timings.csv`, exact lookup, NULL when absent), so `card_effects.en_source_id`/`en_status_id` describe `text_en` only (ADR 0012 amendment). The condition English with their pairs (`fusion_conditions_en`, `fusion_en_source`, `fusion_en_status`, `summon_condition_en`, `summon_en_source`, `summon_en_status`) are read the same way; absent keys give NULL and `pending`. |
 | `cards.block_icon` | The icon of the first printing that has one (numbers sorted, page order); a card whose printings show different icons is counted as `block_icon_conflict` (follow-up [#131](https://github.com/AleFire99/BS_Database/issues/131) moves the icon to printings). |
 | Colors, families | One row per distinct code; a value without a code is skipped with a warning. |
 | Symbols | One row per symbol: a symbol twice on a card (`神(青)神(白)`) gives one row with the counts summed and `variant_jp`, `color_jp` joined with `・` in page order. Reductions use the coded parts only. |
@@ -122,7 +122,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q003 | error | A card number has no printing | 0 |
 | Q004 | error | A card has a blank Japanese name | 0 |
 | Q005 | error | An effect has blank text | 0 |
-| Q006 | error | A product has a blank Japanese name ([#138](https://github.com/AleFire99/BS_Database/issues/138), a printing of P14-32) | 1 |
+| Q006 | error | A product has a blank Japanese name ([#138](https://github.com/AleFire99/BS_Database/issues/138), a printing of P14-32, fixed) | 0 |
 | Q007 | error | A card has no levels, or a magic card has some | 0 |
 | Q008 | error | A brave or ultimate card lacks its details row, or another card has one | 0 |
 | Q009 | error | A card that is not magic has no colour | 0 |
@@ -145,18 +145,18 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q031 | warning | A product (with a name) has no English name | 0 |
 | Q032 | warning | A family has no English name | 0 |
 | Q033 | warning | A family is used by no card | 0 |
-| Q034 | warning | A keyword is used by no effect | 25 |
+| Q034 | warning | A keyword is used by no effect | 28 |
 | Q036 | warning | A spirit level has no battle points | 2 |
 | Q037 | warning | The cores of a card decrease at a higher level | 0 |
 | Q038 | warning | A source page is linked to no card and no product | 0 |
 | Q039 | warning | The levels of a card have a gap | 0 |
 | Q040 | warning | A printing detail or note has an empty `「」` or a `<X>` rarity mark left in it ([#144](https://github.com/AleFire99/BS_Database/issues/144); the 2 real rows print a `<6>` icon in prose and text after the rarity) | 2 |
-| Q041 | warning | A `machine` English text that keeps Japanese outside `【】《》〔〕『』「」` (bracketed Japanese is an unresolved span, allowed; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
+| Q041 | warning | A `machine` English text that keeps Japanese outside `【】《》〔〕『』「」` (bracketed Japanese is an unresolved span, allowed; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 28 |
 | Q042 | warning | More than 2% of the effect texts have the `failed` status (the `--strict` bar of `bsdb normalize`, ADR 0012 decision 9; one row, quiet at or below 2%; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
-| Q050 | info | An effect has no English text yet (ADR 0005, text first) | 34,977 |
+| Q050 | info | An effect has no English text yet (ADR 0005, text first) | 185 |
 | Q051 | info | An `other` effect starts with `Lv` (not parsed, [#133](https://github.com/AleFire99/BS_Database/issues/133)) | 48 |
 | Q052 | info | A symbol colour is not one of the card colours | 35 |
-| Q053 | info | A printing has no image | 6,492 |
+| Q053 | info | A printing has no image | 6,470 |
 | Q054 | info | A card has no image on any printing | 23 |
 | Q055 | info | A spirit, brave or ultimate card has no effects | 365 |
 
@@ -164,7 +164,7 @@ Q034 also counts the `フラッシュ` and `メイン` keyword rows (#157): they
 
 Q035 is not used. Rules that were rejected: keys that `UNIQUE` already covers, "a number belongs to two cards" (the schema makes it impossible), reduction above cost (155 real cards), product date ranges.
 
-Loader warning kinds (the key is the finding id; "Full" is the count on the full data):
+Loader warning kinds (the key is the finding id). In both tables "Full" is the count on the full data of the [#161](https://github.com/AleFire99/BS_Database/issues/161) run (2026-12-01, after the English text translation); the rules Q024, Q041 and Q042 are the English quality rules of [#160](https://github.com/AleFire99/BS_Database/issues/160):
 
 | Kind | Severity | Meaning | Full |
 | --- | --- | --- | ---: |
@@ -173,18 +173,18 @@ Loader warning kinds (the key is the finding id; "Full" is the count on the full
 | `level_duplicate`, `effect_position_invalid`, `keyword_duplicate` | warning | A repeated level, effect position or keyword, first kept | 0 |
 | `effect_level_missing` | warning | An effect level that is not a level of the card, skipped | 1 |
 | `product_name_conflict`, `product_type_conflict` | warning | A product with several names or types, the rule picked one | 4, 1 |
-| `product_without_type` | warning | A product with no type, set to `other` | 82 |
-| `printing_rarity_conflict` | warning | Two different rarities for one printing | 1 |
+| `product_without_type` | warning | A product with no type, set to `other` | 70 |
+| `printing_rarity_conflict` | warning | Two different rarities for one printing | 8 |
 | `printing_number_unknown` | warning | A printing of a number with no card entry, skipped | 0 |
 | `image_without_printing` | warning | An image of a number without printings, skipped | 0 |
 | `source_page_without_raw_html` | warning | The raw HTML was not in the cache; the hash is of the normalized document | 0 |
 | `block_icon_conflict` | info | A card whose printings have different block icons ([#131](https://github.com/AleFire99/BS_Database/issues/131)) | 1,352 |
 | `image_fallback_first_of_product` (L4), `image_fallback_first_of_number` (L5) | info | Weak image association | 3, 1,662 |
-| `printing_duplicate_merged` | info | Duplicate printing rows merged | 186 |
+| `printing_duplicate_merged` | info | Duplicate printing rows merged | 175 |
 | `product_name_folded` | info | A name-only row joined a product by its code | 69 |
 | `symbol_merged` | info | The same symbol twice on a card, merged | 2 |
 
-Today the full build fails with exactly one error, Q006, until #138 is fixed.
+The full build of the #161 run has status `ok`: 0 errors, 9 warning findings (144 occurrences) and 12 info findings. [#138](https://github.com/AleFire99/BS_Database/issues/138) is closed, so Q006 no longer fires.
 
 ## Build report
 
@@ -202,6 +202,8 @@ JSON (`schema_version` `1.0.0`):
 | `findings` | List of `id`, `severity`, `origin` (`rule` or `loader`), `title`, `count`, `examples` (up to 3) |
 | `tables` | Rows per table |
 
+The report has no translation coverage key. Coverage of the English texts is in the normalize report (`translation.texts`, see [normalization.md](normalization.md#report)); on the build side Q042 warns when more than 2% of the effect texts are `failed`, Q041 flags machine texts that kept Japanese and Q050 counts the effects with no English yet.
+
 The Markdown file has the same data as a summary table and a findings table; `|` and line breaks in examples are escaped.
 
 ## In CI
@@ -217,7 +219,7 @@ The full-data build stays local, because `data/normalized` is not in the reposit
 
 ## Measured on the full local data
 
-13,480 pages, 2026-11-21, offline, about 5 s and a 31 MB file: 14,693 cards for 14,715 numbers (22 cards with two numbers), 1,044 products, 24,130 printings (186 duplicate rows merged), 34,977 effects, 41,234 printing images (L0 11,134, L1 7,809, L2 6, L3 3, L4 3, L5 1,662), 13,480 source pages. `foreign_key_check` is empty and `integrity_check` is `ok`.
+The #161 run ([translation/quality-v0.6.0.md](../translation/quality-v0.6.0.md), 2026-12-01), offline: 13,480 pages, 14,693 cards for 14,715 numbers (22 cards with two numbers), 1,024 products, 24,108 printings (175 duplicate rows merged), 34,977 effects (185 with no English text), 41,234 printing images (L4 3, L5 1,662), 13,480 source pages. `foreign_key_check` is empty and `integrity_check` is `ok`.
 
 ## Parity with v0.1.0
 
