@@ -143,8 +143,42 @@ gzip -kc data/battle_spirits.db > web/db/battle_spirits.db.gz
 uv run python -m http.server -d web 8000
 ```
 
+## CI and hosting
+
+[`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) runs a headless smoke test and deploys the page to GitHub Pages ([#188](https://github.com/AleFire99/BS_Database/issues/188)). The full database is not in git: it comes from the `review-db` pre-release asset.
+
+```mermaid
+flowchart TD
+    PR["pull request touching web/"] --> Smoke
+    Push["push to dev or main, or manual run with deploy"] --> Smoke
+    Smoke["web-smoke: build the fixture database,<br/>serve web/, run tests/web/smoke.py"] -->|pull request| Done["end: no deploy"]
+    Smoke -->|push or deploy| Download["download review-db:<br/>battle_spirits.db.gz and .sha256"]
+    Download --> Verify["verify sha256 and<br/>schema_version = EXPECTED_SCHEMA"]
+    Verify --> Assemble["_site = web/ + db/battle_spirits.db.gz<br/>+ robots.txt, no image files"]
+    Assemble --> Deploy["deploy-pages (environment github-pages)"]
+```
+
+The smoke test (`tests/web/smoke.py`, Playwright, not collected by pytest) loads the page against the 46-card fixture database and checks: no console error or CSP violation, the version chip, the result count, search, a filter that survives a reload, the table and grid toggle, the `#/card/<id>` and `#/set/<id>` views and the attribution footer. It does not look inside the detail views.
+
+The site is `https://alefire99.github.io/BS_Database/`. It is `noindex` and `robots.txt` disallows everything.
+
+### Refresh the database
+
+```bash
+gzip -9 -kc data/battle_spirits.db > battle_spirits.db.gz
+sha256sum battle_spirits.db.gz > battle_spirits.db.gz.sha256
+gh release upload review-db battle_spirits.db.gz battle_spirits.db.gz.sha256 --clobber
+gh workflow run pages.yml --ref dev -f deploy=true
+```
+
+The deploy job refuses a database whose `schema_version` is not the page's `EXPECTED_SCHEMA`.
+
+### Takedown
+
+Per [ADR 0013](../adr/0013-static-review-browser.md), decision 8: replace the `review-db` asset (or delete it) and re-run the workflow with `deploy=true`, or disable Pages in the repository settings. The site is gone from Pages as soon as it is disabled.
+
 ## Known limits
 
-- The page has no automated test yet. #188 adds a smoke test against the fixture database.
+- The automated test is a smoke test only (see above); it does not check the content of the detail views.
 - The set shown for a card is its earliest product by release date. Cards without printings show a dash.
 - Card detail (#186), the findings panel and the report button (#186) and the set view (#187) are placeholders or absent.
