@@ -216,6 +216,22 @@ Family and keyword codes are lowercase ASCII slugs, unique and sorted. Use the r
 4. Copy `families.csv` and `family_legacy_en.csv` together into `data/glossary/`. Fill missing codes and English names by hand, then re-sort `families.csv` and `keywords.csv` by `code` (the loader requires it).
 5. Run the tests above and `bsdb normalize --strict`, then regenerate the goldens with `uv run python tests/tools/regen_normalized_goldens.py`.
 
+## Running the translation
+
+Without the model `bsdb normalize` is offline and writes no English machine text (CI runs this way). To translate:
+
+1. `uv sync --group mt`, then download the model as in [translation.md](docs/architecture/translation.md#setup) (about 410 MB, into `data/models/quickmt-ja-en`).
+2. `uv run bsdb normalize` (add `--max-chars N` to cap the characters sent to the engine; `0` means cache only). A full run takes about 25 minutes. Results are cached per string in `data/cache/translations.sqlite` and `failed` and `pending` are never cached, so an interrupted run resumes when you start it again.
+3. Read the `Texts:` line and `_report.md` (see below). Keep `--strict` for the check: it fails above 2% `failed` texts.
+
+The full procedure and the figures of the first run are in [translation/quality-v0.6.0.md](docs/translation/quality-v0.6.0.md). The quality tools run by hand on local data and are not part of CI:
+
+- `uv run python tests/tools/sample_translations.py sample <db> --seed 161 --n 200 --out data/review/translation_sample.csv` draws the review sample; `score <csv> --report data/normalized/_report.json` checks the graded sheet against the bars.
+- `uv run python tests/tools/unresolved_spans.py` lists the bracket spans no glossary resolves.
+- `uv run python tests/tools/mt_spike.py` is the placeholder spike of #153 and is not needed for normal work.
+
+When a rule of the term protection changes (masking, validation, segmentation), bump `PROTECTION_VERSION` in `src/bs_database/translate/protected.py`. It is part of the engine name `quickmt-ja-en+prot<N>`, so the cache never serves output of the old rules. See [translation.md](docs/architecture/translation.md#term-protection).
+
 ## Reading the normalize report
 
 `bsdb normalize` writes `data/normalized/_report.md` (and the same data as `_report.json`) next to the pages.
@@ -223,7 +239,7 @@ Family and keyword codes are lowercase ASCII slugs, unique and sorted. Use the r
 - **Unmapped, closed**: a colour, symbol, card type, rarity, variant or product type with no glossary row. The page is not written. Add the row to the right CSV. Timings and card classes are closed kinds too; once normalize looks them up (#157) a missing one is reported the same way.
 - **Unmapped, warnings**: a family or keyword with no glossary row. `--strict` fails on these. Add the row.
 - **Uncurated**: a row exists but its `code` is empty. Not an error; fill the code (see the review command above).
-- **Translation**: per category (families, names, products), how many texts came from the glossary or batspi, and how many are `machine`, `pending` or `failed`, and `chars_to_translate`, the Japanese characters still to send to the engine. `pending` means no key, over the `--max-chars` budget or the null engine; `failed` means the engine errored. Both are retried on the next run.
+- **Translation**: per category (families, names, products, effects, flavors, conditions) and the `texts` union, how many texts came from the glossary or batspi, and how many are `machine`, `pending` or `failed`, and `chars_to_translate`, the Japanese characters still to send to the engine. `pending` means no key, over the `--max-chars` budget or the null engine; `failed` means the engine errored. Both are retried on the next run.
 - **Texts line** (stdout, #159): `Texts: M machine, P pending, F failed of N distinct` counts the effect, flavor and condition texts translated in the second phase. `--strict` fails when `F` is more than 2% of `N`; `pending` never fails. A real run takes about 30 minutes and can be interrupted: rerun it and the cache resumes.
 
 Strict mode (`bsdb normalize --strict`) is checked in CI by `tests/test_normalize_strict.py`, with no translation model.
