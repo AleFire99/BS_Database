@@ -5,11 +5,11 @@
 
 ## Context
 
-Collaborators need to review the built database to find wrong values, bad translations, missing images and gaps in sets. Today the full build exists only on the owner's machine: about 31 MB, with 14,693 cards, 24,130 printings and 34,977 effects. CI builds only the golden fixtures, because `data/normalized` is not in the repository ([build.md](../architecture/build.md)). The final product is an Android app, like the sister project BSS_app. The review page is a tool for this phase, not the product.
+Collaborators need to review the built database to find wrong values, bad translations, missing images and gaps in sets. Today the full build exists only on the owner's machine: 14,693 cards, 24,108 printings and 34,977 effects in the #161 run, about 31 MB as measured in #148. CI builds only the golden fixtures, because `data/normalized` is not in the repository ([build.md](../architecture/build.md)). The final product is an Android app, like the sister project BSS_app. The review page is a tool for this phase, not the product.
 
 The existing pieces constrain the design in four ways:
 
-- **Findings.** The build report keeps at most 3 free-text examples per quality rule (`build/quality/report.py`). It cannot show every finding on a card.
+- **Findings.** The build report keeps at most 3 free-text examples per quality rule (`MAX_EXAMPLES`, `build/quality/model.py`). It cannot show every finding on a card.
 - **Search.** FTS is not in `schema.sql`. [ADR 0005](0005-text-first-effects-and-translations.md) leaves search as a later build option.
 - **Redistribution.** [ADR 0006](0006-scraping-and-redistribution-policy.md) allows the redistribution of card data and text, with attribution, an unofficial fan-project notice and a takedown route. It never allows images or raw HTML. It is silent on showing batspi images by hotlinking them, and one of its drivers is low load on the source sites.
 - **Schema.** Changes are not migrated ([ADR 0011](0011-schema-sql-source-of-truth-without-migrations.md)), so a reader must check the schema version.
@@ -84,7 +84,7 @@ This is the project's position, not legal advice.
 
 - Reviewers open a URL and report each error as a pre-filled issue from the `data-error` template ([#183](https://github.com/AleFire99/BS_Database/issues/183)).
 - The findings table makes the quality rules available to every consumer of the database, not only the page.
-- Nothing new is hosted beyond what ADR 0006 already allows in a release.
+- The site hosts only data that ADR 0006 already allows in a release, with no image and no raw HTML, though ahead of the first release.
 
 ### Negative and costs
 
