@@ -67,13 +67,14 @@ sequenceDiagram
 | `web/js/data.js` | One-time catalog queries into plain objects |
 | `web/js/filters.js` | Filter and sort state, URL hash parse and serialise, filtering |
 | `web/js/virtual.js`, `web/js/browse.js`, `web/js/images.js` | Windowed list, browse view, thumbnails |
-| `web/js/router.js`, `web/js/placeholder.js` | View registry (`register`, `getView`, `browseHash`) and the placeholder set view |
+| `web/js/router.js` | View registry (`register`, `getView`, `browseHash`) |
 | `web/js/detail.js`, `web/js/detail-data.js`, `web/js/report.js` | Card detail view (#186): queries, rendering, report dialog and link builder |
+| `web/js/setview.js` | Set view (#187): number order, gaps and duplicates |
 | `web/js/shortcuts.js`, `web/js/theme.js` | Shortcuts and help dialog, theme |
 
 ### Extension points for #186 and #187
 
-A view is `{el, show(route, ctx), hide()}` registered with `register(name, view)` from `router.js`. The routes `#/card/<card_id>` and `#/set/<product_id>` exist. `detail.js` registers `"card"` (#186); the set view is still a placeholder until #187. A view module registers itself and removes the matching call in `placeholder.js`. `ctx` is `{db, meta, catalog}`. `browseHash()` returns the browse URL with its filters, for a back link. `#header-extra` in `index.html` is a slot for the report button.
+A view is `{el, show(route, ctx), hide()}` registered with `register(name, view)` from `router.js`. `detail.js` registers `"card"` (`#/card/<card_id>`, #186) and `setview.js` registers `"set"` (`#/set/<product_id>`, #187). `ctx` is `{db, meta, catalog}`. `browseHash()` returns the browse URL with its filters, for a back link. `#header-extra` in `index.html` is a slot for the report button.
 
 ## URL hash
 
@@ -146,6 +147,62 @@ sequenceDiagram
     GH-->>User: data-error form pre-filled
     User->>GH: submits the issue
 ```
+
+
+## Set view
+
+Route `#/set/<product_id>`, module `web/js/setview.js` (#187). It lists one product's card numbers in order and marks the gaps and the duplicates. Entry points: the Set cell of the browse table, the "Open set view" link that appears next to the Set filter once a set is selected, and (when #186 lands) the card detail. The view links back to `#/?set=<id>` and its card rows to `#/card/<id>`.
+
+The header shows the product code (or "No product code"), the English name (the Japanese one only if there is no English name), the product type and the release date. Tiles: numbers present, gaps, duplicates, cards with findings. The toggle "Only gaps, duplicates and findings" hides the plain rows with CSS only. The legend explains the gap, duplicate and expected-skip styles.
+
+Queries, both per opened set, with the product id as parameter:
+
+```sql
+-- one row per printing of the product
+SELECT n.number, n.card_id, r.code AS rarity, v.code AS variant
+FROM printings p
+JOIN card_numbers n ON n.id = p.card_number_id
+JOIN variants v ON v.id = p.variant_id
+LEFT JOIN rarities r ON r.id = p.rarity_id
+WHERE p.product_id = ?;
+
+-- findings of the cards of the product, for the Check column
+SELECT f.card_id, f.rule_id, q.severity, q.title
+FROM findings f JOIN quality_rules q ON q.id = f.rule_id
+WHERE f.card_id IN (SELECT n.card_id FROM printings p
+                    JOIN card_numbers n ON n.id = p.card_number_id
+                    WHERE p.product_id = ?);
+```
+
+Name, colour, type and cost come from the in-memory catalog. One row per number: a number printed in several variants is one row with its rarities joined.
+
+### Gap rule
+
+1. Parse each number as `prefix`, numeric run and suffix, the prefix being everything before the last numeric run (`BS42-`, `BS42-X`, `26RBS02-CP`). A number without digits is not analysed.
+2. Gaps are only computed for a product of type `booster`, `starter` or `collab` that has a code, and only for prefixes that start with that code (`BS42-…` in `BS42`). Reprint packs (`BSC…`), promos, magazines and other products mix numbers of other sets, so the numbers of other sets are listed under their own prefix with "gaps not checked".
+3. Inside such a prefix, the missing numbers between the minimum and the maximum numeric part are listed. A number counts as present with any suffix: `BS52-007(A)` and `(B)` (the two faces of a flip card) make number 7 present. The zero padding of the present numbers is kept for the missing ones (`SD03-004`).
+4. The **main series** (`BS42-`, `SD03-`) gives **gap rows**: one "Not in database · missing between A and B" row per missing number, counted in the Gaps tile. A and B are the nearest present numbers.
+5. A scheme that legitimately skips numbers (`X`, `XX`, `CP`, `RV`, `AX`, `CX`, `TX`, `TCP`, `10thX`, any other letters after the set code, [batspi.md §5](../sources/batspi.md#5-card-numbers)) gives one muted **expected skip** row per run of missing numbers. It is not counted as a gap, and the toggle hides it.
+
+The gap rows only say that the database has no card for that number. They cannot tell a missing source entry from a number that was never printed (batspi.md §4: `第一弾` has no entry for `BS01-002`).
+
+### Duplicate rule
+
+`card_numbers.number` is unique in the schema, so the same number can never belong to two cards, and a number never occurs twice in a set. What can occur is **a number with more than one printing in the product** (`printings` is unique on number, product and variant, so the variants differ). That is what the view flags as "Duplicate number · 2 printings (normal, secret)" and counts in the Duplicates tile. In the full database it happens only for `BS74-CX01` to `CX03` (normal and secret). The view also shows, muted and not counted, "also BS01-X01" when the same card has several numbers inside the product (ADR 0004, 68 such cards in the database).
+
+### Tested sets
+
+Checked with a headless browser against the full database, in the light and dark themes and at 390 px, without console errors.
+
+| Set | Product id | What it shows |
+| --- | --- | --- |
+| `BS03` Part Three: The Battle | 16 | Known gaps: main series `BS03-002` to `BS03-149`, 119 present, 29 missing |
+| `SD03` Horse God Dan Deck | 234 | Small set with known gaps: `SD03-004`, `005`, `008`, `013` |
+| `26RBS02` Flying wind of illusion | 2 | X and CP schemes: `26RBS02-X04` to `X17` has 2 present, the 12 missing are muted expected skips and are not counted |
+| `BS41`, `BS38` | 54, 51 | Complete main series plus X, XX, CP and RV: no gaps |
+| `BS52` Rebirth Chapter 1 | 65 | The 12 flip numbers (A/B) are not gaps |
+| `BS74` Contract Part: Ring Chapter 3 | 87 | 3 duplicates: `BS74-CX01` to `CX03`, normal and secret |
+| A product without code | 303, 448 | Set column and header use the English name; no gap check |
 
 ## Search
 
@@ -224,5 +281,4 @@ Per [ADR 0013](../adr/0013-static-review-browser.md), decision 8: replace the `r
 ## Known limits
 
 - The automated test is a smoke test only (see above); it does not check the content of the detail views.
-- The set shown for a card is its earliest product by release date. Cards without printings show a dash.
-- Card detail (#186), the findings panel and the report button (#186) and the set view (#187) are placeholders or absent.
+- The set shown for a card is its earliest product by release date, as its code or, for the 722 products without one, its name. Cards without printings show a dash.
