@@ -1,13 +1,13 @@
 # Contributing
 
-This repo follows an issue-driven gitflow with human approval gates. Claude Code sessions run it through the global `wf-*` skills from the private `claude-workflow` repo; humans follow the same rules by hand. The machine-readable configuration is in [`.github/workflow.yml`](.github/workflow.yml).
+This repo follows an issue-driven gitflow with two human approval gates. Claude Code sessions run it through the global `wf-*` skills from the private `claude-workflow` repo; humans follow the same rules by hand. The machine-readable configuration is in [`.github/workflow.yml`](.github/workflow.yml).
 
 ## Principles
 
 1. **No work without an issue.** Every epic is a detailed macro issue; its work is split into native GitHub sub-issues.
-2. **The owner decides.** Plans and implementations stop at human gates 🛑 A–D, and approvals are recorded on the issue.
+2. **The owner decides at two gates.** 🛑 A approves an epic's plan and 🛑 D a merge into `dev` or `main`, and both are recorded on the issue. Between them the agent works on its own, CI is the check, and it asks the owner only real decisions.
 3. **Small, verifiable steps.** Bite-sized Conventional Commits, and every PR is linked to the issue it closes.
-4. **Everything is traced** on the [Project board](https://github.com/users/AleFire99/projects/3): analyses, plans, reviews and status handoffs are issue comments.
+4. **Everything is traced** on the [Project board](https://github.com/users/AleFire99/projects/3): epic analyses, gate decisions and status handoffs are issue comments, and each task's decisions and test evidence are in its PR.
 5. **Docs move with code.** Markdown and mermaid diagrams are updated in the same PR, and decisions are recorded as ADRs in [`docs/adr/`](docs/adr/README.md).
 6. **Python means uv only.** Never use pip, venv, poetry or pipenv.
 
@@ -62,7 +62,7 @@ gitGraph
 
 ## Lifecycle and human gates
 
-One agent chat usually handles one epic. The agent analyses and plans, the owner approves at each gate, and only then is the work done and merged.
+One agent chat usually handles one epic. The agent analyses it and the owner approves the plan (Gate A). The agent then works through every sub-issue on its own: it branches, implements, verifies, opens the PR into the feature branch and squash-merges it when CI is green. It stops only for a real decision the plan did not settle, or for an outward-facing action the epic did not cover. The owner approves the merge into `dev` (Gate D).
 
 ```mermaid
 flowchart TD
@@ -80,24 +80,19 @@ flowchart TD
 
     subgraph TASK ["Per sub-issue (repeats)"]
         direction TB
-        PL[Plan comment<br/>approach · files · tests · risks]:::agent
-        PL --> GB{{"🛑 Gate B<br/>Task plan approval"}}:::gate
-        GB -- changes requested --> PL
-        GB -- approved --> TB[Create task/sub-slug<br/>from feature branch]:::git
-        TB --> IMPL[Bite-sized Conventional Commits<br/>+ local lint and tests]:::agent
-        IMPL --> GC{{"🛑 Gate C<br/>Implementation review"}}:::gate
-        GC -- iterate --> IMPL
-        GC -- re-plan --> PL
-        GC -- approved --> PR[Open PR to feature branch<br/>Closes #sub]:::git
+        TBR[Create task/sub-slug<br/>from feature branch]:::git
+        TBR --> IMPL[Bite-sized Conventional Commits<br/>+ local lint and tests]:::agent
+        IMPL --> VER[Agent verifies<br/>optional wf-reviewer]:::agent
+        VER --> PR[Open PR to feature branch<br/>Closes #sub]:::git
         PR --> CI{CI green?}
         CI -- no --> IMPL
         CI -- yes --> SQ[Squash-merge<br/>sub-issue closed]:::git
     end
 
-    NEXT -- yes --> PL
+    NEXT -- yes --> TBR
     SQ --> NEXT
     NEXT -- no --> GD{{"🛑 Gate D<br/>Epic to dev approval"}}:::gate
-    GD -- changes requested --> PL
+    GD -- changes requested --> TBR
     GD -- approved --> MD[PR feature to dev<br/>merge commit · Closes #epic]:::git
     MD --> DONE([Epic Done]):::term
     DONE -. enough on dev .-> REL[release/X.Y.Z to main<br/>🛑 approval · tag · back-merge]:::git
@@ -106,8 +101,6 @@ flowchart TD
 | Gate | When | What the owner sees | Board column |
 | --- | --- | --- | --- |
 | 🛑 A | after the epic analysis | current state, proposed sub-issues, open decisions | Plan Review |
-| 🛑 B | after a task plan | approach, files, commit steps, test plan, risks | Plan Review |
-| 🛑 C | implementation done, **before the PR is opened** | commits, diff stat, check results, acceptance criteria with evidence, reviewer findings | Impl Review |
 | 🛑 D | before a feature→`dev` merge or any PR into `main` | sub-issue summary, changelog, breaking changes | Impl Review |
 
 How a gate works:
@@ -116,7 +109,7 @@ How a gate works:
 2. It stops and asks the owner in chat.
 3. The decision is recorded as a comment: ✅ approved or 🔁 changes requested. The owner can also comment `/approve <gate>` or `/changes <text>` on GitHub.
 
-An approval covers one gate on one issue for one iteration. It is never assumed and never carried over.
+An approval covers one gate on one issue for one iteration. It is never assumed and never carried over. Older issues may still show Gate B and C comments from before the lean flow (2026-12-05).
 
 ### Board status
 
@@ -124,10 +117,12 @@ An approval covers one gate on one issue for one iteration. It is never assumed 
 stateDiagram-v2
     [*] --> Backlog
     Backlog --> Ready: detailed
-    Ready --> PlanReview: analysis or plan posted
+    Ready --> PlanReview: epic analysis posted
     PlanReview --> PlanReview: changes requested
-    PlanReview --> InProgress: Gate A/B approved
-    InProgress --> ImplReview: ready for Gate C/D
+    PlanReview --> InProgress: Gate A approved
+    Ready --> InProgress: sub-issue started
+    InProgress --> InReview: task PR opened
+    InProgress --> ImplReview: epic ready for Gate D
     ImplReview --> InProgress: iterate
     ImplReview --> InReview: approved, PR opened
     InReview --> InProgress: CI red or review comments
@@ -139,11 +134,11 @@ stateDiagram-v2
 
 | Role | Responsibilities |
 | --- | --- |
-| Owner (human) | Decides at gates A–D, accepts ADRs, triggers releases |
-| Orchestrator (the Opus chat) | Talks to the owner, writes briefs, reviews and verifies subagent output, records gates and status on GitHub |
+| Owner (human) | Approves epic plans (Gate A) and merges into `dev`/`main` (Gate D), answers real decisions, accepts ADRs, triggers releases |
+| Orchestrator (the Opus chat) | Runs the sub-issues between the gates: writes briefs, verifies subagent output, opens and merges task PRs on green CI, records gates and status on GitHub |
 | `wf-*` subagents | Haiku: `wf-explorer`, `wf-gh-clerk`, `wf-ci-doctor`. Sonnet: `wf-analyst`, `wf-implementer`, `wf-test-writer`, `wf-reviewer`, `wf-docs-writer`. They do bounded work from self-contained briefs and never cross a gate. |
 
-Each analysis, plan or review comment notes which agents produced it.
+Each analysis or gate comment, and each PR body, notes which agents produced the work.
 
 ## Issues
 
@@ -185,7 +180,7 @@ Types: `feat` `fix` `docs` `refactor` `test` `ci` `chore` `build` `perf` `style`
 ## Pull requests
 
 - The title is a Conventional Commit. It becomes the squash commit.
-- The body follows the template and must contain `Closes #<n>` and a link to the Gate C (or D) approval.
+- The body follows the template and must contain `Closes #<n>` and a link to the approval: the epic's Gate A for task PRs, Gate D for feature, release and hotfix PRs.
 - `pr-lint` enforces which branch may target which base: `task/*` → `feature/*`; `feature/*`, `release/*`, `hotfix/*` and `dependabot/*` → `dev`; only `release/*` or `hotfix/*` → `main`.
 - Required checks: `lint-test`, `db-build` (the fixture database build, see [build.md](docs/architecture/build.md#in-ci)), `docs`, `pr-lint`, `commitlint`.
 
