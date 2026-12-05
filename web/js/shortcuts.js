@@ -1,7 +1,7 @@
 // Keyboard shortcuts and their help dialog.
 import { actions } from "./browse.js";
 import { clear, h } from "./dom.js";
-import { parseRoute } from "./router.js";
+import { browseHash, parseRoute } from "./router.js";
 import { toggleTheme } from "./theme.js";
 
 const SHORTCUTS = [
@@ -34,7 +34,7 @@ export function initShortcuts() {
     if (e.key === "Escape") {
       if (isTyping(e.target) && e.target.id !== "search") return e.target.blur();
       if (browsing && actions.escape()) e.preventDefault();
-      else if (!browsing) history.back();
+      else if (!browsing) location.hash = browseHash();
       return;
     }
     if (isTyping(e.target)) return;
@@ -47,6 +47,11 @@ export function initShortcuts() {
       case "j":
       case "k":
         if (browsing) actions.move(e.key === "j" ? 1 : -1);
+        else if (parseRoute().name === "card") {
+          // The detail panel follows the list selection (#186).
+          actions.move(e.key === "j" ? 1 : -1);
+          actions.openSelected();
+        }
         break;
       case "Enter":
         if (browsing && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) actions.openSelected();

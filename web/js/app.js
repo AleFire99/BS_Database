@@ -2,6 +2,7 @@
 import { initBrowse } from "./browse.js";
 import { ATTRIBUTION, GITHUB_REPO, ISSUES_URL } from "./config.js";
 import { loadCatalog } from "./data.js";
+import { initDetail } from "./detail.js";
 import { LoadError, loadDatabase } from "./db.js";
 import { clear, fmt, formatBuilt, h } from "./dom.js";
 import { registerPlaceholders } from "./placeholder.js";
@@ -82,6 +83,7 @@ async function main() {
 
     setContext(ctx);
     initBrowse(ctx);
+    initDetail(ctx);
     registerPlaceholders();
     initShortcuts();
     $id("state").hidden = true;

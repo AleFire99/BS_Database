@@ -973,6 +973,606 @@ main {
   display: none;
 }
 
+/* ---- card detail (#186) ---- */
+
+.detail-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.d-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.d-bar .back {
+  margin: 0;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 32px;
+  padding: 0 var(--s1);
+  border: 0;
+  background: transparent;
+}
+
+.sw-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--line2);
+  transition: background 0.15s;
+}
+
+.sw-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: left 0.15s;
+}
+
+.switch[aria-checked="true"] .sw-track {
+  background: var(--accent);
+}
+
+.switch[aria-checked="true"] .sw-knob {
+  left: 14px;
+}
+
+.d-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding: var(--s4);
+}
+
+.d-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted);
+}
+
+.d-meta .mono {
+  font-size: 12px;
+}
+
+.d-meta .mono:first-child {
+  color: var(--fg);
+}
+
+.d-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) 10px;
+  margin-top: 6px;
+}
+
+.d-name h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.d-name h2.missing {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.d-actions .btn {
+  height: 38px;
+  text-decoration: none;
+}
+
+.btn.small {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+/* Japanese text stays out of the page until "Show original" is on. */
+.jp,
+.jp-col {
+  display: none;
+}
+
+.show-original .jp {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-family: "Noto Sans JP", var(--font-ui);
+  color: var(--muted);
+}
+
+.show-original .jp.block,
+.show-original div.jp {
+  display: flex;
+}
+
+.show-original .jp-col {
+  display: table-cell;
+}
+
+.show-original .d-name-jp {
+  font-size: 15px;
+  color: var(--fg);
+}
+
+.lang-tag {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--line2);
+  border-radius: 3px;
+  font: 600 10px/16px var(--font-ui);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.jp span[lang],
+.jp[lang] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.findings {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--sunken);
+}
+
+.findings.clean {
+  border-color: transparent;
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.fp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 10px 14px;
+}
+
+.fp-clean {
+  margin: 0;
+  padding: 0 14px 10px;
+}
+
+.findings.clean .fp-head {
+  padding-bottom: 2px;
+}
+
+.fp-group ul {
+  margin: 0;
+  padding: 0 0 var(--s2);
+  list-style: none;
+}
+
+.fp-sev {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fp-group li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 14px;
+}
+
+.fp-rule {
+  flex: none;
+  width: 42px;
+  font-size: 12px;
+}
+
+.fp-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fp-ex {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.fp-ent {
+  font-size: 11px;
+}
+
+.d-cols {
+  display: flex;
+  gap: var(--s5);
+  align-items: flex-start;
+}
+
+.d-image {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: sticky;
+  top: 60px;
+}
+
+.img-stage {
+  aspect-ratio: 5 / 7;
+  border-radius: var(--r-lg);
+  background: var(--tint-none);
+  overflow: hidden;
+}
+
+.img-stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.img-ph {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--s3);
+  border: 1px dashed var(--line2);
+  border-radius: var(--r-lg);
+  color: var(--muted);
+  text-align: center;
+}
+
+.img-links {
+  font-size: 12px;
+}
+
+.img-select {
+  width: 100%;
+  height: 30px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.d-groups {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.grp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.grp:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.grp h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px var(--s4);
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--muted);
+}
+
+.kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+table.lv,
+table.pr {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+table.lv th,
+table.lv td,
+table.pr th,
+table.pr td {
+  padding: 4px 8px 4px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+table.lv th,
+table.pr th {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sub {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.sub p {
+  margin: 0;
+}
+
+.sub-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.effects > li {
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.ef-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.ef-pos {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chip.kw {
+  color: var(--accent);
+}
+
+.ef-text {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.effects .jp.block {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  white-space: pre-wrap;
+}
+
+.pending {
+  color: var(--warn-fg);
+  font-style: italic;
+}
+
+.flavor {
+  margin: 0;
+  font-style: italic;
+}
+
+ul.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.num-head {
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+/* The card view is a panel over the list on wide screens. */
+@media (min-width: 1100px) {
+  #view-detail.panel {
+    position: fixed;
+    top: var(--header-h, 53px);
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    width: 720px;
+    overflow-y: auto;
+    border-left: 1px solid var(--line2);
+    background: var(--surface);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+  }
+
+  body.panel-open #view-browse {
+    margin-right: 732px;
+  }
+
+  body.panel-open main {
+    max-width: none;
+    margin: 0;
+  }
+
+  .d-bar {
+    top: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .d-cols {
+    flex-direction: column;
+  }
+
+  .d-image {
+    position: static;
+    flex-basis: auto;
+    width: min(260px, 100%);
+    align-self: center;
+  }
+
+  .d-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    height: 44px;
+  }
+
+  .d-bar {
+    min-height: 48px;
+  }
+
+  .d-name h2 {
+    font-size: 19px;
+  }
+
+  .kv {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .kv dd {
+    margin-bottom: var(--s2);
+  }
+}
+
+/* ---- report dialog ---- */
+
+.dialog.report {
+  width: min(560px, calc(100vw - 24px));
+  max-width: none;
+  padding: var(--s4) var(--s5);
+}
+
+.dialog.report[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.rp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.rp-head h2 {
+  margin: 0 0 2px;
+}
+
+.rp-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rp-row > span:first-child {
+  font-weight: 500;
+}
+
+.rp-row select,
+.rp-row input[type="text"],
+.rp-row textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.rp-row textarea {
+  resize: vertical;
+}
+
+.rp-row select,
+.rp-row input[type="text"] {
+  height: 32px;
+}
+
+.rp-current,
+.rp-preview {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.rp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+.rp-foot .muted {
+  flex: 1 1 100%;
+  font-size: 12px;
+}
+
+.rp-foot a.btn {
+  text-decoration: none;
+}
+
 /* ---- mobile ---- */
 
 @media (max-width: 720px) {

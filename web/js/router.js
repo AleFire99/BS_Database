@@ -15,6 +15,10 @@ export function register(name, view) {
   views.set(name, view);
 }
 
+export function getView(name) {
+  return views.get(name);
+}
+
 export function setContext(value) {
   ctx = value;
 }

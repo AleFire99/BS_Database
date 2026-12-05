@@ -408,6 +408,11 @@ export const actions = {
     const next = at < 0 ? (delta > 0 ? 0 : results.length - 1) : Math.min(results.length - 1, Math.max(0, at + delta));
     selectId(results[next].id);
   },
+  /** Highlight a card in the list (the detail panel keeps the list in step). */
+  select(id) {
+    const inList = results.some((c) => c.id === id);
+    selectId(inList ? id : null, inList);
+  },
   openSelected() {
     if (selId !== null) location.hash = `#/card/${selId}`;
   },
