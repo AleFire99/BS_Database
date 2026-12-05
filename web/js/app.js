@@ -5,8 +5,8 @@ import { loadCatalog } from "./data.js";
 import { initDetail } from "./detail.js";
 import { LoadError, loadDatabase } from "./db.js";
 import { clear, fmt, formatBuilt, h } from "./dom.js";
-import { registerPlaceholders } from "./placeholder.js";
 import { setContext, start } from "./router.js";
+import { initSetView } from "./setview.js";
 import { buildSearchIndex } from "./search.js";
 import { initShortcuts } from "./shortcuts.js";
 import { initTheme } from "./theme.js";
@@ -84,7 +84,7 @@ async function main() {
     setContext(ctx);
     initBrowse(ctx);
     initDetail(ctx);
-    registerPlaceholders();
+    initSetView(ctx);
     initShortcuts();
     $id("state").hidden = true;
     start();
