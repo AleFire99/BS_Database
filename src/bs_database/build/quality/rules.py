@@ -365,7 +365,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         "Q051",
         I,
-        "An effect of kind other starts with a level, which the normalizer does not parse (#133)",
+        "An effect of kind other starts with a level (a rules sentence, not a header; #133)",
         "SELECT c.name_jp || ' #' || e.position || ' ' || substr(e.text_jp, 1, 12), 'effect', e.id,"
         " e.card_id"
         " FROM card_effects e JOIN cards c ON c.id = e.card_id"
