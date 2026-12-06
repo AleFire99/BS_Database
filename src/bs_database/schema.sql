@@ -1,5 +1,5 @@
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 300;
+PRAGMA user_version = 400;
 
 -- Versioning (ADR 0003): exactly one row.
 CREATE TABLE schema_meta (
@@ -129,7 +129,6 @@ CREATE TABLE cards (
     en_status_id INTEGER NOT NULL DEFAULT 1,
     flavor_en_source_id INTEGER,
     flavor_en_status_id INTEGER NOT NULL DEFAULT 1,
-    block_icon TEXT,
     card_class_jp TEXT,
     card_class_en TEXT,
     type_mark_jp TEXT,
@@ -188,6 +187,7 @@ CREATE TABLE printings (
     product_id INTEGER NOT NULL,
     variant_id INTEGER NOT NULL DEFAULT 1,
     rarity_id INTEGER,
+    block_icon TEXT,
     illustrator TEXT,
     detail_jp TEXT,
     note_jp TEXT,

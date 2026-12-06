@@ -40,11 +40,11 @@ def test_gameplay_rows_of_a_spirit(golden_db: Path) -> None:
     cid = query(golden_db, "SELECT card_id FROM card_numbers WHERE id = ?", card)[0][0]
     assert query(
         golden_db,
-        "SELECT t.code, c.cost, c.block_icon FROM cards c"
+        "SELECT t.code, c.cost FROM cards c"
         " JOIN card_types t ON t.id = c.card_type_id"
         " WHERE c.id = ?",
         cid,
-    ) == [("spirit", 4, "12")]
+    ) == [("spirit", 4)]
     assert query(
         golden_db,
         "SELECT s.code, r.count FROM card_reductions r JOIN symbols s ON s.id = r.symbol_id"
@@ -164,7 +164,7 @@ def test_duplicate_level_keeps_the_first(tmp_path: Path) -> None:
     assert query(out, "SELECT battle_points FROM card_levels WHERE level = 1") == [(3000,)]
 
 
-def test_block_icon_conflict_takes_the_first_and_counts(tmp_path: Path) -> None:
+def test_printing_block_icon_takes_the_first_non_null_and_counts(tmp_path: Path) -> None:
     data = _spirit()
     first = data["page"]["printings"][0]
     first["block_icon"] = None
@@ -173,8 +173,20 @@ def test_block_icon_conflict_takes_the_first_and_counts(tmp_path: Path) -> None:
     data["page"]["printings"] += [second, third]
     out = tmp_path / "x.db"
     result = build(out, [as_document(data)])
-    assert query(out, "SELECT block_icon FROM cards") == [("A",)]
-    assert result.warnings["block_icon_conflict"] == 1
+    assert query(out, "SELECT block_icon FROM printings") == [("A",)]
+    assert result.warnings["printing_block_icon_conflict"] == 1
+
+
+def test_block_icon_lives_on_printings_not_cards(golden_db: Path) -> None:
+    assert "block_icon" not in [r[1] for r in query(golden_db, "PRAGMA table_info(cards)")]
+    assert (
+        query(
+            golden_db,
+            "SELECT p.block_icon FROM printings p JOIN card_numbers n ON n.id = p.card_number_id"
+            " JOIN products d ON d.id = p.product_id WHERE n.number = 'BS72-007' LIMIT 1",
+        )[0][0]
+        == "12"
+    )
 
 
 _PAIRS = (
