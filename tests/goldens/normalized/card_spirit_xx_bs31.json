@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.4.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E5%85%AD%E7%B5%B6%E7%A5%9E%20%E9%89%84%E5%A3%81%E3%81%AE%E3%82%AF%E3%83%AD%E3%83%A0%E3%83%BB%E3%83%AA%E3%82%BC%E3%83%AB%E3%83%95%E3%82%A1%E3%83%BC",
   "provenance": {
@@ -69,7 +69,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -84,7 +85,9 @@
               "text_jp": "自分の白以外のスピリットがいる間、このカードをコスト8にする。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -107,7 +110,9 @@
               "text_jp": "このスピリットは、相手の赤/紫/緑/白/黄/青のスピリット/アルティメット/ネクサス/マジックの効果を受けない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 3,
@@ -122,7 +127,9 @@
               "text_jp": "自分のライフが1の間、自分の白のスピリットすべては相手の効果を受けない。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": "Lv2"
             }
           ],
           "fusion_conditions_jp": [],
@@ -140,7 +147,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       }
     ],

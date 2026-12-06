@@ -3,6 +3,47 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] - 2026-12-06
+
+### Added
+
+- **glossary:** Add the closed timings and card_classes glossaries (#165)
+- **translate:** Add the term-protection layer around the translator (#166)
+- **db:** Split the flavor provenance from the name and add card_class_en (#168)
+- **normalize:** Fill timing, header and card class English from the glossaries (#173)
+- **translate:** Resolve keyword spans with parameters (#174)
+- **normalize:** Machine-translate effect text, flavor and conditions (#176)
+- **build:** Report translation coverage and flag translation quality issues (#177)
+- English effect text with term-protected machine translation (#181)
+- **build:** Per-entity findings table from the quality rules (#191)
+- **web:** Review browser skeleton with search, filters, table and grid (#192)
+- **web:** Card detail view with findings, show original and report a problem (#194)
+- **web:** Set view with number order, gaps and duplicates (#195)
+- **web:** Review web browser for collaborators (#196)
+
+### Data
+
+- **glossary:** Add English for the bare keyword spans with at least 5 uses (#175)
+
+### Documentation
+
+- **adr:** Propose ADR 0012 for English text, term protection and provenance (#164)
+- **adr:** Accept 0012 English text, term protection and provenance
+- **translation:** Record the full-corpus translation run and its quality review (#178)
+- Document the English effect text across the translation, build and schema docs (#180)
+- **adr:** Add ADR 0013 static review browser on GitHub Pages (#189)
+- Switch the contributing guide to the lean two-gate flow (#198)
+
+### Internal
+
+- **tools:** Add the MT placeholder spike script (#163)
+- Bump actions/upload-artifact from 4 to 7 (#169)
+- Bump ruff from 0.17.5 to 0.17.6 (#170)
+- Bump ctranslate2 from 4.9.0 to 4.9.1 (#171)
+- Bump typer from 0.29.2 to 0.29.3 (#179)
+- **github:** Add the data-error issue form and the web area (#190)
+- **pages:** Smoke test the review browser and deploy it to GitHub Pages (#193)
+
 ## [0.5.0] - 2026-11-22
 
 ### Added

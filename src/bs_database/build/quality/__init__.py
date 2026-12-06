@@ -1,7 +1,7 @@
 """Quality rules, loader-warning severities and the build report (#122)."""
 
 from bs_database.build.quality.loader import LOADER_KINDS, loader_findings
-from bs_database.build.quality.model import Finding, Rule, Severity
+from bs_database.build.quality.model import Finding, FindingRow, Rule, Severity
 from bs_database.build.quality.report import (
     REPORT_SCHEMA_VERSION,
     build_quality_report,
@@ -13,13 +13,14 @@ from bs_database.build.quality.report import (
     write_report,
 )
 from bs_database.build.quality.rules import RULES, rule
-from bs_database.build.quality.runner import run_rules
+from bs_database.build.quality.runner import run_rules, store_findings
 
 __all__ = [
     "REPORT_SCHEMA_VERSION",
     "LOADER_KINDS",
     "RULES",
     "Finding",
+    "FindingRow",
     "Rule",
     "Severity",
     "build_quality_report",
@@ -31,5 +32,6 @@ __all__ = [
     "rule",
     "run_rules",
     "sort_findings",
+    "store_findings",
     "write_report",
 ]

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.4.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E9%AD%94%E5%88%83%E5%B0%86%E3%83%98%E3%83%AB%E3%83%BB%E3%83%96%E3%83%AC%E3%83%89",
   "provenance": {
@@ -69,7 +69,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -87,7 +88,9 @@
               "text_jp": "BPを比べ相手のスピリットだけを破壊したとき、疲労している相手のスピリット上のコア1個を相手のトラッシュに置く。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit attacks』",
+              "header_en": "Lv1・Lv2 『When this Spirit attacks』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -105,7 +108,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       },
       {
@@ -173,7 +182,8 @@
           "fusion_bp_bonus": null,
           "overclock": null,
           "card_class_jp": null,
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": null
         },
         "text": {
           "effects": [
@@ -191,7 +201,9 @@
               "text_jp": "疲労状態の相手のスピリットのコア1個をトラッシュに置く。\nさらに、自分のカウント2以上のとき、疲労状態の相手のスピリットのコア1個をトラッシュに置く。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『When this Spirit attacks』",
+              "header_en": "Lv1・Lv2 『When this Spirit attacks』"
             },
             {
               "position": 2,
@@ -206,7 +218,9 @@
               "text_jp": "自分のカウント1につき、系統：「起幻」を持つ自分の紫1色のスピリットすべてをBP+2000する。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": "『During your Attack Step』",
+              "header_en": "Lv2 『During your Attack Step』"
             }
           ],
           "fusion_conditions_jp": [],
@@ -224,7 +238,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       }
     ],

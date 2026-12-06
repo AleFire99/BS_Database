@@ -18,12 +18,14 @@ from bs_database.build.products import load_products_and_printings
 from bs_database.build.quality import (
     RULES,
     Finding,
+    FindingRow,
     Rule,
     build_quality_report,
     failing,
     loader_findings,
     run_rules,
     sort_findings,
+    store_findings,
     write_report,
 )
 from bs_database.build.reader import Document, printings_by_number, read_documents
@@ -195,7 +197,8 @@ def build_database(
     """Build a fresh database at ``out``.
 
     The data goes to ``<out>.tmp`` (never appended to) and is inserted in one transaction. The
-    quality rules (#122) run on it before the commit; errors (and warnings when ``strict``) raise
+    quality rules (#122) run on it before the commit and their findings go to the ``findings``
+    table (#184); errors (and warnings when ``strict``) raise
     :class:`BuildQualityError`. Then ``integrity_check`` and ``os.replace`` put it at ``out``.
     On any error the temp file is deleted and an existing ``out`` stays as it was. The build
     report is written next to ``out`` whether the build succeeds or fails on quality findings.
@@ -217,9 +220,11 @@ def build_database(
             load(conn, lookups, warnings)
         image_levels = _load_data(conn, lookups, warnings, documents, cache_dir)
         _insert_meta(conn, stamp, source_snapshot(documents), data_version)
-        findings = sort_findings(
-            [*run_rules(conn, RULES if rules is None else rules), *loader_findings(warnings)]
-        )
+        active = RULES if rules is None else rules
+        rows: list[FindingRow] = []
+        rule_findings = run_rules(conn, active, rows)
+        store_findings(conn, active, rows)  # after the rules, so Q001 never sees the new rows
+        findings = sort_findings([*rule_findings, *loader_findings(warnings)])
         counts = table_counts(conn)
         report = build_quality_report(out, findings, counts, strict=strict)
         failed = failing(findings, strict=strict)

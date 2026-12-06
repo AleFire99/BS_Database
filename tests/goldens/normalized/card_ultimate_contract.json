@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.4.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E6%A5%B5%E7%9B%B8%E6%A3%92%E3%82%BC%E3%83%83%E3%82%BF%E3%83%BC",
   "provenance": {
@@ -87,7 +87,8 @@
             "bp_bonus": 5000
           },
           "card_class_jp": "契約",
-          "type_mark_jp": null
+          "type_mark_jp": null,
+          "card_class_en": "Contract"
         },
         "text": {
           "effects": [
@@ -102,7 +103,9 @@
               "text_jp": "魂状態のこのカードには《契約煌臨》できる。\nこのとき、煌臨するカードに、自分のフィールド/リザーブのコアを好きなだけ置く。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             },
             {
               "position": 2,
@@ -115,7 +118,9 @@
               "text_jp": "【契約煌臨元】/【アルティメット】Lv3・Lv4\nターンに1回、自分のUトリガーがヒットしたとき、自分のアルティメット1体を回復でき、自分のトラッシュの[ソウルコア]をリザーブに置ける。\n【契約煌臨元】/【アルティメット】Lv3・Lv4『このアルティメットのアタック時』\n相手は、バースト効果を発揮できない。\nさらに、自分のカウント+2し、ボイドからコア1個を自分のアルティメットに置く。",
               "text_en": null,
               "en_source": null,
-              "en_status": "pending"
+              "en_status": "pending",
+              "timing_en": null,
+              "header_en": null
             }
           ],
           "fusion_conditions_jp": [],
@@ -133,7 +138,13 @@
           "flavor_en": null,
           "en_source": null,
           "en_status": "pending",
-          "other_credits": []
+          "other_credits": [],
+          "fusion_conditions_en": null,
+          "fusion_en_source": null,
+          "fusion_en_status": "pending",
+          "summon_condition_en": null,
+          "summon_en_source": null,
+          "summon_en_status": "pending"
         }
       }
     ],

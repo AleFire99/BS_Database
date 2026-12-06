@@ -5,11 +5,14 @@ from dataclasses import replace
 from golden_support import parse_fixture, real_glossary, uncurated_glossary
 
 from bs_database.normalize.pipeline import normalize_page
-from bs_database.normalize.records import NormalizedPage
+from bs_database.normalize.records import CardTextRecord, EffectRecord, NormalizedPage
 from bs_database.normalize.translation import (
+    TextRequests,
     TranslationRequests,
+    apply_text_translations,
     apply_translations,
     collect_requests,
+    collect_text_requests,
 )
 from bs_database.translate.types import TranslationResult
 
@@ -103,3 +106,123 @@ def test_missing_results_leave_the_page_unchanged() -> None:
 
 def test_requests_default_is_empty() -> None:
     assert TranslationRequests().ordered() == []
+
+
+def _with_text(
+    effects: tuple[str, ...],
+    *,
+    flavor: str | None = None,
+    fusion: tuple[str, ...] = (),
+    summon: str | None = None,
+) -> NormalizedPage:
+    page = _page("card_spirit_bs01.html")
+    entry = page.entries[0]
+    assert entry.text is not None
+    base = EffectRecord(
+        position=1,
+        form="plain",
+        levels=(),
+        label=None,
+        keywords=(),
+        timing_jp=None,
+        header_jp=None,
+        text_jp="",
+        text_en=None,
+        en_source=None,
+        en_status="pending",
+    )
+    text = replace(
+        entry.text,
+        effects=tuple(replace(base, text_jp=t) for t in effects),
+        flavor_jp=flavor,
+        fusion_conditions_jp=fusion,
+        summon_condition_jp=summon,
+    )
+    return replace(
+        page,
+        entries=(replace(entry, text=text), *(replace(e, text=None) for e in page.entries[1:])),
+    )
+
+
+def _only_text(page: NormalizedPage) -> CardTextRecord:
+    text = page.entries[0].text
+    assert text is not None
+    return text
+
+
+def test_text_requests_are_sorted_deduplicated_and_skip_blanks() -> None:
+    page = _with_text(("b", "a", "b", " "), flavor="f", fusion=("y", "x", ""), summon="s")
+    requests = collect_text_requests(page)
+    assert requests == TextRequests(("s", "x", "y"), ("a", "b"), ("f",))
+    assert requests.ordered() == ["s", "x", "y", "a", "b", "f"]
+
+
+def test_text_requests_ordered_drops_repeats_across_categories() -> None:
+    assert TextRequests(("a",), ("a", "b"), ("b",)).ordered() == ["a", "b"]
+
+
+def test_text_requests_of_a_page_without_text_are_empty() -> None:
+    page = _page("card_spirit_bs01.html")
+    page = replace(page, entries=tuple(replace(e, text=None) for e in page.entries))
+    assert collect_text_requests(page) == TextRequests()
+
+
+def test_apply_text_machine_fills_effects_flavor_and_conditions() -> None:
+    page = _with_text(("e1", "e2"), flavor="f", fusion=("x", "y"), summon="s")
+    results = {t: _machine(t.upper()) for t in ("e1", "e2", "f", "x", "y", "s")}
+    text = _only_text(apply_text_translations(page, results))
+    assert [(e.text_en, e.en_source, e.en_status) for e in text.effects] == [
+        ("E1", "machine", "machine"),
+        ("E2", "machine", "machine"),
+    ]
+    assert (text.flavor_en, text.en_source, text.en_status) == ("F", "machine", "machine")
+    assert (text.fusion_conditions_en, text.fusion_en_source, text.fusion_en_status) == (
+        ("X", "Y"),
+        "machine",
+        "machine",
+    )
+    assert (text.summon_condition_en, text.summon_en_source, text.summon_en_status) == (
+        "S",
+        "machine",
+        "machine",
+    )
+
+
+def test_apply_text_failed_and_pending_give_no_english() -> None:
+    page = _with_text(("e1", "e2"), flavor="f")
+    results = {
+        "e1": TranslationResult(None, "failed", "fake"),
+        "e2": TranslationResult(None, "pending", "fake"),
+        "f": TranslationResult(None, "failed", "fake"),
+    }
+    text = _only_text(apply_text_translations(page, results))
+    assert [(e.text_en, e.en_source, e.en_status) for e in text.effects] == [
+        (None, None, "failed"),
+        (None, None, "pending"),
+    ]
+    assert (text.flavor_en, text.en_source, text.en_status) == (None, None, "failed")
+
+
+def test_condition_row_status_rules() -> None:
+    failed = TranslationResult(None, "failed", "fake")
+    pending = TranslationResult(None, "pending", "fake")
+    cases = {
+        "all machine": ({"x": _machine("X"), "y": _machine("Y")}, ("X", "Y"), "machine"),
+        "one failed": ({"x": _machine("X"), "y": failed}, None, "failed"),
+        "one pending": ({"x": _machine("X"), "y": pending}, None, "pending"),
+        "failed beats pending": ({"x": pending, "y": failed}, None, "failed"),
+    }
+    for label, (results, en, status) in cases.items():
+        text = _only_text(apply_text_translations(_with_text((), fusion=("x", "y")), results))
+        assert text.fusion_conditions_en == en, label
+        assert text.fusion_en_status == status, label
+        assert text.fusion_en_source == (None if en is None else "machine"), label
+
+
+def test_absent_results_and_absent_texts_keep_the_defaults() -> None:
+    page = _with_text(("e1",), flavor=None, fusion=(), summon=None)
+    text = _only_text(apply_text_translations(page, {}))
+    assert text.effects[0].en_status == "pending"
+    assert (text.flavor_en, text.en_status) == (None, "pending")
+    assert (text.fusion_conditions_en, text.fusion_en_status) == (None, "pending")
+    assert (text.summon_condition_en, text.summon_en_status) == (None, "pending")

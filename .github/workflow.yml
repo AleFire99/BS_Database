@@ -24,7 +24,7 @@ labels:
   awaiting_approval: status:awaiting-approval
   epic: type:epic
   task: type:task
-  areas: [scraper, translation, db, images, docs, infra]
+  areas: [scraper, translation, db, images, docs, infra, web]
 milestones:                      # milestone = release target; epic + sub-issues share one
   naming: vX.Y.Z
 checks:                          # required status checks (rulesets)

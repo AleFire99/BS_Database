@@ -4,7 +4,7 @@ This is the design document for the new normalized schema. It is extended by [#3
 
 ## Overview
 
-The model has 34 tables: 33 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
+The model has 36 tables: 35 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
 
 ### Complete ER diagram
 
@@ -57,6 +57,8 @@ erDiagram
     source_pages ||--o{ card_source_pages : "feeds"
     products ||--o{ product_source_pages : "built from"
     source_pages ||--o{ product_source_pages : "feeds"
+    quality_rules ||--o{ findings : "raised by"
+    cards |o--o{ findings : "about"
     printings ||--o{ printing_images : "shown by"
     image_sizes ||--o{ printing_images : "sizes"
 
@@ -215,6 +217,15 @@ erDiagram
         integer image_size_id FK
         integer position
     }
+    quality_rules {
+        text id PK
+        text severity
+    }
+    findings {
+        integer id PK
+        text rule_id FK
+        integer card_id FK
+    }
     schema_meta {
         integer id PK
     }
@@ -362,11 +373,14 @@ The gameplay identity: one row per distinct card. Gameplay columns (type, cost) 
 | `name_jp` | TEXT | NOT NULL | Japanese card name (batspi page title). |
 | `name_en` | TEXT | | English name; NULL until translated. Source and status in `en_source_id` and `en_status_id` below; see [Multilingual text](#multilingual-text). |
 | `flavor_text_jp` | TEXT | | Flavor text as printed (`フレーバーテキスト：` in the `<pre>`). NULL when the card has none (the Magic fixture has none). On the card, not the printing. Flavor is part of the card identity key, so it never varies inside a card ([ADR 0004 amendment](../adr/0004-card-printing-identity.md#amendment-2026-11-21-63), #63). |
-| `flavor_text_en` | TEXT | | English flavor text; NULL until translated. |
-| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Where the English texts of this row come from; NULL while there is no English text. |
-| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status of this row; defaults to `pending`. |
+| `flavor_text_en` | TEXT | | English flavor text; NULL until translated. Source and status in `flavor_en_source_id` and `flavor_en_status_id`. |
+| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `name_en` only; NULL while there is no English name. |
+| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status of `name_en` only; defaults to `pending`. A card with a name but no flavor text is not `pending` here; read the flavor pair for the flavor. |
+| `flavor_en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `flavor_text_en`; NULL while there is no English flavor text ([ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md)). |
+| `flavor_en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status of `flavor_text_en`; defaults to `pending`. |
 | `block_icon` | TEXT | | Block icon (`12`, `A`, ...). Placed on the card by default; per card or per number is pending #9. |
 | `card_class_jp` | TEXT | | Class printed before the type (`契約`, `トークン`), literal Japanese ([ADR 0010](../adr/0010-parsed-schema-type-marks-levels-symbols-credits.md)). NULL when absent. |
+| `card_class_en` | TEXT | | English class (`Contract`, `Token`), filled from the `card_classes` glossary by normalize; plain text with no provenance column, as it is curated (`manual`, `reviewed`, ADR 0012 decision 8). NULL when absent. |
 | `type_mark_jp` | TEXT | | Mark printed after the type (`(禁止カード)`, `(光)`, `(闇)`), literal Japanese (ADR 0010). NULL when absent. |
 | `deck_limit` | INTEGER | CHECK `>= 1` | Maximum copies in a deck when the card states one (`1`, `20`). NULL when absent. |
 | `reduction_plain` | INTEGER | CHECK `>= 0` | Plain (colourless) cost reduction; NULL when the card has none. The coloured parts are in `card_reductions`. |
@@ -496,6 +510,7 @@ erDiagram
         text name_jp
         text name_en
         text card_class_jp
+        text card_class_en
         text type_mark_jp
     }
     card_types {
@@ -708,28 +723,28 @@ Families are segment 3 of the cost line, separated by `・`. Magic and Nexus car
 
 ### brave_details
 
-1:1 side table for Brave cards only. Text first (Gate A); all fields are **pending #9** because no Brave fixture exists.
+1:1 side table for Brave cards only. Text first (Gate A). `bsdb build` fills it for every Brave card from the normalized `text` and `gameplay` records ([ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md) decision 7).
 
 | Column | Type | Constraints | Notes |
 | --- | --- | --- | --- |
 | `card_id` | INTEGER | PRIMARY KEY, FOREIGN KEY to `cards.id` | The card must have type `brave`. |
-| `fusion_condition_jp` | TEXT | | Fusion condition as printed. Pending #9. |
-| `fusion_condition_en` | TEXT | | Translation. Pending #9. |
-| `fusion_bp_bonus` | INTEGER | | NULL when absent. Pending #9. |
-| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `fusion_condition_en`. Pending #9. |
-| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status; defaults to `pending`. Pending #9. |
+| `fusion_condition_jp` | TEXT | | Fusion conditions as printed, one per line (the items joined with a line break). NULL when there are none. |
+| `fusion_condition_en` | TEXT | | English of the fusion conditions, the items joined with a line break like the Japanese ones. NULL when any item is `failed` or `pending`, or there are no conditions. |
+| `fusion_bp_bonus` | INTEGER | | NULL when absent. |
+| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `fusion_condition_en` (`machine` when every item is machine translated); NULL while untranslated. |
+| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Status of `fusion_condition_en`; defaults to `pending`; `machine` only if every item is `machine`. |
 
 ### ultimate_details
 
-1:1 side table for Ultimate cards only. Text first, **pending #9**. The Ultimate level rows stay in `card_levels` (they start at 3).
+1:1 side table for Ultimate cards only. Text first, loaded like `brave_details`. The Ultimate level rows stay in `card_levels` (they start at 3).
 
 | Column | Type | Constraints | Notes |
 | --- | --- | --- | --- |
 | `card_id` | INTEGER | PRIMARY KEY, FOREIGN KEY to `cards.id` | The card must have type `ultimate`. |
-| `summon_condition_jp` | TEXT | | Summon condition as printed. Pending #9. |
-| `summon_condition_en` | TEXT | | Translation. Pending #9. |
-| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `summon_condition_en`. Pending #9. |
-| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status; defaults to `pending`. Pending #9. |
+| `summon_condition_jp` | TEXT | | Summon condition as printed. |
+| `summon_condition_en` | TEXT | | English of the summon condition; NULL while `failed` or `pending`. |
+| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `summon_condition_en`; NULL while untranslated. |
+| `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Status of `summon_condition_en`; defaults to `pending`. |
 
 Side tables instead of nullable columns on `cards`: `cards` stays free of type-specific NULL columns, and a new type with its own attributes (for example a 創界神ネクサス) adds a side table without touching `cards`. The cost is one extra join for those types.
 
@@ -899,10 +914,10 @@ One row per effect block in the `<pre>`, in printed order.
 | `position` | INTEGER | NOT NULL, CHECK `position` >= 1 | Order of the block on the card. |
 | `effect_kind_id` | INTEGER | NOT NULL, FOREIGN KEY to `effect_kinds.id` | Kind of block. |
 | `timing_jp` | TEXT | | The timing as printed, brackets included (`『自分のアタックステップ』`). NULL when the block has none. Kept as text, not parsed. |
-| `timing_en` | TEXT | | English timing; NULL until translated. |
+| `timing_en` | TEXT | | English timing, taken from `timings.csv` by exact lookup ([#157](https://github.com/AleFire99/BS_Database/issues/157)); NULL when the timing is absent or not in the glossary. |
 | `text_jp` | TEXT | NOT NULL | The effect text as printed: the lines of the block after its header, joined with line breaks. For a `keyword_block` it is the whole `【…】` line. A block ends at the next effect header or at the first of `シンボル：`, `イラスト：` or `フレーバーテキスト：`. |
-| `text_en` | TEXT | | English text; NULL until translated. |
-| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `timing_en` and `text_en`; NULL while untranslated. |
+| `text_en` | TEXT | | English text; NULL until translated, and NULL when the translation is `failed`. |
+| `en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `text_en` only; NULL while untranslated. `timing_en` is curated in the glossary and has no source of its own (ADR 0012 amendment). |
 | `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Defaults to `pending`. |
 
 Table constraint: `UNIQUE (card_id, position)`. How blocks are segmented in older eras, and in Brave and Ultimate cards, is pending #9: only the three fixtures were checked.
@@ -1018,7 +1033,7 @@ The `メイン：` label is not part of `text_jp`: it becomes the kind `main`. W
 
 ## Multilingual text
 
-Pattern decided in [ADR 0005](../adr/0005-text-first-effects-and-translations.md), option 1. Every translatable text has a Japanese source column `X_jp` (NOT NULL where the source always has it) and an English column `X_en` (NULL until translated). Each row with English text carries two foreign keys that describe it.
+Pattern decided in [ADR 0005](../adr/0005-text-first-effects-and-translations.md), option 1. Every translatable text has a Japanese source column `X_jp` (NOT NULL where the source always has it) and an English column `X_en` (NULL until translated). Each row with English text carries two foreign keys that describe it. A `failed` or `pending` translation leaves `X_en` NULL; the build rule Q024 ([build.md](../architecture/build.md#quality-rules)) fails a build in which an `X_en` still holds placeholder residue from the term protection.
 
 ```mermaid
 erDiagram
@@ -1044,6 +1059,8 @@ erDiagram
         text flavor_text_en
         integer en_source_id FK
         integer en_status_id FK
+        integer flavor_en_source_id FK
+        integer flavor_en_status_id FK
     }
     card_effects {
         integer id PK
@@ -1122,7 +1139,7 @@ Lookup: how far a translation has come.
 
 - The Japanese text is the source of truth and is never overwritten by a translation.
 - A failed translation is `X_en` NULL with the status `failed`. An error string is **never** stored as text; this fixes the legacy `Error: …` and `Aaaaaa` names.
-- `en_source_id` and `en_status_id` describe the row's **non-NULL** English texts, not a single column ([ADR 0008](../adr/0008-normalization-and-translation.md)). A NULL `X_en` always means "not translated". On `cards`, one pair covers `name_en` and `flavor_text_en`: `name_en` can be machine-translated (status `machine`) while `flavor_text_en` stays NULL. If a row needs different sources for two texts, the model must change (accepted for v1, see ADR 0005).
+- `en_source_id` and `en_status_id` describe the row's **non-NULL** English texts, not a single column ([ADR 0008](../adr/0008-normalization-and-translation.md)). A NULL `X_en` always means "not translated". On `cards`, the name and the flavor text have a pair each (`en_*` for `name_en`, `flavor_en_*` for `flavor_text_en`, [ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md)), because the name often comes from batspi (`batspi`/`reviewed`) while the flavor is machine-translated. A card with a name but no flavor has a `pending` flavor pair, so a consumer must not read `en_status_id` as the status of the whole card.
 - `en_source_id` is NULL while there is no English text. `en_status_id` is NOT NULL with the default `pending`. Names on lookups are English only, as in [ADR 0003](../adr/0003-naming-and-schema-versioning.md).
 - A third language would add `_xx` columns; it is out of scope.
 - Full-text search (FTS5) over `cards.name_*` and `card_effects.text_*` is a build option for [#12](https://github.com/AleFire99/BS_Database/issues/12), not designed here.
@@ -1213,6 +1230,54 @@ Pure junction table. The pages a product was built from (for example a set list 
 
 The build always has at least one source page per card; whether that is enforced in the schema or by a build check is left to [#12](https://github.com/AleFire99/BS_Database/issues/12).
 
+## Quality
+
+The findings of the build's quality rules ([build.md](../architecture/build.md#rules)), one row per violation, so a consumer such as the review page ([ADR 0013](../adr/0013-static-review-browser.md)) can list them per card. They are written by the build inside its transaction and are derived data: they hold no game information. Loader warnings are not stored, because they have no entity to point at; they are only in the build report.
+
+```mermaid
+erDiagram
+    quality_rules ||--o{ findings : "raised by"
+    cards |o--o{ findings : "about"
+
+    quality_rules {
+        text id PK
+        text severity
+        text title
+    }
+    findings {
+        integer id PK
+        text rule_id FK
+        text entity_kind
+        integer entity_id
+        integer card_id FK
+        text example
+    }
+    cards {
+        integer id PK
+    }
+```
+
+### quality_rules
+
+One row per rule that ran, including the rules without findings.
+
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | Rule id such as `Q024`. |
+| `severity` | TEXT | NOT NULL, CHECK in `error`, `warning`, `info` | |
+| `title` | TEXT | NOT NULL | What the rule checks. |
+
+### findings
+
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PRIMARY KEY | |
+| `rule_id` | TEXT | NOT NULL, FOREIGN KEY to `quality_rules.id` | |
+| `entity_kind` | TEXT | | `card`, `effect`, `card_number`, `printing`, `card_level`, `product`, `family`, `keyword` or `source_page`; NULL for an aggregate row. |
+| `entity_id` | INTEGER | | Primary key of that entity (the `card_numbers` id for `card_number`); NULL when no single entity is meant. Not a foreign key, because the table it points at depends on `entity_kind`. |
+| `card_id` | INTEGER | FOREIGN KEY to `cards.id` | The card the finding belongs to, when there is one. |
+| `example` | TEXT | NOT NULL | Short human-readable description, the same text as in the report examples. |
+
 ## Images
 
 Images belong to the printing, not to the card: BS72-007 has two images for its normal and its secret printing (see [ADR 0004](../adr/0004-card-printing-identity.md)). `printing_images` replaces the legacy `cards.image` path string and the earlier `printings.image` column.
@@ -1274,7 +1339,7 @@ Lookup (`code` plus English `name`).
 
 Table constraint: `UNIQUE (printing_id, image_size_id, position)`. Storage, download and versioning of the files are decided in [#13](https://github.com/AleFire99/BS_Database/issues/13). A row says where an image is and where it came from; it does not require the file to be in the artefact.
 
-`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema version stays `0.1.0` until the first release (#121).
+`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema was `0.2.0` from #158 (flavor provenance and `card_class_en`) and is `0.3.0` since #184.
 
 ### Worked example (BS72-007)
 
@@ -1344,7 +1409,7 @@ Summary of where this model departs from the sister project [BSS_app](https://gi
 
 The DDL and the static lookup seeds live in [`src/bs_database/schema.sql`](../../src/bs_database/schema.sql), the single source of truth ([ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md), [#119](https://github.com/AleFire99/BS_Database/issues/119)); this document no longer repeats it. `tests/test_schema_sql.py` checks that the table set equals the entities of the complete ER diagram. Notes on the choices:
 
-- `PRAGMA user_version = 100` is schema `0.1.0` under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
+- `PRAGMA user_version = 300` is schema `0.3.0` (#184 added `quality_rules` and `findings`; #158 made it `0.2.0`; a breaking change in 0.x is a minor bump) under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
 - Constraints are named `pk_`, `fk_`, `uq_`, `ck_` and `ix_` followed by `<table>_<cols>`. Primary keys are table constraints on an `INTEGER` column, which SQLite still treats as the rowid alias.
 - `en_status_id` and `variant_id` default to `1`; `schema.sql` seeds `pending` and `normal` with id 1. The other lookups (colors, card types, rarities, product types, families, keywords, symbols, further variants) are filled by the loader from `data/glossary`.
 - A foreign key in SQLite cannot check that a `card_levels` row belongs to the same card as the `card_effects` row, nor that a `brave_details` card has type `brave`; the build checks both.

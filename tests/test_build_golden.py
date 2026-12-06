@@ -23,7 +23,7 @@ def _dump(path: Path, skip_meta: bool = True) -> list[str]:
 def test_counts_match_the_golden(tmp_path: Path) -> None:
     expected = json.loads(BUILD_GOLDEN.read_text(encoding="utf-8"))
     actual = build_summary(tmp_path / "x.db")
-    assert len(actual["tables"]) == 34
+    assert len(actual["tables"]) == 36
     assert actual == expected, f"build golden is stale; regenerate with: {BUILD_REGEN_COMMAND}"
 
 
@@ -32,7 +32,7 @@ def test_build_is_consistent(tmp_path: Path) -> None:
     build(out, golden_documents())
     assert query(out, "PRAGMA foreign_key_check") == []
     assert query(out, "PRAGMA integrity_check") == [("ok",)]
-    assert query(out, "PRAGMA user_version") == [(100,)]
+    assert query(out, "PRAGMA user_version") == [(300,)]
 
 
 def test_two_builds_have_the_same_dump(tmp_path: Path) -> None:

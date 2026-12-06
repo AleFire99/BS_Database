@@ -1,13 +1,13 @@
 # Contributing
 
-This repo follows an issue-driven gitflow with human approval gates. Claude Code sessions run it through the global `wf-*` skills from the private `claude-workflow` repo; humans follow the same rules by hand. The machine-readable configuration is in [`.github/workflow.yml`](.github/workflow.yml).
+This repo follows an issue-driven gitflow with two human approval gates. Claude Code sessions run it through the global `wf-*` skills from the private `claude-workflow` repo; humans follow the same rules by hand. The machine-readable configuration is in [`.github/workflow.yml`](.github/workflow.yml).
 
 ## Principles
 
 1. **No work without an issue.** Every epic is a detailed macro issue; its work is split into native GitHub sub-issues.
-2. **The owner decides.** Plans and implementations stop at human gates 🛑 A–D, and approvals are recorded on the issue.
+2. **The owner decides at two gates.** 🛑 A approves an epic's plan and 🛑 D a merge into `dev` or `main`, and both are recorded on the issue. Between them the agent works on its own, CI is the check, and it asks the owner only real decisions.
 3. **Small, verifiable steps.** Bite-sized Conventional Commits, and every PR is linked to the issue it closes.
-4. **Everything is traced** on the [Project board](https://github.com/users/AleFire99/projects/3): analyses, plans, reviews and status handoffs are issue comments.
+4. **Everything is traced** on the [Project board](https://github.com/users/AleFire99/projects/3): epic analyses, gate decisions and status handoffs are issue comments, and each task's decisions and test evidence are in its PR.
 5. **Docs move with code.** Markdown and mermaid diagrams are updated in the same PR, and decisions are recorded as ADRs in [`docs/adr/`](docs/adr/README.md).
 6. **Python means uv only.** Never use pip, venv, poetry or pipenv.
 
@@ -62,7 +62,7 @@ gitGraph
 
 ## Lifecycle and human gates
 
-One agent chat usually handles one epic. The agent analyses and plans, the owner approves at each gate, and only then is the work done and merged.
+One agent chat usually handles one epic. The agent analyses it and the owner approves the plan (Gate A). The agent then works through every sub-issue on its own: it branches, implements, verifies, opens the PR into the feature branch and squash-merges it when CI is green. It stops only for a real decision the plan did not settle, or for an outward-facing action the epic did not cover. The owner approves the merge into `dev` (Gate D).
 
 ```mermaid
 flowchart TD
@@ -80,24 +80,19 @@ flowchart TD
 
     subgraph TASK ["Per sub-issue (repeats)"]
         direction TB
-        PL[Plan comment<br/>approach · files · tests · risks]:::agent
-        PL --> GB{{"🛑 Gate B<br/>Task plan approval"}}:::gate
-        GB -- changes requested --> PL
-        GB -- approved --> TB[Create task/sub-slug<br/>from feature branch]:::git
-        TB --> IMPL[Bite-sized Conventional Commits<br/>+ local lint and tests]:::agent
-        IMPL --> GC{{"🛑 Gate C<br/>Implementation review"}}:::gate
-        GC -- iterate --> IMPL
-        GC -- re-plan --> PL
-        GC -- approved --> PR[Open PR to feature branch<br/>Closes #sub]:::git
+        TBR[Create task/sub-slug<br/>from feature branch]:::git
+        TBR --> IMPL[Bite-sized Conventional Commits<br/>+ local lint and tests]:::agent
+        IMPL --> VER[Agent verifies<br/>optional wf-reviewer]:::agent
+        VER --> PR[Open PR to feature branch<br/>Closes #sub]:::git
         PR --> CI{CI green?}
         CI -- no --> IMPL
         CI -- yes --> SQ[Squash-merge<br/>sub-issue closed]:::git
     end
 
-    NEXT -- yes --> PL
+    NEXT -- yes --> TBR
     SQ --> NEXT
     NEXT -- no --> GD{{"🛑 Gate D<br/>Epic to dev approval"}}:::gate
-    GD -- changes requested --> PL
+    GD -- changes requested --> TBR
     GD -- approved --> MD[PR feature to dev<br/>merge commit · Closes #epic]:::git
     MD --> DONE([Epic Done]):::term
     DONE -. enough on dev .-> REL[release/X.Y.Z to main<br/>🛑 approval · tag · back-merge]:::git
@@ -106,8 +101,6 @@ flowchart TD
 | Gate | When | What the owner sees | Board column |
 | --- | --- | --- | --- |
 | 🛑 A | after the epic analysis | current state, proposed sub-issues, open decisions | Plan Review |
-| 🛑 B | after a task plan | approach, files, commit steps, test plan, risks | Plan Review |
-| 🛑 C | implementation done, **before the PR is opened** | commits, diff stat, check results, acceptance criteria with evidence, reviewer findings | Impl Review |
 | 🛑 D | before a feature→`dev` merge or any PR into `main` | sub-issue summary, changelog, breaking changes | Impl Review |
 
 How a gate works:
@@ -116,7 +109,7 @@ How a gate works:
 2. It stops and asks the owner in chat.
 3. The decision is recorded as a comment: ✅ approved or 🔁 changes requested. The owner can also comment `/approve <gate>` or `/changes <text>` on GitHub.
 
-An approval covers one gate on one issue for one iteration. It is never assumed and never carried over.
+An approval covers one gate on one issue for one iteration. It is never assumed and never carried over. Older issues may still show Gate B and C comments from before the lean flow (2026-12-05).
 
 ### Board status
 
@@ -124,10 +117,12 @@ An approval covers one gate on one issue for one iteration. It is never assumed 
 stateDiagram-v2
     [*] --> Backlog
     Backlog --> Ready: detailed
-    Ready --> PlanReview: analysis or plan posted
+    Ready --> PlanReview: epic analysis posted
     PlanReview --> PlanReview: changes requested
-    PlanReview --> InProgress: Gate A/B approved
-    InProgress --> ImplReview: ready for Gate C/D
+    PlanReview --> InProgress: Gate A approved
+    Ready --> InProgress: sub-issue started
+    InProgress --> InReview: task PR opened
+    InProgress --> ImplReview: epic ready for Gate D
     ImplReview --> InProgress: iterate
     ImplReview --> InReview: approved, PR opened
     InReview --> InProgress: CI red or review comments
@@ -139,20 +134,30 @@ stateDiagram-v2
 
 | Role | Responsibilities |
 | --- | --- |
-| Owner (human) | Decides at gates A–D, accepts ADRs, triggers releases |
-| Orchestrator (the Opus chat) | Talks to the owner, writes briefs, reviews and verifies subagent output, records gates and status on GitHub |
+| Owner (human) | Approves epic plans (Gate A) and merges into `dev`/`main` (Gate D), answers real decisions, accepts ADRs, triggers releases |
+| Orchestrator (the Opus chat) | Runs the sub-issues between the gates: writes briefs, verifies subagent output, opens and merges task PRs on green CI, records gates and status on GitHub |
 | `wf-*` subagents | Haiku: `wf-explorer`, `wf-gh-clerk`, `wf-ci-doctor`. Sonnet: `wf-analyst`, `wf-implementer`, `wf-test-writer`, `wf-reviewer`, `wf-docs-writer`. They do bounded work from self-contained briefs and never cross a gate. |
 
-Each analysis, plan or review comment notes which agents produced it.
+Each analysis or gate comment, and each PR body, notes which agents produced the work.
 
 ## Issues
 
 Use the issue forms: **Epic**, **Task** (always has a parent epic), **Bug** and **Spike** (research that ends in an ADR). Labels:
 
-- `type:*`: epic, task, bug, spike, docs, ci
-- `area:*`: scraper, translation, db, images, docs, infra
+- `type:*`: epic, task, bug, spike, docs, ci, data-error
+- `area:*`: scraper, translation, db, images, docs, infra, web
 - `priority:P0`–`P3`
 - `status:*`: blocked, needs-info, awaiting-approval
+
+### Reporting a data error
+
+Use the **Data error** form for a wrong value, a bad translation, a missing image or a gap in a set. It adds the `type:data-error` label; triage adds the area. The review browser ([ADR 0013](docs/adr/0013-static-review-browser.md)) opens the form pre-filled through a link of this shape:
+
+```text
+https://github.com/AleFire99/BS_Database/issues/new?template=data-error.yml&title=Data+error%3A+BS72-007&number=BS72-007&card=...&url=...&finding=Q041&what=...
+```
+
+The query keys are the form's field ids: `number`, `card`, `url`, `finding`, `what` and `expected`. Keep them stable, because the page builds the link from them. Values are URL-encoded, and the whole link should stay under about 8,000 characters.
 
 ### Milestones
 
@@ -175,7 +180,7 @@ Types: `feat` `fix` `docs` `refactor` `test` `ci` `chore` `build` `perf` `style`
 ## Pull requests
 
 - The title is a Conventional Commit. It becomes the squash commit.
-- The body follows the template and must contain `Closes #<n>` and a link to the Gate C (or D) approval.
+- The body follows the template and must contain `Closes #<n>` and a link to the approval: the epic's Gate A for task PRs, Gate D for feature, release and hotfix PRs.
 - `pr-lint` enforces which branch may target which base: `task/*` → `feature/*`; `feature/*`, `release/*`, `hotfix/*` and `dependabot/*` → `dev`; only `release/*` or `hotfix/*` → `main`.
 - Required checks: `lint-test`, `db-build` (the fixture database build, see [build.md](docs/architecture/build.md#in-ci)), `docs`, `pr-lint`, `commitlint`.
 
@@ -195,7 +200,7 @@ Add dependencies with `uv add <pkg>` (or `uv add --dev <pkg>` for dev tools) and
 
 Glossaries are CSV files in `data/glossary/` (see [ADR 0008](docs/adr/0008-normalization-and-translation.md)).
 
-1. Pick the file: `colors`, `symbols`, `card_types`, `rarities`, `variants`, `product_types`, `product_code_prefixes`, `product_name_keywords`, `keywords` or `families`.
+1. Pick the file: `colors`, `symbols`, `card_types`, `rarities`, `variants`, `product_types`, `timings`, `card_classes`, `product_code_prefixes`, `product_name_keywords`, `keywords` or `families`.
 2. Add one row. `jp` must be exactly what the parser emits. Do not pad with spaces.
 3. Keep rows sorted by `code` (families: by `code`, then `jp`). Do not duplicate a `jp` or a `code`.
 4. Fill `en` for closed kinds. Mark a guessed English name in `notes` as `provisional`. A name taken from the fandom wiki carries `notes` = `fandom: <title>`.
@@ -204,22 +209,43 @@ Glossaries are CSV files in `data/glossary/` (see [ADR 0008](docs/adr/0008-norma
 
 Family and keyword codes are lowercase ASCII slugs, unique and sorted. Use the romaji of the Japanese name when it is known (`kijuu`, `gattai_chu`). Otherwise use a slug of the English name (`a_laws`, `aeon_arcana`). Existing codes are never renamed. `product_code_prefixes.csv` (`prefix,code,notes`) maps a product-code prefix to a `product_types` code: prefixes are unique and sorted, and the code must exist in `product_types.csv`. The longest matching prefix wins ([normalization](docs/architecture/normalization.md#rules)). `product_name_keywords.csv` (`keyword,code,notes`) types products that have no product code (or no matching prefix) by a substring of the Japanese product name: keywords are unique and sorted, the code must exist in `product_types.csv`, matching is NFKC and the **longest** keyword wins. Check a new keyword against the real product names first (`bsdb glossary review` lists the untyped ones in *Untyped products*), and add a longer keyword when a short one mistypes a product.
 
+**Timings and card classes** ([ADR 0012](docs/adr/0012-english-text-term-protection-and-provenance.md), #155). `timings.csv` has one row per timing string: the `timing_jp` values and the timing-like `『…』` spans that only occur inside effect text (`notes` = `in-text only`; 21 come from the review and `『ブロックできない』` was added by hand, because the review's suffix filter does not list it). `jp` and `en` both keep the source `『』`. The English follows one pattern: `『When this Spirit is summoned』`, `『When this Spirit attacks or blocks』` (a slash list reads `A or B`, three items `A, B or C`; a subject list `Spirit or Ultimate`), `『When this Spirit is destroyed by your opponent』`, `『During your Attack Step』`, `『During either player's Attack Step』`, `『At the start of your opponent's Main Step』`, `『After you activate a Burst』`, `『While attacking』`. Use the vocabulary of `keywords.csv` (Advent, Manifest, Rebirth, Soul Burst, Mirage), capitalise Spirit, Brave, Ultimate, Nexus, Mirage, Burst and the step names, and keep the rest in sentence case. The code is the ASCII slug of the English. `card_classes.csv` maps `card_class_jp` (`契約` is Contract, `トークン` is Token) and is separate from `card_types`. Both kinds are **closed**: `en` is required and the file needs at least one row. A new timing must be curated before it can be looked up; mark a doubtful English as `provisional`.
+
+**Bare effect spans** (#172). `keywords.csv` also holds the bare `【…】` names that appear in effect text and are not parameter keywords: fandom keywords (`アクセル`), the `タイプ：` words (`歌`, `華`, `幻魂`) and team or set names (`アブソリューツ`). A name taken from the fandom wiki carries `fandom: <title>`; a drafted English reading is marked `provisional` (team names: `provisional: team name`) until an official name is known. Team names are English readings of the katakana, so they are provisional, and they also apply inside `【チーム：…】` lists (a curated row wins over the romanisation). List the spans still unresolved with `uv run python tests/tools/unresolved_spans.py [--min-uses 5] [--fandom data/review/fandom_names.json]`; the second option prints a ready-to-paste draft for the fandom matches.
+
 ### Curating with the review command
 
 1. Run `bsdb scrape` and `bsdb normalize`, so `data/normalized/` is current.
-2. Run `uv run bsdb glossary review --legacy-db <path to the v0.1.0 battle_spirits.db> [--out DIR]`. The output is `data/review/review.md`, `families.csv`, `keywords.csv` and `family_legacy_en.csv`. Nothing in `data/glossary/` changes.
-3. Read `review.md` (families, keywords, `no_split` candidates, product-code prefixes, untyped products, slug conflicts, legacy pairs). Agree the names with the owner.
+2. Run `uv run bsdb glossary review --legacy-db <path to the v0.1.0 battle_spirits.db> [--out DIR]`. The output is `data/review/review.md`, `families.csv`, `keywords.csv`, `family_legacy_en.csv`, `timings.csv` and `card_classes.csv`. Nothing in `data/glossary/` changes.
+3. Read `review.md` (families, keywords, timings, card classes, `no_split` candidates, product-code prefixes, untyped products, slug conflicts, legacy pairs). Agree the names with the owner.
 4. Copy `families.csv` and `family_legacy_en.csv` together into `data/glossary/`. Fill missing codes and English names by hand, then re-sort `families.csv` and `keywords.csv` by `code` (the loader requires it).
 5. Run the tests above and `bsdb normalize --strict`, then regenerate the goldens with `uv run python tests/tools/regen_normalized_goldens.py`.
+
+## Running the translation
+
+Without the model `bsdb normalize` is offline and writes no English machine text (CI runs this way). To translate:
+
+1. `uv sync --group mt`, then download the model as in [translation.md](docs/architecture/translation.md#setup) (about 410 MB, into `data/models/quickmt-ja-en`).
+2. `uv run bsdb normalize` (add `--max-chars N` to cap the characters sent to the engine; `0` means cache only). A full run takes about 25 minutes. Results are cached per string in `data/cache/translations.sqlite` and `failed` and `pending` are never cached, so an interrupted run resumes when you start it again.
+3. Read the `Texts:` line and `_report.md` (see below). Keep `--strict` for the check: it fails above 2% `failed` texts.
+
+The full procedure and the figures of the first run are in [translation/quality-v0.6.0.md](docs/translation/quality-v0.6.0.md). The quality tools run by hand on local data and are not part of CI:
+
+- `uv run python tests/tools/sample_translations.py sample <db> --seed 161 --n 200 --out data/review/translation_sample.csv` draws the review sample; `score <csv> --report data/normalized/_report.json` checks the graded sheet against the bars.
+- `uv run python tests/tools/unresolved_spans.py` lists the bracket spans no glossary resolves.
+- `uv run python tests/tools/mt_spike.py` is the placeholder spike of #153 and is not needed for normal work.
+
+When a rule of the term protection changes (masking, validation, segmentation), bump `PROTECTION_VERSION` in `src/bs_database/translate/protected.py`. It is part of the engine name `quickmt-ja-en+prot<N>`, so the cache never serves output of the old rules. See [translation.md](docs/architecture/translation.md#term-protection).
 
 ## Reading the normalize report
 
 `bsdb normalize` writes `data/normalized/_report.md` (and the same data as `_report.json`) next to the pages.
 
-- **Unmapped, closed**: a colour, symbol, card type, rarity, variant or product type with no glossary row. The page is not written. Add the row to the right CSV.
+- **Unmapped, closed**: a colour, symbol, card type, rarity, variant or product type with no glossary row. The page is not written. Add the row to the right CSV. Timings and card classes are closed kinds too; once normalize looks them up (#157) a missing one is reported the same way.
 - **Unmapped, warnings**: a family or keyword with no glossary row. `--strict` fails on these. Add the row.
 - **Uncurated**: a row exists but its `code` is empty. Not an error; fill the code (see the review command above).
-- **Translation**: per category (families, names, products), how many texts came from the glossary or batspi, and how many are `machine`, `pending` or `failed`, and `chars_to_translate`, the Japanese characters still to send to the engine. `pending` means no key, over the `--max-chars` budget or the null engine; `failed` means the engine errored. Both are retried on the next run.
+- **Translation**: per category (families, names, products, effects, flavors, conditions) and the `texts` union, how many texts came from the glossary or batspi, and how many are `machine`, `pending` or `failed`, and `chars_to_translate`, the Japanese characters still to send to the engine. `pending` means no key, over the `--max-chars` budget or the null engine; `failed` means the engine errored. Both are retried on the next run.
+- **Texts line** (stdout, #159): `Texts: M machine, P pending, F failed of N distinct` counts the effect, flavor and condition texts translated in the second phase. `--strict` fails when `F` is more than 2% of `N`; `pending` never fails. A real run takes about 30 minutes and can be interrupted: rerun it and the cache resumes.
 
 Strict mode (`bsdb normalize --strict`) is checked in CI by `tests/test_normalize_strict.py`, with no translation model.
 
