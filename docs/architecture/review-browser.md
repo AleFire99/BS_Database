@@ -114,6 +114,7 @@ Queries (`detail-data.js`, one card, on demand, so the catalog stays free of Jap
 | Group | Tables |
 | --- | --- |
 | Identity | `cards`, `card_types`, `card_numbers` (all numbers), `printings` with `products`, `variants`, `rarities` (all printings of every number, ADR 0004) |
+| Other face | `card_faces` (#125, ADR 0014): each number of a flip card shows "Other face: <number> <name>", a link to the card of the paired number |
 | Gameplay | `card_colors`, `card_symbols`, `card_reductions`, `card_levels`, `brave_details`, `ultimate_details`, `card_credits` |
 | Effects | `card_effects` by `position` with `effect_kinds`, `card_effect_levels`, `card_effect_keywords` |
 | Families, flavor | `card_families` with `families`; `cards.flavor_text_*` with its own status and source (ADR 0012) |

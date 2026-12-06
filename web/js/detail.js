@@ -293,6 +293,9 @@ function printingsGroup(d) {
         "div",
         { class: "num" },
         h("div", { class: "mono num-head" }, n.number),
+        n.otherFace
+          ? h("p", { class: "other-face" }, "Other face: ", h("a", { href: `#/card/${n.otherFace.cardId}`, title: "Open the other face" }, h("span", { class: "mono" }, n.otherFace.number), " ", n.otherFace.nameEn || h("span", { class: "muted" }, "No English name")), h("span", { class: "jp" }, " ", jp(n.otherFace.nameJp)))
+          : null,
         list.length
           ? h(
               "table",
