@@ -23,7 +23,7 @@ def test_lookups_come_from_the_glossary(tmp_path: Path) -> None:
         tmp_path / "x.db", real_glossary(), built_at="2026-01-01T00:00:00+00:00"
     )
     counts = result.table_counts
-    assert len(counts) == 36
+    assert len(counts) == 37
     assert counts["colors"] == 6
     assert counts["card_types"] == 5
     assert counts["rarities"] == 32

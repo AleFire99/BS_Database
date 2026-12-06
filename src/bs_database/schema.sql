@@ -163,6 +163,18 @@ CREATE TABLE card_numbers (
 );
 CREATE INDEX ix_card_numbers_card_id ON card_numbers (card_id);
 
+CREATE TABLE card_faces (
+    id INTEGER NOT NULL,
+    front_number_id INTEGER NOT NULL,
+    back_number_id INTEGER NOT NULL,
+    CONSTRAINT pk_card_faces_id PRIMARY KEY (id),
+    CONSTRAINT uq_card_faces_front_number_id UNIQUE (front_number_id),
+    CONSTRAINT uq_card_faces_back_number_id UNIQUE (back_number_id),
+    CONSTRAINT ck_card_faces_distinct CHECK (front_number_id <> back_number_id),
+    CONSTRAINT fk_card_faces_front_number_id FOREIGN KEY (front_number_id) REFERENCES card_numbers (id),
+    CONSTRAINT fk_card_faces_back_number_id FOREIGN KEY (back_number_id) REFERENCES card_numbers (id)
+);
+
 CREATE TABLE products (
     id INTEGER NOT NULL,
     code TEXT,

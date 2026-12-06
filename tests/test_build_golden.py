@@ -23,7 +23,7 @@ def _dump(path: Path, skip_meta: bool = True) -> list[str]:
 def test_counts_match_the_golden(tmp_path: Path) -> None:
     expected = json.loads(BUILD_GOLDEN.read_text(encoding="utf-8"))
     actual = build_summary(tmp_path / "x.db")
-    assert len(actual["tables"]) == 36
+    assert len(actual["tables"]) == 37
     assert actual == expected, f"build golden is stale; regenerate with: {BUILD_REGEN_COMMAND}"
 
 

@@ -26,6 +26,7 @@ LOADER_KINDS: dict[str, tuple[Severity, str]] = {
     "effect_position_invalid": (W, "An effect with an invalid or repeated position was skipped"),
     "printing_number_unknown": (W, "A printing of a number without a card entry was skipped"),
     "image_without_printing": (W, "An image of a number without printings was skipped"),
+    "flip_face_unpaired": (W, "A flip face number (A) or (B) without its partner, no link made"),
     "source_page_without_raw_html": (
         W,
         "The raw HTML was not cached, the page hash is of the normalized document",
