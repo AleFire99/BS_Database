@@ -1,7 +1,7 @@
 # 0013. Static review browser on GitHub Pages
 
-- Status: Proposed
-- Date: 2026-12-05
+- Status: Accepted
+- Date: 2026-12-06
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0006. Scraping and redistribution policy
 
-- Status: Accepted
+- Status: Accepted. Amended by [0013](0013-static-review-browser.md)
 - Date: 2026-11-14
 
 ## Context
