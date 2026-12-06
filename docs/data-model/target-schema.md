@@ -14,6 +14,8 @@ Key columns only (PK, FK, UK). Every relationship of the area diagrams is drawn 
 erDiagram
     card_types ||--o{ cards : "classifies"
     cards ||--|{ card_numbers : "has"
+    card_numbers ||--o| card_faces : "front of"
+    card_numbers ||--o| card_faces : "back of"
     card_numbers ||--|{ printings : "printed as"
     products ||--o{ printings : "contains"
     product_types ||--o{ products : "classifies"
@@ -76,6 +78,11 @@ erDiagram
         integer id PK
         text number UK
         integer card_id FK
+    }
+    card_faces {
+        integer id PK
+        integer front_number_id FK
+        integer back_number_id FK
     }
     printings {
         integer id PK
@@ -302,6 +309,8 @@ Card versus printing identity, as decided in [ADR 0004](../adr/0004-card-printin
 ```mermaid
 erDiagram
     cards ||--|{ card_numbers : "has"
+    card_numbers ||--o| card_faces : "front of"
+    card_numbers ||--o| card_faces : "back of"
     card_numbers ||--|{ printings : "printed as"
     products ||--o{ printings : "contains"
     product_types ||--o{ products : "classifies"
@@ -323,6 +332,11 @@ erDiagram
         integer id PK
         text number UK
         integer card_id FK
+    }
+    card_faces {
+        integer id PK
+        integer front_number_id FK
+        integer back_number_id FK
     }
     printings {
         integer id PK
@@ -398,7 +412,7 @@ Several numbers share one card only when gameplay, text and flavor are identical
 - the conditions
 - flavor and flavor note
 
-English names, credits and images are not in the key: they are printing data. So `cards.name_jp` is **not unique**; `card_numbers.number` is the stable lookup. Links between flip faces ([#125](https://github.com/AleFire99/BS_Database/issues/125)) and between remakes of the same card ([#126](https://github.com/AleFire99/BS_Database/issues/126)) are out of scope.
+English names, credits and images are not in the key: they are printing data. So `cards.name_jp` is **not unique**; `card_numbers.number` is the stable lookup. Flip faces are linked per number in `card_faces` ([ADR 0014](../adr/0014-flip-card-faces-linked-per-number.md)). Links between remakes of the same card ([#126](https://github.com/AleFire99/BS_Database/issues/126)) are out of scope.
 
 Worked example, ゴラドン (`BS01-001`, `BSC22-001`): only the BP differs, so there are two cards.
 
@@ -416,6 +430,16 @@ Row ids are illustrative. 焔竜翼人マ・ドー gives two cards: `P001` and `
 | `id` | INTEGER | PRIMARY KEY | |
 | `number` | TEXT | NOT NULL, UNIQUE | Printed number, e.g. `BS72-069`. Promo number format pending #9. |
 | `card_id` | INTEGER | NOT NULL, FOREIGN KEY to `cards.id` | A number belongs to exactly one card; a card can have several numbers. |
+
+### card_faces
+
+Added by [#125](https://github.com/AleFire99/BS_Database/issues/125) ([ADR 0014](../adr/0014-flip-card-faces-linked-per-number.md)). A flip card prints two faces with numbers `X(A)` and `X(B)`; each face is its own card (ADR 0004 amendment). One row links the two numbers of a pair. The link is per number, not per card: a reprint with the same front and another back (`BS53-TX01(A)` and `BS56-TX03(A)` share one card) has two rows with two different back cards.
+
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PRIMARY KEY | |
+| `front_number_id` | INTEGER | NOT NULL, UNIQUE, FOREIGN KEY to `card_numbers.id` | The `X(A)` number. |
+| `back_number_id` | INTEGER | NOT NULL, UNIQUE, FOREIGN KEY to `card_numbers.id` | The `X(B)` number. Different from the front. |
 
 ### printings
 

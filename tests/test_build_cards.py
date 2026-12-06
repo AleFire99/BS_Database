@@ -1,12 +1,16 @@
 """Cards, numbers, gameplay, credits and details of the build (#120)."""
 
+import sqlite3
 from pathlib import Path
 
 import pytest
 from build_support import as_document, build, golden_documents, golden_json, query
 
 from bs_database.build import BuildError, BuildQualityError
+from bs_database.build.cards import _load_faces
+from bs_database.build.diagnostics import BuildWarnings
 from bs_database.build.reader import Json
+from bs_database.schema import load_schema_sql
 
 
 @pytest.fixture(scope="module")
@@ -315,3 +319,67 @@ def test_missing_en_status_on_an_entry_is_an_error(tmp_path: Path) -> None:
     del data["page"]["entries"][0]["en_status"]
     with pytest.raises(KeyError, match="en_status"):
         build(tmp_path / "x.db", [as_document(data)])
+
+
+def test_flip_faces_of_the_golden_are_linked_per_number(golden_db: Path) -> None:
+    rows = query(
+        golden_db,
+        "SELECT f.number, b.number FROM card_faces c"
+        " JOIN card_numbers f ON f.id = c.front_number_id"
+        " JOIN card_numbers b ON b.id = c.back_number_id ORDER BY f.number",
+    )
+    assert rows == [
+        ("BS52-TX01(A)", "BS52-TX01(B)"),
+        ("BS73-TCP01(A)", "BS73-TCP01(B)"),
+    ]
+
+
+def _faces_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(load_schema_sql())
+    conn.execute("PRAGMA foreign_keys = OFF")  # the card rows are not needed to test the pairing
+    return conn
+
+
+def _insert_numbers(conn: sqlite3.Connection, numbers: dict[str, int]) -> dict[str, int]:
+    ids = {n: i for i, n in enumerate(sorted(numbers), start=1)}
+    conn.executemany(
+        "INSERT INTO card_numbers (id, number, card_id) VALUES (?, ?, ?)",
+        [(i, n, numbers[n]) for n, i in ids.items()],
+    )
+    return ids
+
+
+def test_reprinted_front_pairs_with_two_different_back_cards() -> None:
+    conn = _faces_conn()
+    numbers = {  # one front card (1) with two numbers; two different back cards (2 and 3)
+        "BS53-TX01(A)": 1,
+        "BS56-TX03(A)": 1,
+        "BS53-TX01(B)": 2,
+        "BS56-TX03(B)": 3,
+        "BS01-001": 4,
+    }
+    ids = _insert_numbers(conn, numbers)
+    warnings = BuildWarnings()
+    _load_faces(conn, warnings, ids)
+    rows = conn.execute(
+        "SELECT f.number, b.number, b.card_id FROM card_faces c"
+        " JOIN card_numbers f ON f.id = c.front_number_id"
+        " JOIN card_numbers b ON b.id = c.back_number_id ORDER BY c.id"
+    ).fetchall()
+    assert rows == [("BS53-TX01(A)", "BS53-TX01(B)", 2), ("BS56-TX03(A)", "BS56-TX03(B)", 3)]
+    assert warnings.counts() == {}
+
+
+def test_a_face_without_its_partner_warns_and_has_no_row() -> None:
+    conn = _faces_conn()
+    ids = _insert_numbers(
+        conn, {"BS01-001(A)": 1, "BS02-002(B)": 2, "BS03-003(A)": 3, "BS03-003(B)": 4}
+    )
+    warnings = BuildWarnings()
+    _load_faces(conn, warnings, ids)
+    assert conn.execute("SELECT front_number_id, back_number_id FROM card_faces").fetchall() == [
+        (ids["BS03-003(A)"], ids["BS03-003(B)"])
+    ]
+    assert warnings.counts() == {"flip_face_unpaired": 2}
+    assert warnings.examples("flip_face_unpaired") == ("BS01-001(A)", "BS02-002(B)")

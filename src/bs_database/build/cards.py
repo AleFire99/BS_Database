@@ -124,10 +124,37 @@ def load_cards(
         "INSERT INTO card_numbers (id, number, card_id) VALUES (?, ?, ?)",
         [(i, n, by_number[n]) for n, i in number_ids.items()],
     )
+    _load_faces(conn, warnings, number_ids)
     level_ids = _load_gameplay(conn, lookups, warnings, groups, by_group)
     _load_credits(conn, groups, by_group)
     _load_details(conn, lookups, groups, by_group)
     return CardIds(by_group, by_number, number_ids, level_ids)
+
+
+FRONT_SUFFIX = "(A)"
+BACK_SUFFIX = "(B)"
+
+
+def _load_faces(
+    conn: sqlite3.Connection, warnings: BuildWarnings, number_ids: dict[str, int]
+) -> None:
+    """Link each ``X(A)`` number to ``X(B)`` in ``card_faces`` (ADR 0014); a lone face warns."""
+    rows: list[tuple[int, int, int]] = []
+    for number in sorted(number_ids):
+        if number.endswith(FRONT_SUFFIX):
+            partner = number[: -len(FRONT_SUFFIX)] + BACK_SUFFIX
+            if partner in number_ids:
+                rows.append((len(rows) + 1, number_ids[number], number_ids[partner]))
+                continue
+        elif number.endswith(BACK_SUFFIX):
+            if number[: -len(BACK_SUFFIX)] + FRONT_SUFFIX in number_ids:
+                continue
+        else:
+            continue
+        warnings.add("flip_face_unpaired", number)
+    conn.executemany(
+        "INSERT INTO card_faces (id, front_number_id, back_number_id) VALUES (?, ?, ?)", rows
+    )
 
 
 def _load_gameplay(
