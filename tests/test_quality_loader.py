@@ -27,7 +27,7 @@ def test_closed_lookups_are_errors_and_conflicts_are_warnings() -> None:
     assert LOADER_KINDS["color_unmapped"][0] is Severity.ERROR
     assert LOADER_KINDS["symbol_unmapped"][0] is Severity.ERROR
     assert LOADER_KINDS["product_name_conflict"][0] is Severity.WARNING
-    assert LOADER_KINDS["block_icon_conflict"][0] is Severity.INFO
+    assert LOADER_KINDS["printing_block_icon_conflict"][0] is Severity.INFO
 
 
 def test_loader_findings_carry_counts_and_examples() -> None:

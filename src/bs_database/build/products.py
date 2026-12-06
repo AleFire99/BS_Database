@@ -45,6 +45,7 @@ class Printing:
     product: ProductKey
     variant: str
     rarity: str | None
+    block_icon: str | None
     names: set[str] = field(default_factory=set)
     texts: list[str] = field(default_factory=list)
     details: list[str] = field(default_factory=list)
@@ -142,7 +143,11 @@ def collect(
             current = printings.get(pkey)
             if current is None:
                 current = printings[pkey] = Printing(
-                    row["number"], key, row["variant_code"], row["rarity_code"]
+                    row["number"],
+                    key,
+                    row["variant_code"],
+                    row["rarity_code"],
+                    row["block_icon"] or None,
                 )
             else:
                 warnings.add("printing_duplicate_merged", f"{row['number']} {key[1]}")
@@ -150,6 +155,10 @@ def collect(
                     current.rarity = row["rarity_code"]
                 elif row["rarity_code"] not in (None, current.rarity):
                     warnings.add("printing_rarity_conflict", f"{row['number']} {key[1]}")
+                if current.block_icon is None:
+                    current.block_icon = row["block_icon"] or None
+                elif row["block_icon"] not in (None, "", current.block_icon):
+                    warnings.add("printing_block_icon_conflict", f"{row['number']} {key[1]}")
             current.names.add(row["product_name_jp"])
             current.texts.extend(t for t in texts if t)
             for values, value in (
@@ -236,6 +245,7 @@ def load_products_and_printings(
                 product_ids[printing.product],
                 lookups.variants[printing.variant],
                 lookups.rarities[printing.rarity] if printing.rarity else None,
+                printing.block_icon,
                 pick_illustrator(illustrators.get(printing.number, []), printing.texts),
                 "\n".join(printing.details) or None,
                 "\n".join(printing.notes) or None,
@@ -243,7 +253,7 @@ def load_products_and_printings(
         )
     conn.executemany(
         "INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id,"
-        " illustrator, detail_jp, note_jp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        " block_icon, illustrator, detail_jp, note_jp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         printing_rows,
     )
     return PrintingIndex(products, printings, by_number)

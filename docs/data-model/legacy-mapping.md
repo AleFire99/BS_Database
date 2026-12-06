@@ -130,7 +130,7 @@ Target tables and columns with no legacy source. Grouped by the work item that m
 
 - `cards.name_jp` (the Japanese title is read then discarded)
 - `cards.flavor_text_jp`
-- `cards.block_icon`
+- `printings.block_icon`
 - `card_symbols` (all columns; the `シンボル：` line)
 - `card_reductions` (rebuilt from the Japanese cost line; legacy `reduction` was never stored)
 - `card_levels` for Nexus, Brave and Ultimate formats (Nexus levels were dropped by the regex; Brave/Ultimate pending #9)

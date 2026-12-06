@@ -12,7 +12,7 @@ from bs_database.ingest.cache import RawCache
 
 
 def _printing(name: str, variant: str, number: str = "N-1") -> Printing:
-    return Printing(number, (0, name), variant, None, names={name})
+    return Printing(number, (0, name), variant, None, None, names={name})
 
 
 def _image(*caption: str) -> Json:

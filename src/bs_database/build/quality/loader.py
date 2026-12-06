@@ -30,7 +30,10 @@ LOADER_KINDS: dict[str, tuple[Severity, str]] = {
         W,
         "The raw HTML was not cached, the page hash is of the normalized document",
     ),
-    "block_icon_conflict": (I, "A card whose printings show different block icons (#131)"),
+    "printing_block_icon_conflict": (
+        I,
+        "A printing whose merged rows show different block icons (#131)",
+    ),
     "image_fallback_first_of_number": (I, "An image given to the first printing of its number"),
     "image_fallback_first_of_product": (I, "An image given to the first printing of its product"),
     "printing_duplicate_merged": (I, "Duplicate printing rows merged into one"),

@@ -186,7 +186,6 @@ function gameplay(d) {
   }
   if (c.card_class_en || c.card_class_jp) kv.push(...row("Class", c.card_class_en || h("span", { class: "muted" }, "No English class"), c.card_class_jp ? [" ", jp(c.card_class_jp)] : null));
   if (c.deck_limit != null) kv.push(...row("Deck limit", String(c.deck_limit)));
-  if (c.block_icon) kv.push(...row("Block icon", c.block_icon));
   if (c.overclock_count_min != null) {
     kv.push(...row("Overclock", `${c.overclock_count_min}+ cores, +${c.overclock_bp_bonus} BP`, c.overclock_condition_jp ? [" ", jp(c.overclock_condition_jp)] : null));
   }
@@ -298,7 +297,7 @@ function printingsGroup(d) {
           ? h(
               "table",
               { class: "pr" },
-              h("thead", {}, h("tr", {}, ["Product", "Rarity", "Variant", "Detail / note"].map((t) => h("th", { class: t.startsWith("Detail") ? "jp-col" : "" }, t)))),
+              h("thead", {}, h("tr", {}, ["Product", "Rarity", "Variant", "Icon", "Detail / note"].map((t) => h("th", { class: t.startsWith("Detail") ? "jp-col" : "" }, t)))),
               h(
                 "tbody",
                 {},
@@ -309,6 +308,7 @@ function printingsGroup(d) {
                     h("td", {}, h("a", { href: `#/set/${p.productId}`, title: "Open the set view" }, h("span", { class: "mono" }, p.productCode || ""), " ", p.productName || h("span", { class: "muted" }, "No English name")), h("span", { class: "jp" }, " ", jp(p.productNameJp))),
                     h("td", {}, p.rarity || "–"),
                     h("td", {}, p.variant),
+                    h("td", {}, p.blockIcon || "–"),
                     h("td", { class: "jp-col" }, [p.detailJp, p.noteJp].filter(Boolean).map((t) => jp(t))),
                   ),
                 ),

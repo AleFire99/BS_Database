@@ -28,7 +28,7 @@ from bs_database.build.quality import (
     store_findings,
     write_report,
 )
-from bs_database.build.reader import Document, printings_by_number, read_documents
+from bs_database.build.reader import Document, read_documents
 from bs_database.glossary import Glossary, load_glossary
 from bs_database.ingest.cache import RawCache
 from bs_database.normalize.records import NORMALIZED_SCHEMA_VERSION
@@ -138,8 +138,7 @@ def _load_data(
 ) -> dict[str, int]:
     """Insert every data table (the order follows the foreign keys); return the image levels."""
     groups = group_entries(list(documents))
-    printings = printings_by_number(list(documents))
-    cards = load_cards(conn, lookups, warnings, groups, printings)
+    cards = load_cards(conn, lookups, warnings, groups)
     load_effects(conn, lookups, warnings, groups, cards)
     illustrators = {
         m.number: m.entry["text"]["illustrators"]

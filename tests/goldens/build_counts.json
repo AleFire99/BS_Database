@@ -54,7 +54,6 @@
     "variants": 4
   },
   "warnings": {
-    "block_icon_conflict": 11,
     "image_fallback_first_of_number": 20,
     "printing_duplicate_merged": 4,
     "product_name_folded": 4,

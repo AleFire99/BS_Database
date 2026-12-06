@@ -74,7 +74,7 @@ Ids are assigned in Python from sorted keys, never from the order of the input: 
 | Reading | `schema_version` major must be 1. A number in two documents, or one url twice, is an error. `_report.*` files are skipped. |
 | Cards | Several numbers share one card only when the hash of `name_jp`, gameplay, effects (position, levels, header, text), conditions and flavor is equal ([ADR 0004 amendment](../adr/0004-card-printing-identity.md#amendment-2026-11-21-63)). Merged entries must share the name. English names, credits and images are not in the key; the member with the smallest number supplies them. |
 | Card English | Two pairs per card (ADR 0012): `en_source_id`/`en_status_id` come from the entry and describe `name_en`; `flavor_en_source_id`/`flavor_en_status_id` come from the text record and describe `flavor_text_en`. A card without a text record has a `pending` flavor pair. `card_class_en` is read from the gameplay record when present (NULL otherwise). The effect `timing_en` is derived from the glossary (`timings.csv`, exact lookup, NULL when absent), so `card_effects.en_source_id`/`en_status_id` describe `text_en` only (ADR 0012 amendment). The condition English with their pairs (`fusion_conditions_en`, `fusion_en_source`, `fusion_en_status`, `summon_condition_en`, `summon_en_source`, `summon_en_status`) are read the same way; absent keys give NULL and `pending`. |
-| `cards.block_icon` | The icon of the first printing that has one (numbers sorted, page order); a card whose printings show different icons is counted as `block_icon_conflict` (follow-up [#131](https://github.com/AleFire99/BS_Database/issues/131) moves the icon to printings). |
+| `printings.block_icon` | The first non-null icon of the printing's merged rows (documents sorted by URL); two different non-null icons are counted as `printing_block_icon_conflict` ([#131](https://github.com/AleFire99/BS_Database/issues/131) moved the icon from `cards` to `printings`, schema 0.4.0). |
 | Colors, families | One row per distinct code; a value without a code is skipped with a warning. |
 | Symbols | One row per symbol: a symbol twice on a card (`神(青)神(白)`) gives one row with the counts summed and `variant_jp`, `color_jp` joined with `・` in page order. Reductions use the coded parts only. |
 | Levels | One row per level; a repeated level keeps the first. `cores` NULL for a conditional level (`<C2>`) is loaded as is. |
@@ -178,7 +178,7 @@ Loader warning kinds (the key is the finding id). In both tables "Full" is the c
 | `printing_number_unknown` | warning | A printing of a number with no card entry, skipped | 0 |
 | `image_without_printing` | warning | An image of a number without printings, skipped | 0 |
 | `source_page_without_raw_html` | warning | The raw HTML was not in the cache; the hash is of the normalized document | 0 |
-| `block_icon_conflict` | info | A card whose printings have different block icons ([#131](https://github.com/AleFire99/BS_Database/issues/131)) | 1,352 |
+| `printing_block_icon_conflict` | info | A printing whose merged rows have different block icons ([#131](https://github.com/AleFire99/BS_Database/issues/131)) | 0 |
 | `image_fallback_first_of_product` (L4), `image_fallback_first_of_number` (L5) | info | Weak image association | 3, 1,662 |
 | `printing_duplicate_merged` | info | Duplicate printing rows merged | 175 |
 | `product_name_folded` | info | A name-only row joined a product by its code | 69 |
