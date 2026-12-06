@@ -266,6 +266,7 @@ def _header_glossary() -> Glossary:
     ("header", "expected"),
     [
         ("Lv1・Lv2", "Lv1・Lv2"),
+        ("Lv1-2『このスピリットの召喚時』", "Lv1-2 『When this Spirit is summoned』"),
         ("『このスピリットの召喚時』", "『When this Spirit is summoned』"),
         ("Lv1・Lv2『このスピリットの召喚時』", "Lv1・Lv2 『When this Spirit is summoned』"),
         ("Lv2：フラッシュ『自分のアタックステップ』", "Lv2: Flash 『During your Attack Step』"),
