@@ -14,9 +14,10 @@ from bs_database.parsers.errors import ParseError
 
 log = logging.getLogger(__name__)
 
+_RANGE = "[-－〜～]"
 _BRACKET = r"【[^】]*】|《[^》]*》"
 _HEADER_RE = re.compile(
-    rf"^(?P<pre>(?:{_BRACKET})*)(?P<lv>Lv\d+(?:[・･]Lv\d+)*)?\s*[：:]?\s*"
+    rf"^(?P<pre>(?:{_BRACKET})*)(?P<lv>Lv\d+(?:{_RANGE}\d+|(?:[・･]Lv\d+)*))?\s*[：:]?\s*"
     rf"(?P<label>(?:メイン|フラッシュ))?[：:]?(?P<post>(?:{_BRACKET})*)"
     r"(?P<param>〔[^〕]*〕)?(?P<timing>『[^』]*』)?"
     rf"(?P<post2>(?:{_BRACKET})*)(?P<param2>〔[^〕]*〕)?$"
@@ -24,7 +25,8 @@ _HEADER_RE = re.compile(
 _PARAM_SEP_RE = re.compile("[：:]")
 _BRACKET_RE = re.compile(rf"({_BRACKET})")
 _LEVEL_SCOPE_RE = re.compile(r"Lv(\d+)")
-_LEVEL_LIKE_RE = re.compile(r"^Lv\d+(?:[・･：『【《]|$)")
+_LEVEL_RANGE_RE = re.compile(rf"^Lv(\d+){_RANGE}(\d+)$")
+_LEVEL_LIKE_RE = re.compile(rf"^Lv\d+(?:{_RANGE}\d+)?(?:[・･：『【《]|$)")
 _SYMBOL_PREFIX = "シンボル："
 _FLAVOR_PREFIX = "フレーバーテキスト："
 _ILLUSTRATOR = "イラスト"
@@ -115,7 +117,7 @@ def parse_body(
             match.group(g) for g in ("pre", "lv", "label", "post", "timing")
         ):
             close()
-            scope = tuple(int(n) for n in _LEVEL_SCOPE_RE.findall(match.group("lv") or ""))
+            scope = _scope(match.group("lv") or "")
             if any(n not in levels for n in scope):
                 log.warning(
                     "effect scope not in card levels: %s field=levels scope=%s levels=%s",
@@ -141,6 +143,14 @@ def parse_body(
             pending.lines.append(line)
     close()
     return tuple(effects), tuple(fusion), summon, overclock
+
+
+def _scope(lv: str) -> tuple[int, ...]:
+    """Levels of an ``Lv1・Lv2`` list or an ``Lv1-2`` range (every level from a to b)."""
+    ranged = _LEVEL_RANGE_RE.match(lv)
+    if ranged:
+        return tuple(range(int(ranged.group(1)), int(ranged.group(2)) + 1))
+    return tuple(int(n) for n in _LEVEL_SCOPE_RE.findall(lv))
 
 
 def split_trailer(lines: Sequence[str]) -> tuple[Sequence[str], Sequence[str]]:

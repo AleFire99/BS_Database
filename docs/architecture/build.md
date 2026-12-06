@@ -81,7 +81,7 @@ Ids are assigned in Python from sorted keys, never from the order of the input: 
 | Levels | One row per level; a repeated level keeps the first. `cores` NULL for a conditional level (`<C2>`) is loaded as is. |
 | Credits | `card_credits` of the first member: concept credits first with `role_jp = コンセプト`, then the other credits in page order. |
 | Brave / ultimate | `brave_details` (conditions joined by a line break, fusion bonus) and `ultimate_details` (summon condition) for cards of that type. |
-| Effect kind | `keyword_line` form gives `keyword_block`; label `メイン` gives `main`, `フラッシュ` gives `flash`; a header starting `【セット中】` gives `set_active`; a `header` with levels gives `level` with a timing and `constant` without; everything else `other`. `effect_kinds` is a constant of the code. On the full data 6,719 effects (about 20%) are `other` and have no `card_effect_levels` rows, including 48 whose text starts with a level such as `Lv1-2『召喚時』`; the normalizer does not parse that prefix yet ([#133](https://github.com/AleFire99/BS_Database/issues/133)). |
+| Effect kind | `keyword_line` form gives `keyword_block`; label `メイン` gives `main`, `フラッシュ` gives `flash`; a header starting `【セット中】` gives `set_active`; a `header` with levels gives `level` with a timing and `constant` without; everything else `other`. `effect_kinds` is a constant of the code. The parser splits a level range such as `Lv1-2『召喚時』` into the levels 1 and 2 (like `Lv1・Lv2`), so these effects get their `card_effect_levels` rows and the kind `level` or `constant` ([#133](https://github.com/AleFire99/BS_Database/issues/133)). On the full data 6,676 of 35,019 effects (19.1%) are `other`, down from 6,719 before #133. |
 | Effect keywords, levels | A keyword without a code is skipped; a keyword twice in one effect keeps the first; a level not on the card is skipped (all with a warning). |
 | Product key | The code; else a name used with exactly one code elsewhere takes that code (`product_name_folded`); else the name. |
 | Product merge | Name: most frequent (tie: sorted first). Type: most frequent non-null. Release date: earliest non-null. English name: most frequent. A product with no type at all gets `other` (`product_without_type`). `series` stays NULL. |
@@ -90,6 +90,14 @@ Ids are assigned in Python from sorted keys, never from the order of the input: 
 | Images | Each image goes to a printing of its number by a cascade: L0 the number has one printing; L1 the caption names one printing's product; L2 several printings of that product, the variant word of the caption (`シークレット`, `パラレル`, `フルアート`) picks one; L3 no product match, the variant word alone picks a unique printing; L4 first printing of the product (`normal` first); L5 first printing of the number (`normal` first). Several images of one printing and size get `position` 1, 2, ... in page order. |
 | Source pages | One row per document: `fetched_at` from the provenance, `parser_version` is the parsed schema version, `content_sha256` is the sha256 of the cached raw HTML (`RawCache`) or, when it is missing, of the normalized document (`source_page_without_raw_html`). Links to cards and products. |
 | `schema_meta` | One row ([ADR 0003](../adr/0003-naming-and-schema-versioning.md), [#121](https://github.com/AleFire99/BS_Database/issues/121)): `schema_version` from `PRAGMA user_version` (`major*10000+minor*100+patch`; 0.2.0 since #158); `data_version` from `--data-version`; `built_at` ISO 8601 UTC with `Z`; `source_snapshot` = `batspi <first>..<last fetched date>; <N> pages; normalized <schema>` from the documents' provenance; `generator` = the `bs_database` package version. |
+
+Remaining `other` effects by shape (full build after #133, 6,676 rows):
+
+| Shape | Rows |
+| --- | --- |
+| Plain block: rules text with no header (sentences, `〔…〕` condition lines, `◆` bullets, `(…)` reminders) | 5,753 |
+| Header with a timing and no level (for example `『このスピリットの召喚時』` on a card printed without levels) | 923 |
+| Header without level and without timing (keywords or label only) | 0 |
 
 ## Data with no column (dropped)
 
@@ -155,7 +163,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q041 | warning | A `machine` English text that keeps Japanese outside `【】《》〔〕『』「」` (bracketed Japanese is an unresolved span, allowed; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 28 |
 | Q042 | warning | More than 2% of the effect texts have the `failed` status (the `--strict` bar of `bsdb normalize`, ADR 0012 decision 9; one row, quiet at or below 2%; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
 | Q050 | info | An effect has no English text yet (ADR 0005, text first) | 185 |
-| Q051 | info | An `other` effect starts with `Lv` (not parsed, [#133](https://github.com/AleFire99/BS_Database/issues/133)) | 48 |
+| Q051 | info | An `other` effect starts with `Lv`: after [#133](https://github.com/AleFire99/BS_Database/issues/133) these are rules sentences such as `Lv1のスピリットすべて…`, not headers | 7 |
 | Q052 | info | A symbol colour is not one of the card colours | 35 |
 | Q053 | info | A printing has no image | 6,470 |
 | Q054 | info | A card has no image on any printing | 23 |
