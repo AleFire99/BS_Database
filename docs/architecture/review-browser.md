@@ -10,7 +10,7 @@ Corecheck is a static page that lets collaborators browse the built database, fi
 - sql.js 1.17.0 is vendored in `web/vendor/sql.js/` with its source and checksums ([VERSION.md](../../web/vendor/sql.js/VERSION.md)).
 - Every view carries the attribution text of [policy.md §4](../sources/policy.md#4-redistribution-and-attribution), the fan-project notice, a takedown link and the build date. The page is `noindex`.
 - No image file is stored anywhere. Thumbnails are hotlinked from batspi.com on demand, behind an opt-in and a kill switch (`IMAGES_ENABLED` in `web/js/config.js`).
-- The page refuses a database whose `schema_version` is not `EXPECTED_SCHEMA` (0.3.0).
+- The page refuses a database whose `schema_version` is not `EXPECTED_SCHEMA` (0.4.0).
 
 ## Flow
 
@@ -45,7 +45,7 @@ sequenceDiagram
     DB->>DB: gunzip with DecompressionStream
     DB->>SQL: new Database(bytes)
     DB->>SQL: SELECT from schema_meta
-    alt schema_version differs from 0.3.0
+    alt schema_version differs from 0.4.0
         DB-->>App: LoadError(schema)
         App-->>User: error state
     else matches
