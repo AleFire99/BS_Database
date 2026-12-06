@@ -27,7 +27,7 @@ export function loadCard(db, id) {
     db,
     `SELECT p.id, p.card_number_id AS numberId, n.number, p.product_id AS productId,
             pr.code AS productCode, pr.name_en AS productName, pr.name_jp AS productNameJp, pr.release_date AS released,
-            v.code AS variantCode, v.name AS variant, r.code AS rarity, p.illustrator,
+            v.code AS variantCode, v.name AS variant, r.code AS rarity, p.block_icon AS blockIcon, p.illustrator,
             p.detail_jp AS detailJp, p.note_jp AS noteJp
      FROM printings p
      JOIN card_numbers n ON n.id = p.card_number_id
