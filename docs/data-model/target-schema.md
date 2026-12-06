@@ -242,7 +242,6 @@ classDiagram
         name_en
         cost
         flavor_text_jp
-        block_icon
     }
     class CardNumber {
         number
@@ -313,7 +312,6 @@ erDiagram
         integer id PK
         text name_jp
         text name_en
-        text block_icon
         integer deck_limit
         integer reduction_plain
         integer overclock_count_min
@@ -332,6 +330,7 @@ erDiagram
         integer product_id FK
         integer variant_id FK
         integer rarity_id FK
+        text block_icon
         text illustrator
         text detail_jp
         text note_jp
@@ -378,7 +377,6 @@ The gameplay identity: one row per distinct card. Gameplay columns (type, cost) 
 | `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status of `name_en` only; defaults to `pending`. A card with a name but no flavor text is not `pending` here; read the flavor pair for the flavor. |
 | `flavor_en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `flavor_text_en`; NULL while there is no English flavor text ([ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md)). |
 | `flavor_en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status of `flavor_text_en`; defaults to `pending`. |
-| `block_icon` | TEXT | | Block icon (`12`, `A`, ...). Placed on the card by default; per card or per number is pending #9. |
 | `card_class_jp` | TEXT | | Class printed before the type (`契約`, `トークン`), literal Japanese ([ADR 0010](../adr/0010-parsed-schema-type-marks-levels-symbols-credits.md)). NULL when absent. |
 | `card_class_en` | TEXT | | English class (`Contract`, `Token`), filled from the `card_classes` glossary by normalize; plain text with no provenance column, as it is curated (`manual`, `reviewed`, ADR 0012 decision 8). NULL when absent. |
 | `type_mark_jp` | TEXT | | Mark printed after the type (`(禁止カード)`, `(光)`, `(闇)`), literal Japanese (ADR 0010). NULL when absent. |
@@ -430,6 +428,7 @@ One physical printing of a number in a product.
 | `product_id` | INTEGER | NOT NULL, FOREIGN KEY to `products.id` | |
 | `variant_id` | INTEGER | NOT NULL, FOREIGN KEY to `variants.id` | Defaults to the `normal` variant; NOT NULL because SQLite treats NULLs as distinct in UNIQUE. |
 | `rarity_id` | INTEGER | FOREIGN KEY to `rarities.id` | Nullable: distribution entries on batspi show no rarity (pending #9). |
+| `block_icon` | TEXT | | Block icon of the printing (`12`, `A`, ...), literal as printed on the page; NULL when absent (older entries, distributions). It varies per printing, not per card ([#131](https://github.com/AleFire99/BS_Database/issues/131), schema 0.4.0). Merged duplicate rows keep the first non-null icon. |
 | `illustrator` | TEXT | | Plain text for now; normalised later if needed. |
 | `detail_jp` | TEXT | | Detail text of the printing row on the page, literal Japanese. NULL when absent. Merged duplicate rows keep their distinct values joined with a newline. |
 | `note_jp` | TEXT | | Note of the printing row, literal Japanese. NULL when absent; merged like `detail_jp`. |
@@ -594,7 +593,7 @@ erDiagram
 
 ### cards (gameplay columns)
 
-Columns added by #30 to the identity table above (`name_jp`, `name_en` and `block_icon` are already described there).
+Columns added by #30 to the identity table above (`name_jp` and `name_en` are already described there).
 
 | Column | Type | Constraints | Notes |
 | --- | --- | --- | --- |
@@ -1339,7 +1338,7 @@ Lookup (`code` plus English `name`).
 
 Table constraint: `UNIQUE (printing_id, image_size_id, position)`. Storage, download and versioning of the files are decided in [#13](https://github.com/AleFire99/BS_Database/issues/13). A row says where an image is and where it came from; it does not require the file to be in the artefact.
 
-`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema was `0.2.0` from #158 (flavor provenance and `card_class_en`) and is `0.3.0` since #184.
+`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema was `0.2.0` from #158 (flavor provenance and `card_class_en`) was `0.3.0` from #184 and is `0.4.0` since #131 (`block_icon` moved from `cards` to `printings`).
 
 ### Worked example (BS72-007)
 
@@ -1409,7 +1408,7 @@ Summary of where this model departs from the sister project [BSS_app](https://gi
 
 The DDL and the static lookup seeds live in [`src/bs_database/schema.sql`](../../src/bs_database/schema.sql), the single source of truth ([ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md), [#119](https://github.com/AleFire99/BS_Database/issues/119)); this document no longer repeats it. `tests/test_schema_sql.py` checks that the table set equals the entities of the complete ER diagram. Notes on the choices:
 
-- `PRAGMA user_version = 300` is schema `0.3.0` (#184 added `quality_rules` and `findings`; #158 made it `0.2.0`; a breaking change in 0.x is a minor bump) under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
+- `PRAGMA user_version = 400` is schema `0.4.0` (#131 moved `block_icon` from `cards` to `printings`; #184 added `quality_rules` and `findings`; #158 made it `0.2.0`; a breaking change in 0.x is a minor bump) under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
 - Constraints are named `pk_`, `fk_`, `uq_`, `ck_` and `ix_` followed by `<table>_<cols>`. Primary keys are table constraints on an `INTEGER` column, which SQLite still treats as the rowid alias.
 - `en_status_id` and `variant_id` default to `1`; `schema.sql` seeds `pending` and `normal` with id 1. The other lookups (colors, card types, rarities, product types, families, keywords, symbols, further variants) are filled by the loader from `data/glossary`.
 - A foreign key in SQLite cannot check that a `card_levels` row belongs to the same card as the `card_effects` row, nor that a `brave_details` card has type `brave`; the build checks both.

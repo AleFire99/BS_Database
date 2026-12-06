@@ -71,18 +71,18 @@ The page says `<R> (SECRETあり)` and links two images, so the number has two p
 INSERT INTO products (id, code, name_jp, name_en, product_type_id, release_date, series, en_source_id, en_status_id) VALUES
     (1, 'BS72', '第1章：廻帰再醒', NULL, 1, '2025-05-17', '契約編：環', NULL, 1);
 
-INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id, block_icon) VALUES
+INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id) VALUES
     (3, 1, 4, '光爪の武芸者ヘルハウンド', NULL,
      'ルーの下に集った武芸者たちは、各々自慢の武器を携えている。その武器
 で戦うのは大型のスピリット。彼らの誉れはスピリットの討伐である。',
-     NULL, NULL, 1, NULL, 1, '12');
+     NULL, NULL, 1, NULL, 1);
 
 INSERT INTO card_numbers (id, number, card_id) VALUES
     (3, 'BS72-007', 3);
 
-INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, illustrator) VALUES
-    (5, 3, 1, 1, 2, '伊藤正市'),
-    (6, 3, 1, 2, NULL, '伊藤正市');
+INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, block_icon, illustrator) VALUES
+    (5, 3, 1, 1, 2, '12', '伊藤正市'),
+    (6, 3, 1, 2, NULL, '12', '伊藤正市');
 
 INSERT INTO printing_images (id, printing_id, image_size_id, path, source_url, sha256, width, height, mime_type) VALUES
     (1, 5, 1, '[PENDING #13] BS72-007-small', '/card/BS7/small/BS72-007.jpg', NULL, NULL, NULL, NULL),
@@ -136,18 +136,18 @@ A Nexus has no BP, so `battle_points` is NULL. The plain reduction `(2)` is reso
 INSERT INTO products (id, code, name_jp, name_en, product_type_id, release_date, series, en_source_id, en_status_id) VALUES
     (2, 'BS74', '第3章：覇極来臨', NULL, 1, '2025-11-22', '契約編：環', NULL, 1);
 
-INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id, block_icon) VALUES
+INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id) VALUES
     (1, 2, 3, 'ゼウスの雷火山', NULL,
      '噴火すると、周囲に雷火を落とすオリン随一の山。その有様は、
 ゼウスの怒りと揶揄される。　―『創世書記』神世界図125―',
-     NULL, NULL, 1, NULL, 1, '12');
+     NULL, NULL, 1, NULL, 1);
 
 INSERT INTO card_numbers (id, number, card_id) VALUES
     (1, 'BS72-069', 1);
 
-INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, illustrator) VALUES
-    (1, 1, 1, 1, 1, '藤原ひさし'),
-    (2, 1, 2, 3, 1, '平坂康也');
+INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, block_icon, illustrator) VALUES
+    (1, 1, 1, 1, 1, '12', '藤原ひさし'),
+    (2, 1, 2, 3, 1, NULL, '平坂康也');
 
 INSERT INTO card_colors (card_id, color_id) VALUES (1, 1);
 INSERT INTO card_symbols (card_id, symbol_id, count) VALUES (1, 1, 1);
@@ -193,15 +193,15 @@ The Magic card has no level line and no symbol line, so there are no `card_level
 INSERT INTO products (id, code, name_jp, name_en, product_type_id, release_date, series, en_source_id, en_status_id) VALUES
     (3, NULL, 'バトルスキーイベント提供記念品', NULL, 2, NULL, NULL, NULL, 1);
 
-INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id, block_icon) VALUES
-    (2, 3, 4, 'ジャベリンドロー', NULL, NULL, NULL, NULL, 1, NULL, 1, '12');
+INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id) VALUES
+    (2, 3, 4, 'ジャベリンドロー', NULL, NULL, NULL, NULL, 1, NULL, 1);
 
 INSERT INTO card_numbers (id, number, card_id) VALUES
     (2, 'BS72-075', 2);
 
-INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, illustrator) VALUES
-    (3, 2, 1, 1, 1, '高梨かりた'),
-    (4, 2, 3, 4, NULL, 'ikuyoan');
+INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, block_icon, illustrator) VALUES
+    (3, 2, 1, 1, 1, '12', '高梨かりた'),
+    (4, 2, 3, 4, NULL, NULL, 'ikuyoan');
 
 INSERT INTO card_colors (card_id, color_id) VALUES (2, 1);
 INSERT INTO card_reductions (card_id, symbol_id, count) VALUES (2, 1, 2);
@@ -245,14 +245,14 @@ No fixture exists for a Brave card. The only data is the **legacy database**: En
 INSERT INTO products (id, code, name_jp, name_en, product_type_id, release_date, series, en_source_id, en_status_id) VALUES
     (4, 'BS11', '[PENDING #9] BS11 name', NULL, 1, NULL, NULL, NULL, 1);
 
-INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id, block_icon) VALUES
-    (4, 4, 4, '[PENDING #9] BS11-051', 'Evil Fisher', NULL, NULL, 1, 2, NULL, 1, NULL);
+INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id) VALUES
+    (4, 4, 4, '[PENDING #9] BS11-051', 'Evil Fisher', NULL, NULL, 1, 2, NULL, 1);
 
 INSERT INTO card_numbers (id, number, card_id) VALUES
     (4, 'BS11-051', 4);
 
-INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, illustrator) VALUES
-    (7, 4, 4, 1, NULL, NULL);
+INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, block_icon, illustrator) VALUES
+    (7, 4, 4, 1, NULL, NULL, NULL);
 
 INSERT INTO card_colors (card_id, color_id) VALUES (4, 2);
 
@@ -275,14 +275,14 @@ Also legacy-only: English name `Ultimate Randolph`, cost 6, colour blue, familie
 INSERT INTO products (id, code, name_jp, name_en, product_type_id, release_date, series, en_source_id, en_status_id) VALUES
     (5, 'BS24', '[PENDING #9] BS24 name', NULL, 1, NULL, NULL, NULL, 1);
 
-INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id, block_icon) VALUES
-    (5, 5, 6, '[PENDING #9] BS24-078', 'Ultimate Randolph', NULL, NULL, 1, 2, NULL, 1, NULL);
+INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp, flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id) VALUES
+    (5, 5, 6, '[PENDING #9] BS24-078', 'Ultimate Randolph', NULL, NULL, 1, 2, NULL, 1);
 
 INSERT INTO card_numbers (id, number, card_id) VALUES
     (5, 'BS24-078', 5);
 
-INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, illustrator) VALUES
-    (8, 5, 5, 1, NULL, NULL);
+INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, block_icon, illustrator) VALUES
+    (8, 5, 5, 1, NULL, NULL, NULL);
 
 INSERT INTO card_colors (card_id, color_id) VALUES (5, 3);
 

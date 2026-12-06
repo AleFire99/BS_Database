@@ -277,7 +277,7 @@ Fields where no source gives a usable value, or only a derived or machine-transl
 | 7 | `products.code` | Absent for distributions and the wafer set (`set_wafer.html`); not printed on `set_bs01.html` and `set_bs52.html` | Derive from the number prefix where possible, otherwise null |
 | 8 | `products.release_date` | Absent for distributions (`バトスピショップバトル` @ `card_promo.html`); two date formats | Convert to ISO-8601, otherwise null |
 | 9 | `products.product_type_id`, `series` | Not fields on any page, only header text | Derive in the loader |
-| 10 | `cards.block_icon` | Printed per product and absent on older entries (`(BS01-001)` @ `card_spirit_bs01.html`); the target puts it on the card | Null when absent; whether it belongs to `printings` is for a later epic |
+| 10 | `printings.block_icon` | Printed per product and absent on older entries (`(BS01-001)` @ `card_spirit_bs01.html`); the target puts it on the printing since #131 | Null when absent |
 | 11 | `symbols` seed | Glyphs `極` (`シンボル：極` @ `card_ultimate.html`), `全` (`6(全1極3)` @ `card_ultimate.html`), `EX赤` (`シンボル：EX赤` @ `card_magic_flash.html`) and `なし` are not in the planned list `red`..`god` | Later epic: extend the seed in #12; `全` is a wildcard in reductions, not an icon |
 | 12 | `card_reductions` for plain `(N)` on a multicolour card | The own-colour rule is untested: no multicolour card with a plain number is in the fixtures | Later epic: check with a wider sample in #10 |
 | 13 | `card_symbols.count` | A doubled glyph was not seen (`シンボル：緑青` @ `card_flip.html` is two symbols) | Derive 1 per glyph and re-check in #10 |
