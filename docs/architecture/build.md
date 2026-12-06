@@ -178,7 +178,7 @@ Loader warning kinds (the key is the finding id). In both tables "Full" is the c
 | `printing_number_unknown` | warning | A printing of a number with no card entry, skipped | 0 |
 | `image_without_printing` | warning | An image of a number without printings, skipped | 0 |
 | `source_page_without_raw_html` | warning | The raw HTML was not in the cache; the hash is of the normalized document | 0 |
-| `printing_block_icon_conflict` | info | A printing whose merged rows have different block icons ([#131](https://github.com/AleFire99/BS_Database/issues/131)) | n/a (counted at the next full build) |
+| `printing_block_icon_conflict` | info | A printing whose merged rows have different block icons ([#131](https://github.com/AleFire99/BS_Database/issues/131)) | 0 |
 | `image_fallback_first_of_product` (L4), `image_fallback_first_of_number` (L5) | info | Weak image association | 3, 1,662 |
 | `printing_duplicate_merged` | info | Duplicate printing rows merged | 175 |
 | `product_name_folded` | info | A name-only row joined a product by its code | 69 |
