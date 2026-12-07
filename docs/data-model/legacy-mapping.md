@@ -151,7 +151,7 @@ Target tables and columns with no legacy source. Grouped by the work item that m
 
 ### Needs #13 images
 
-- `printing_images.path`, `sha256`, `width`, `height`, `mime_type` (the legacy DB has only a path string to files that are not in the repository)
+- `printing_images.path`, `sha256`, `width`, `height`, `mime_type` (dropped in #209; the legacy DB has only a path string to files that are not in the repository)
 - `image_sizes` seed (`small`, `large`)
 
 ### Derived by the loader (#12)

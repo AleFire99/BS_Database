@@ -312,6 +312,14 @@ def build(
         bool,
         typer.Option("--strict", help="Fail the build on quality warnings too (not on info)."),
     ] = False,
+    image_check: Annotated[
+        Path | None,
+        typer.Option(
+            "--image-check",
+            help="Image link check report whose dead URLs rule Q043 lists "
+            "(default: <images dir>/check.json when it exists).",
+        ),
+    ] = None,
 ) -> None:
     """Build the SQLite database from data/normalized and the glossary (replaces the file).
 
@@ -321,6 +329,8 @@ def build(
     <db-stem>.build_report.json and .md next to the database either way.
     """
     settings = _settings(ctx)
+    if image_check is None and (settings.images_dir / "check.json").is_file():
+        image_check = settings.images_dir / "check.json"
     if built_at is not None:
         try:
             datetime.fromisoformat(built_at)
@@ -335,6 +345,7 @@ def build(
             built_at=built_at,
             data_version=data_version,
             strict=strict,
+            image_check=image_check,
         )
     except GlossaryError as exc:
         typer.echo(f"error: invalid glossary in {settings.glossary_dir}:\n{exc}", err=True)

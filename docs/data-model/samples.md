@@ -84,11 +84,11 @@ INSERT INTO printings (id, card_number_id, product_id, variant_id, rarity_id, bl
     (5, 3, 1, 1, 2, '12', '伊藤正市'),
     (6, 3, 1, 2, NULL, '12', '伊藤正市');
 
-INSERT INTO printing_images (id, printing_id, image_size_id, path, source_url, sha256, width, height, mime_type) VALUES
-    (1, 5, 1, '[PENDING #13] BS72-007-small', '/card/BS7/small/BS72-007.jpg', NULL, NULL, NULL, NULL),
-    (2, 5, 2, '[PENDING #13] BS72-007-large', '/card/BS7/BS72-007.jpg', NULL, NULL, NULL, NULL),
-    (3, 6, 1, '[PENDING #13] BS72-007-2-small', '/card/BS7/small/BS72-007-2.jpg', NULL, NULL, NULL, NULL),
-    (4, 6, 2, '[PENDING #13] BS72-007-2-large', '/card/BS7/BS72-007-2.jpg', NULL, NULL, NULL, NULL);
+INSERT INTO printing_images (id, printing_id, image_size_id, source_url) VALUES
+    (1, 5, 1, '/card/BS7/small/BS72-007.jpg'),
+    (2, 5, 2, '/card/BS7/BS72-007.jpg'),
+    (3, 6, 1, '/card/BS7/small/BS72-007-2.jpg'),
+    (4, 6, 2, '/card/BS7/BS72-007-2.jpg');
 
 INSERT INTO card_colors (card_id, color_id) VALUES (3, 1);
 INSERT INTO card_symbols (card_id, symbol_id, count) VALUES (3, 1, 1);
@@ -308,5 +308,4 @@ INSERT INTO ultimate_details (card_id, summon_condition_jp, summon_condition_en,
 | `products.name_jp` of BS11 and BS24 | `[PENDING #9] <code> name` | Product names from the set pages. |
 | `brave_details`, `ultimate_details` | NULL fields | Fusion and summon condition formats. |
 | BS11-051 and BS24-078 effects, symbols, reductions, rarity, illustrator | no rows or NULL | Brave and Ultimate page format. |
-| `printing_images.path` | `[PENDING #13] ...` | File layout, decided in #13. |
 | Secret printing rarity of BS72-007 | NULL | Rarity code of the secret variant. |

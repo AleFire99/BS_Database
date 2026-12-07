@@ -363,7 +363,7 @@ The review browser hotlinks these URLs on its card detail view only ([ADR 0013](
 | `<file>` | The card number, plus an optional suffix `-<n>` for a further print of the same number | `BS72-007-2.jpg` |
 | Flip card faces | The face letter without brackets, after the number and before `-<n>` | `BS52-TX01A.jpg`, `BS52-TX01B-2.jpg` |
 
-The `<dir>` rule was derived from 165 distinct full-size image paths on the sampled pages (`BS0`, `BS1`, `BS2`, `BS3`, `BS4`, `BS5`, `BS6`, `BS7`, `BSC`, `CB0` to `CB3`, `SD`, `ETC`, `26R`). It was not tested for `LM`, `PB`, `PX`, `SJ`, `KA`, `KF`, `GX`, `BSCO`, `BSH`, `EXG` numbers.
+The `<dir>` rule was derived from 165 distinct full-size image paths on the sampled pages (`BS0`, `BS1`, `BS2`, `BS3`, `BS4`, `BS5`, `BS6`, `BS7`, `BSC`, `CB0` to `CB3`, `SD`, `ETC`, `26R`). It was not tested for `LM`, `PB`, `PX`, `SJ`, `KA`, `KF`, `GX`, `BSCO`, `BSH`, `EXG` numbers. The full build of [#209](https://github.com/AleFire99/BS_Database/issues/209) shows that these numbers use `ETC` (`LM`, `PB`, `PX`, `SJ`, `KA`, `KF`, `GX`, `EXG`) or `BSC` (`BSCO`, `BSH`), and the pilot link check found every sampled URL of those folders alive ([images.md](../architecture/images.md#pilot-results)).
 
 The image paths are relative to the site root in the gallery markup. The `<a>` target is the full image and the nested `<img>` the thumbnail.
 

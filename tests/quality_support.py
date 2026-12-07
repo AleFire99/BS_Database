@@ -6,6 +6,7 @@ mutation and checks that exactly the rule under test starts to fire.
 
 import sqlite3
 
+from bs_database.build.quality.image_check import ensure_table
 from bs_database.schema import load_schema_sql
 
 CLEAN_SQL = """
@@ -58,5 +59,6 @@ def clean_db() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:", isolation_level=None)
     conn.executescript(load_schema_sql())
     conn.executescript(CLEAN_SQL.replace("{sha}", "a" * 64))
+    ensure_table(conn)
     conn.execute("PRAGMA foreign_keys = OFF")  # mutations may break references on purpose
     return conn

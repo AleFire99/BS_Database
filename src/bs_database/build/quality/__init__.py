@@ -1,5 +1,10 @@
 """Quality rules, loader-warning severities and the build report (#122)."""
 
+from bs_database.build.quality.image_check import (
+    ImageCheckError,
+    ImageCheckInfo,
+    load_image_check,
+)
 from bs_database.build.quality.loader import LOADER_KINDS, loader_findings
 from bs_database.build.quality.model import Finding, FindingRow, Rule, Severity
 from bs_database.build.quality.report import (
@@ -20,11 +25,14 @@ __all__ = [
     "LOADER_KINDS",
     "RULES",
     "Finding",
+    "ImageCheckError",
+    "ImageCheckInfo",
     "FindingRow",
     "Rule",
     "Severity",
     "build_quality_report",
     "failing",
+    "load_image_check",
     "loader_findings",
     "render_json",
     "render_markdown",

@@ -219,19 +219,12 @@ CREATE TABLE printing_images (
     printing_id INTEGER NOT NULL,
     image_size_id INTEGER NOT NULL,
     position INTEGER NOT NULL DEFAULT 1,
-    path TEXT,
     source_url TEXT NOT NULL,
-    sha256 TEXT,
-    width INTEGER,
-    height INTEGER,
-    mime_type TEXT,
     CONSTRAINT pk_printing_images_id PRIMARY KEY (id),
     CONSTRAINT uq_printing_images_printing_id_image_size_id_position UNIQUE (printing_id, image_size_id, position),
     CONSTRAINT fk_printing_images_printing_id FOREIGN KEY (printing_id) REFERENCES printings (id),
     CONSTRAINT fk_printing_images_image_size_id FOREIGN KEY (image_size_id) REFERENCES image_sizes (id),
-    CONSTRAINT ck_printing_images_position CHECK (position >= 1),
-    CONSTRAINT ck_printing_images_width CHECK (width > 0),
-    CONSTRAINT ck_printing_images_height CHECK (height > 0)
+    CONSTRAINT ck_printing_images_position CHECK (position >= 1)
 );
 CREATE INDEX ix_printing_images_image_size_id ON printing_images (image_size_id);
 

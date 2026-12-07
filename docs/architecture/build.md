@@ -10,6 +10,7 @@ uv run bsdb build [--out PATH] [--built-at ISO8601] [--data-version TAG] [--stri
 - `--built-at` fixes `schema_meta.built_at`, so two builds of the same data are byte-identical.
 - `--data-version` sets `schema_meta.data_version`, the release tag of the data (default `dev`; a release passes `vX.Y.Z`).
 - It reads `BSDB_NORMALIZED_DIR`, `BSDB_GLOSSARY_DIR` and, for the page hashes, `BSDB_CACHE_DIR`. It makes no network request.
+- `--image-check PATH` loads a `check.json` of [`bsdb images check`](images.md) for rule Q043 (default: `<BSDB_IMAGES_DIR>/check.json` when it exists, else none); an unreadable file fails the build. See [Build integration](images.md#build-integration).
 - `--strict` also fails the build on quality warnings (info never fails).
 - It prints the rows per table, the image association levels and a quality summary, and writes the [build report](#build-report) next to the database.
 - Exit code 0 on success (warnings and info do not change it), 1 when the build fails: no normalized pages, invalid glossary, a page of another schema major version, a number in two pages, a quality error (a rule of severity `error`, including a foreign key violation, rule Q001), or a quality warning under `--strict`. The old output file is then untouched.
@@ -162,6 +163,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q040 | warning | A printing detail or note has an empty `「」` or a `<X>` rarity mark left in it ([#144](https://github.com/AleFire99/BS_Database/issues/144); the 2 real rows print a `<6>` icon in prose and text after the rarity) | 2 |
 | Q041 | warning | A `machine` English text that keeps Japanese outside `【】《》〔〕『』「」` (bracketed Japanese is an unresolved span, allowed; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 28 |
 | Q042 | warning | More than 2% of the effect texts have the `failed` status (the `--strict` bar of `bsdb normalize`, ADR 0012 decision 9; one row, quiet at or below 2%; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
+| Q043 | warning | An image URL that `bsdb images check` found dead (`not_found` or `not_image`); one row per `printing_images` row, entity kind `printing_image`. Needs a check report (`--image-check`); without one the rule has no rows ([#209](https://github.com/AleFire99/BS_Database/issues/209)) | not run |
 | Q050 | info | An effect has no English text yet (ADR 0005, text first) | 185 |
 | Q051 | info | An `other` effect starts with `Lv`: after [#133](https://github.com/AleFire99/BS_Database/issues/133) these are rules sentences such as `Lv1のスピリットすべて…`, not headers | 7 |
 | Q052 | info | A symbol colour is not one of the card colours | 35 |
@@ -205,7 +207,7 @@ Every rule query returns exactly four columns, in this order:
 | Column | Content |
 | --- | --- |
 | `example` | The short text of the report examples (whitespace collapsed). |
-| `entity_kind` | `card`, `effect`, `card_number`, `printing`, `card_level`, `product`, `family`, `keyword` or `source_page`; NULL for an aggregate row (Q042, the `schema_meta` row of Q019, and Q001, whose rows are mixed tables). |
+| `entity_kind` | `card`, `effect`, `card_number`, `printing`, `printing_image`, `card_level`, `product`, `family`, `keyword` or `source_page`; NULL for an aggregate row (Q042, the `schema_meta` row of Q019, and Q001, whose rows are mixed tables). |
 | `entity_id` | The primary key of that entity (the `card_numbers` id for `card_number`); NULL when no single entity is meant (aggregates, and the duplicated product names of Q023). |
 | `card_id` | The card the finding belongs to when there is one (through numbers, printings, effects or levels), else NULL. |
 
@@ -226,6 +228,7 @@ JSON (`schema_version` `1.0.0`):
 | `summary` | Per severity (`error`, `warning`, `info`): `findings` (distinct ids) and `occurrences` |
 | `findings` | List of `id`, `severity`, `origin` (`rule` or `loader`), `title`, `count`, `examples` (up to 3) |
 | `tables` | Rows per table |
+| `image_check` | Only when a check report was used: `path`, `checked_at` (from the file) and `results` (number of URLs) |
 
 The report has no translation coverage key. Coverage of the English texts is in the normalize report (`translation.texts`, see [normalization.md](normalization.md#report)); on the build side Q042 warns when more than 2% of the effect texts are `failed`, Q041 flags machine texts that kept Japanese and Q050 counts the effects with no English yet.
 
