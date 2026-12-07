@@ -53,6 +53,12 @@ URLs are grouped by the `card/<dir>/` path segment (17 dirs: `BSC`, `BS0` to `BS
 
 `stopped` exists only when the run ended early. The file is written atomically (temporary file, then rename).
 
+## Build integration
+
+[#209](https://github.com/AleFire99/BS_Database/issues/209). `printing_images` keeps only `id`, `printing_id`, `image_size_id`, `position` and `source_url`: the columns `path`, `sha256`, `width`, `height` and `mime_type` were always NULL and are dropped.
+
+`bsdb build --image-check PATH` (default `<BSDB_IMAGES_DIR>/check.json` when that file exists) loads the `results` of a check report into a temporary table (`temp.image_check`, not in `schema.sql`, never in the shipped database). Rule Q043 (warning) then lists every `printing_images` row whose `source_url` has the outcome `not_found` or `not_image`, with entity kind `printing_image`. Without a report the table is empty and the rule has no rows. The build report records the file used (`image_check`: path, `checked_at`, number of results). Only the checked sample can be flagged: URLs not in the report are not judged.
+
 ## Pilot results
 
 TBD (#209).
