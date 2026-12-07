@@ -47,7 +47,9 @@ Reading of the rules:
 - `/index.php/` disallows path-style URLs (`/index.php/<something>`). The normal pattern `/index.php?<name>` has a `?` after `php`, so it is not matched.
 - Four named crawlers are disallowed from the whole site. This project is not one of them, but it should not send their user agent strings.
 - The `Sitemap` line points to the PukiWiki RSS feed of recent changes (`cmd=rss`). It is not a full sitemap.
-- The file sets no `Crawl-delay`.
+- The file sets no `Crawl-delay` (2026-11-14).
+
+**Update 2026-12-07 ([#207](https://github.com/AleFire99/BS_Database/issues/207)).** The live file has changed. The `*` group now also disallows the PukiWiki action URLs (`/index.php?cmd=`, `/index.php?plugin=`, `/*?*cmd=`, `/*?*plugin=`, already on the deny list), allows `/index.php?cmd=rss&ver=2.0`, and sets **`Crawl-delay: 10`**. bingbot is no longer disallowed, and the other named crawlers still are. The client waits the larger of `request_delay` and the `Crawl-delay` ([policy.md §3.2](policy.md#32-rate-and-volume)). These rules sit after blank lines and comments, which Python 3.12's `urllib.robotparser` treats as the end of the group, so `crawl_delay` in [ingest/policy.py](../../src/bs_database/ingest/policy.py) reads the delay by RFC 9309 groups instead.
 
 ### Licence and terms (risk, not a decision)
 
