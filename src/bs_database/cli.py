@@ -2,6 +2,8 @@
 
 import logging
 import re
+import sqlite3
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,6 +20,7 @@ from bs_database.build import (
 )
 from bs_database.build.quality import Finding, Severity
 from bs_database.glossary import GlossaryError, load_glossary
+from bs_database.images import run_check, sample_urls, write_check_report
 from bs_database.ingest.cache import CachedFetcher, RawCache
 from bs_database.ingest.fandom import FandomApi
 from bs_database.ingest.http import HttpClient
@@ -47,6 +50,9 @@ app = typer.Typer(no_args_is_help=True, help="bsdb: Battle Spirits card database
 
 glossary_app = typer.Typer(no_args_is_help=True, help="Glossary curation tools.")
 app.add_typer(glossary_app, name="glossary")
+
+images_app = typer.Typer(no_args_is_help=True, help="Image link tools (no image is downloaded).")
+app.add_typer(images_app, name="images")
 
 
 def _version_callback(value: bool) -> None:
@@ -421,3 +427,69 @@ def scrape(
     typer.echo(render(report))
     if report.exit_code:
         raise typer.Exit(report.exit_code)
+
+
+@images_app.command("check")
+def images_check(
+    ctx: typer.Context,
+    db: Annotated[
+        Path | None, typer.Option("--db", help="Built database (default: BSDB_DB_PATH).")
+    ] = None,
+    sample: Annotated[int, typer.Option("--sample", min=1, help="URLs to check.")] = 300,
+    size: Annotated[str, typer.Option("--size", help="Image size: large, small or all.")] = "large",
+    prefix: Annotated[
+        str | None, typer.Option("--prefix", help="Only this card/<dir> (BS01, SD, 26R...).")
+    ] = None,
+    seed: Annotated[int, typer.Option("--seed", help="Sampling seed.")] = 0,
+    out: Annotated[
+        Path | None, typer.Option("--out", help="Report path (default: data/images/check.json).")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the sample and time estimate, send nothing.")
+    ] = False,
+) -> None:
+    """Send HEAD requests to a stratified sample of image URLs; no image bytes are kept.
+
+    Writes check.json (also when the run stops early; the exit code is then 1).
+    """
+    settings = _settings(ctx)
+    if size not in ("large", "small", "all"):
+        raise typer.BadParameter("must be large, small or all", param_hint="--size")
+    db_path = db or settings.db_path
+    if not db_path.is_file():
+        typer.echo(f"error: database not found: {db_path}", err=True)
+        raise typer.Exit(1)
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        items = sample_urls(conn, n=sample, size=size, prefix=prefix, seed=seed)
+    finally:
+        conn.close()
+    if not items:
+        typer.echo("error: no image URLs match", err=True)
+        raise typer.Exit(1)
+    per_dir = Counter(item.dir for item in items)
+    if dry_run:
+        for name, count in sorted(per_dir.items()):
+            typer.echo(f"{name:<6} {count:>5}")
+        delay = max(settings.request_delay, 10.0)
+        typer.echo(
+            f"{len(items)} URLs, about {len(items) * delay / 60:.0f} min at {delay:g} s "
+            "(robots.txt Crawl-delay not read yet); nothing sent"
+        )
+        return
+    client = _build_http_client(settings)
+    report = run_check(client, items, db=str(db_path), size=size)
+    target = out or settings.images_dir / "check.json"
+    write_check_report(report, target)
+    typer.echo(
+        f"{'dir':<6} {'checked':>7} {'ok':>5} {'not_found':>9} {'not_image':>9} {'error':>5}"
+    )
+    for name, c in report["summary"].items():
+        typer.echo(
+            f"{name:<6} {c['checked']:>7} {c['ok']:>5} {c['not_found']:>9} "
+            f"{c['not_image']:>9} {c['error']:>5}"
+        )
+    typer.echo(f"Wrote {target}")
+    if "stopped" in report:
+        typer.echo(f"stopped: {report['stopped']}", err=True)
+        raise typer.Exit(1)
