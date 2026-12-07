@@ -1326,12 +1326,7 @@ erDiagram
         integer printing_id FK
         integer image_size_id FK
         integer position
-        text path
         text source_url
-        text sha256
-        integer width
-        integer height
-        text mime_type
     }
 ```
 
@@ -1353,14 +1348,9 @@ Lookup (`code` plus English `name`).
 | `printing_id` | INTEGER | NOT NULL, FOREIGN KEY to `printings.id` | |
 | `image_size_id` | INTEGER | NOT NULL, FOREIGN KEY to `image_sizes.id` | Size of the file. |
 | `position` | INTEGER | NOT NULL, DEFAULT 1, CHECK `position` >= 1 | Order of the images of one printing and size (1 = first). batspi shows several images per printing; the build numbers them in page order (#120). |
-| `path` | TEXT | | Path relative to the release artefact. NULL while images are not stored or redistributed ([ADR 0006](../adr/0006-scraping-and-redistribution-policy.md): URL only); the layout is decided in [#13](https://github.com/AleFire99/BS_Database/issues/13). |
-| `source_url` | TEXT | NOT NULL | Where the file was downloaded from. |
-| `sha256` | TEXT | | Hash of the file; NULL until downloaded. |
-| `width` | INTEGER | CHECK `width` > 0 | Pixels; NULL until downloaded (not read from the page). Pending #9. |
-| `height` | INTEGER | CHECK `height` > 0 | Pixels; NULL until downloaded. Pending #9. |
-| `mime_type` | TEXT | | e.g. `image/jpeg`; NULL until downloaded. |
+| `source_url` | TEXT | NOT NULL | Where the image is, as linked by the card page. No file is downloaded or stored ([ADR 0015](../adr/0015-image-links-checked-by-sample-no-local-images.md)); the columns `path`, `sha256`, `width`, `height` and `mime_type` were dropped in #209. |
 
-Table constraint: `UNIQUE (printing_id, image_size_id, position)`. Storage, download and versioning of the files are decided in [#13](https://github.com/AleFire99/BS_Database/issues/13). A row says where an image is and where it came from; it does not require the file to be in the artefact.
+Table constraint: `UNIQUE (printing_id, image_size_id, position)`. A row says where an image is; the file is never in the artefact.
 
 `position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema was `0.2.0` from #158 (flavor provenance and `card_class_en`) was `0.3.0` from #184 and is `0.4.0` since #131 (`block_icon` moved from `cards` to `printings`).
 
