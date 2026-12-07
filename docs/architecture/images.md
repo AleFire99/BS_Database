@@ -61,4 +61,21 @@ URLs are grouped by the `card/<dir>/` path segment (17 dirs: `BSC`, `BS0` to `BS
 
 ## Pilot results
 
-TBD (#209).
+The first live run ([#209](https://github.com/AleFire99/BS_Database/issues/209), 2026-12-07, finished 09:36 UTC) checked the default sample: 300 `large` URLs from the full local build (41,234 image rows), at least 5 from each of the 17 folders.
+
+| Folder | Checked | ok | Folder | Checked | ok |
+| --- | ---: | ---: | --- | ---: | ---: |
+| `26R` | 6 | 6 | `BSC` | 35 | 35 |
+| `BS0` | 20 | 20 | `CB0` | 14 | 14 |
+| `BS1` | 22 | 22 | `CB1` | 14 | 14 |
+| `BS2` | 18 | 18 | `CB2` | 13 | 13 |
+| `BS3` | 21 | 21 | `CB3` | 10 | 10 |
+| `BS4` | 23 | 23 | `CBX` | 5 | 5 |
+| `BS5` | 23 | 23 | `ETC` | 21 | 21 |
+| `BS6` | 20 | 20 | `SD` | 20 | 20 |
+| `BS7` | 15 | 15 | | | |
+
+- **Every URL is `ok`**: status 200, `image/jpeg`. No `not_found`, `not_image` or `error` outcome, so no folder needs a fix. The URLs come from batspi's own gallery markup, not from a rule of ours, which explains the clean result. The `<dir>` prefixes that `batspi.md` §7 lists as untested (`LM`, `PB`, `PX` and others) do not occur as folders: their images sit under the 17 folders above.
+- **Pacing**: the client read `Crawl-delay: 10` and the run took about 52 min. batspi closed the connection 3 times (`RemoteDisconnected`), and each request succeeded on its first retry after 5 s. No 403 and no challenge page.
+- **Size**: a `large` image is 38–142 KB (mean 84 KB, from `Content-Length`). A local mirror of the 20,617 `large` images would take about 1.7 GB and about 57 h at 10 s, which supports [ADR 0015](../adr/0015-image-links-checked-by-sample-no-local-images.md).
+- **Build**: the full build with this report gives Q043 = 0.
