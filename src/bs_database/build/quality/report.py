@@ -42,6 +42,7 @@ def build_quality_report(
     tables: Mapping[str, int],
     *,
     strict: bool,
+    image_check: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The report as JSON-ready data."""
     ordered = sort_findings(findings)
@@ -52,7 +53,7 @@ def build_quality_report(
         }
         for s in SEVERITIES
     }
-    return {
+    report: dict[str, Any] = {
         "schema_version": REPORT_SCHEMA_VERSION,
         "database": out.name,
         "strict": strict,
@@ -71,6 +72,9 @@ def build_quality_report(
         ],
         "tables": dict(sorted(tables.items())),
     }
+    if image_check is not None:  # only when a check report fed rule Q043 (#209)
+        report["image_check"] = dict(image_check)
+    return report
 
 
 def render_json(report: Mapping[str, Any]) -> str:
@@ -96,6 +100,13 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     for severity, counts in report["summary"].items():
         lines.append(f"| {severity} | {counts['findings']} | {counts['occurrences']} |")
     lines.append("")
+    check = report.get("image_check")
+    if check is not None:
+        lines += [
+            f"Image check report: `{_cell(check['path'])}` (checked at {check['checked_at']}, "
+            f"{check['results']} URLs).",
+            "",
+        ]
     if not report["findings"]:
         return "\n".join([*lines, "No findings.", ""])
     lines += [
