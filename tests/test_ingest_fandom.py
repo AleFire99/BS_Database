@@ -48,6 +48,11 @@ class FakeTransport:
         assert isinstance(item, HttpResponse)
         return item
 
+    def head(
+        self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
+    ) -> HttpResponse:
+        raise AssertionError("HEAD is not used here")
+
 
 def ok(data: object) -> HttpResponse:
     return HttpResponse(200, {}, json.dumps(data).encode())

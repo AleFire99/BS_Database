@@ -9,9 +9,9 @@ import logging
 import re
 import time
 import urllib.robotparser
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 import requests
 
@@ -74,6 +74,10 @@ class Transport(Protocol):
         self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
     ) -> HttpResponse: ...
 
+    def head(
+        self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
+    ) -> HttpResponse: ...
+
 
 class Clock(Protocol):
     def monotonic(self) -> float: ...
@@ -102,15 +106,34 @@ class RequestsTransport:
             resp = self._session.get(
                 url, headers=dict(headers), timeout=timeout, allow_redirects=False
             )
-        except requests.Timeout as exc:
-            raise TransportError(str(exc), timeout=True) from exc
-        except (
-            requests.ConnectionError,
-            requests.exceptions.ChunkedEncodingError,
-            requests.exceptions.ContentDecodingError,
-        ) as exc:
-            raise TransportError(str(exc)) from exc
+        except requests.RequestException as exc:
+            raise _transport_error(exc) from exc
         return HttpResponse(resp.status_code, dict(resp.headers), resp.content)
+
+    def head(
+        self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
+    ) -> HttpResponse:
+        """HEAD that follows redirects (image links); never reads a body."""
+        try:
+            resp = self._session.head(
+                url, headers=dict(headers), timeout=timeout, allow_redirects=True
+            )
+        except requests.RequestException as exc:
+            raise _transport_error(exc) from exc
+        return HttpResponse(resp.status_code, dict(resp.headers), b"")
+
+
+def _transport_error(exc: requests.RequestException) -> TransportError:
+    if isinstance(exc, requests.Timeout):
+        return TransportError(str(exc), timeout=True)
+    if isinstance(
+        exc,
+        requests.ConnectionError
+        | requests.exceptions.ChunkedEncodingError
+        | requests.exceptions.ContentDecodingError,
+    ):
+        return TransportError(str(exc))
+    raise exc
 
 
 @dataclass(frozen=True)
@@ -132,6 +155,26 @@ class Skipped:
     url: str
     reason: str
     status: int | None = None
+
+
+@dataclass(frozen=True)
+class Checked:
+    """The answer to a HEAD (or ranged GET) request for a URL; no body is kept."""
+
+    url: str
+    status: int
+    content_type: str | None
+    content_length: int | None
+
+
+_T = TypeVar("_T")
+
+
+def _header(resp: HttpResponse, name: str) -> str | None:
+    for key, value in resp.headers.items():
+        if key.lower() == name:
+            return value
+    return None
 
 
 class Fetcher(Protocol):
@@ -161,7 +204,9 @@ class HttpClient:
         self._delay = settings.request_delay
         self.requests_made = 0
 
-    def _request(self, url: str) -> HttpResponse:
+    def _request(
+        self, url: str, *, method: str = "GET", extra_headers: Mapping[str, str] | None = None
+    ) -> HttpResponse:
         """One paced, budgeted, network request. Raises ``TransportError`` on failure."""
         if self.requests_made >= self._settings.max_requests:
             raise BudgetExhausted(f"request budget of {self._settings.max_requests} used up")
@@ -171,9 +216,10 @@ class HttpClient:
                 self._clock.sleep(wait)
         self.requests_made += 1
         try:
-            return self._transport.get(
+            send = self._transport.head if method == "HEAD" else self._transport.get
+            return send(
                 url,
-                headers={"User-Agent": self._settings.user_agent},
+                headers={"User-Agent": self._settings.user_agent, **(extra_headers or {})},
                 timeout=(self._settings.connect_timeout, self._settings.read_timeout),
             )
         finally:
@@ -249,23 +295,25 @@ class HttpClient:
             return Skipped(url, f"disallowed: {exc}")
         return None
 
-    def fetch(self, url: str) -> Fetched | Skipped:
-        """Gate, then fetch with retries; may raise ``Blocked``, ``RetryAfterTooLong``, etc."""
-        if (skipped := self.allowed(url)) is not None:
-            return skipped
+    def _retrying(
+        self,
+        url: str,
+        send: Callable[[], HttpResponse],
+        handle: Callable[[HttpResponse], _T | Skipped | None],
+    ) -> _T | Skipped:
+        """Retry loop shared by ``fetch`` and ``check``.
+
+        ``handle`` returns the final result, raises a ``StopRun``, or returns ``None`` when the
+        response status is retryable.
+        """
         for attempt in range(len(self._backoff) + 1):
             try:
-                resp = self._request(url)
+                resp = send()
             except TransportError as exc:
                 reason, status, retry_after = f"{TRANSPORT_ERROR_REASON}: {exc}", None, None
             else:
-                if resp.status == 403 or is_challenge(resp.text):
-                    raise Blocked(f"403 or challenge page: {url}")
-                if resp.status == 200:
-                    return Fetched(url, resp.status, resp.content, resp.headers)
-                if resp.status not in RETRY_STATUSES:
-                    log.warning("skip %s: status %s", url, resp.status)
-                    return Skipped(url, f"status {resp.status}", resp.status)
+                if (final := handle(resp)) is not None:
+                    return final
                 reason, status = f"status {resp.status}", resp.status
                 retry_after = self._retry_after(resp)
                 if retry_after is not None and retry_after > MAX_RETRY_AFTER:
@@ -279,3 +327,59 @@ class HttpClient:
             log.info("retry %s in %g s: %s", url, wait, reason)
             self._wait(wait)
         raise AssertionError("unreachable")  # pragma: no cover
+
+    def fetch(self, url: str) -> Fetched | Skipped:
+        """Gate, then fetch with retries; may raise ``Blocked``, ``RetryAfterTooLong``, etc."""
+        if (skipped := self.allowed(url)) is not None:
+            return skipped
+
+        def handle(resp: HttpResponse) -> Fetched | Skipped | None:
+            if resp.status == 403 or is_challenge(resp.text):
+                raise Blocked(f"403 or challenge page: {url}")
+            if resp.status == 200:
+                return Fetched(url, resp.status, resp.content, resp.headers)
+            if resp.status not in RETRY_STATUSES:
+                log.warning("skip %s: status %s", url, resp.status)
+                return Skipped(url, f"status {resp.status}", resp.status)
+            return None
+
+        return self._retrying(url, lambda: self._request(url), handle)
+
+    def check(self, url: str) -> Checked | Skipped:
+        """Gate, then HEAD ``url`` (a ranged GET if HEAD is refused with 405/501), no body kept.
+
+        Any final status is reported as ``Checked`` (a 404 is an answer, not a failure); only a
+        gate refusal or exhausted retries give ``Skipped``. A 403 raises ``Blocked``. Image
+        bodies get no challenge check.
+        """
+        if (skipped := self.allowed(url)) is not None:
+            return skipped
+
+        def checked(resp: HttpResponse) -> Checked:
+            length = _header(resp, "content-length")
+            range_header = _header(resp, "content-range")
+            if resp.status == 206 and range_header is not None:
+                total = re.fullmatch(r"bytes\s+\S+/(\d+)", range_header.strip())
+                length = total.group(1) if total is not None else length
+            digits = length.strip() if length is not None else ""
+            return Checked(
+                url,
+                resp.status,
+                _header(resp, "content-type"),
+                int(digits) if digits.isdigit() else None,
+            )
+
+        def send() -> HttpResponse:
+            resp = self._request(url, method="HEAD")
+            if resp.status in (405, 501):
+                resp = self._request(url, extra_headers={"Range": "bytes=0-0"})
+            return resp
+
+        def handle(resp: HttpResponse) -> Checked | None:
+            if resp.status == 403:
+                raise Blocked(f"403: {url}")
+            if resp.status in RETRY_STATUSES:
+                return None
+            return checked(resp)
+
+        return self._retrying(url, send, handle)

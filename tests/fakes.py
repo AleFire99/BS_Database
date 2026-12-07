@@ -88,6 +88,11 @@ class FakeSite:
             return HttpResponse(200, {}, self.pages[fixture_url("card_spirit.html")])
         return HttpResponse(404, {}, b"not found")
 
+    def head(
+        self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
+    ) -> HttpResponse:
+        raise AssertionError("HEAD is not used here")
+
     def urls(self) -> list[str]:
         return [url for _, url in self.calls]
 
