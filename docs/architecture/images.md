@@ -31,7 +31,7 @@ URLs are grouped by the `card/<dir>/` path segment (17 dirs: `BSC`, `BS0` to `BS
 | `ok` | status 2xx (including 206) and content type `image/*` |
 | `not_found` | 404 or 410 |
 | `not_image` | status 2xx but another content type, for example `text/html` |
-| `error` | any other status, a transport failure after the retries, or a URL the policy gate refuses |
+| `error` | any other status (including a redirect, which is never followed, so the request cannot leave the policy gate), a transport failure after the retries, or a URL the policy gate refuses |
 
 ## JSON format
 

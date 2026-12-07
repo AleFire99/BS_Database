@@ -113,10 +113,10 @@ class RequestsTransport:
     def head(
         self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
     ) -> HttpResponse:
-        """HEAD that follows redirects (image links); never reads a body."""
+        """HEAD without following redirects (a redirect could leave the policy gate); no body."""
         try:
             resp = self._session.head(
-                url, headers=dict(headers), timeout=timeout, allow_redirects=True
+                url, headers=dict(headers), timeout=timeout, allow_redirects=False
             )
         except requests.RequestException as exc:
             raise _transport_error(exc) from exc

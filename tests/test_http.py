@@ -536,7 +536,18 @@ def test_requests_transport_does_not_follow_redirects(monkeypatch: pytest.Monkey
     monkeypatch.setattr(requests.Session, "send", send)
     out = RequestsTransport().get(BASE, headers={}, timeout=(1.0, 2.0))
     assert out.status == 301
-    assert sent == [False]
+    head = RequestsTransport().head(BASE, headers={}, timeout=(1.0, 2.0))
+    assert head.status == 301
+    assert sent == [False, False]
+
+
+def test_check_reports_a_redirect_without_following_it() -> None:
+    target = "https://elsewhere.example/img.jpg"
+    client, transport, _ = make({URL: [resp(302, Location=target)]})
+    result = client.check(URL)
+    assert isinstance(result, Checked)
+    assert result.status == 302
+    assert [c[1] for c in pages(transport)] == [URL]
 
 
 IMG = f"{BASE}card/BS01/BS01-001.jpg"
