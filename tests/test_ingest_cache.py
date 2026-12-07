@@ -222,6 +222,11 @@ class ScriptedTransport:
         self.calls.append(url)
         return self.script[url]
 
+    def head(
+        self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
+    ) -> HttpResponse:
+        raise AssertionError("HEAD is not used here")
+
 
 def make(
     tmp_path: Path,

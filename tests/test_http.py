@@ -7,6 +7,7 @@ import requests
 from bs_database.ingest.http import (
     Blocked,
     BudgetExhausted,
+    Checked,
     Fetched,
     Fetcher,
     HttpClient,
@@ -45,10 +46,21 @@ class FakeTransport:
         self._clock = clock
         self._script = {url: list(items) for url, items in script.items()}
         self.calls: list[tuple[float, str, Mapping[str, str]]] = []
+        self.methods: list[str] = []
+
+    def head(
+        self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
+    ) -> HttpResponse:
+        self.methods.append("HEAD")
+        return self._answer(url, headers)
 
     def get(
         self, url: str, *, headers: Mapping[str, str], timeout: tuple[float, float]
     ) -> HttpResponse:
+        self.methods.append("GET")
+        return self._answer(url, headers)
+
+    def _answer(self, url: str, headers: Mapping[str, str]) -> HttpResponse:
         self.calls.append((self._clock.monotonic(), url, headers))
         if url not in self._script or not self._script[url]:
             raise AssertionError(f"unscripted request: {url}")
@@ -524,4 +536,82 @@ def test_requests_transport_does_not_follow_redirects(monkeypatch: pytest.Monkey
     monkeypatch.setattr(requests.Session, "send", send)
     out = RequestsTransport().get(BASE, headers={}, timeout=(1.0, 2.0))
     assert out.status == 301
-    assert sent == [False]
+    head = RequestsTransport().head(BASE, headers={}, timeout=(1.0, 2.0))
+    assert head.status == 301
+    assert sent == [False, False]
+
+
+def test_check_reports_a_redirect_without_following_it() -> None:
+    target = "https://elsewhere.example/img.jpg"
+    client, transport, _ = make({URL: [resp(302, Location=target)]})
+    result = client.check(URL)
+    assert isinstance(result, Checked)
+    assert result.status == 302
+    assert [c[1] for c in pages(transport)] == [URL]
+
+
+IMG = f"{BASE}card/BS01/BS01-001.jpg"
+
+
+def image(content_type: str = "image/jpeg", **extra: str) -> HttpResponse:
+    return HttpResponse(200, {"Content-Type": content_type, **extra}, b"")
+
+
+def test_check_head_image() -> None:
+    client, transport, _ = make({IMG: [image(**{"Content-Length": "1234"})]})
+    result = client.check(IMG)
+    assert result == Checked(IMG, 200, "image/jpeg", 1234)
+    assert transport.methods == ["GET", "HEAD"]  # robots.txt, then the HEAD
+    assert pages(transport)[0][2] == {"User-Agent": client._settings.user_agent}
+
+
+def test_check_404_is_an_answer() -> None:
+    client, _, _ = make({IMG: [HttpResponse(404, {}, b"")]})
+    assert client.check(IMG) == Checked(IMG, 404, None, None)
+
+
+def test_check_reports_html_content_type() -> None:
+    client, _, _ = make({IMG: [image("text/html; charset=utf-8")]})
+    result = client.check(IMG)
+    assert isinstance(result, Checked)
+    assert result.content_type == "text/html; charset=utf-8"
+
+
+def test_check_405_falls_back_to_ranged_get() -> None:
+    partial = HttpResponse(
+        206, {"content-type": "image/png", "content-range": "bytes 0-0/999"}, b"x"
+    )
+    client, transport, _ = make({IMG: [HttpResponse(405, {}, b""), partial]})
+    assert client.check(IMG) == Checked(IMG, 206, "image/png", 999)
+    assert transport.methods == ["GET", "HEAD", "GET"]
+    assert pages(transport)[1][2] == {
+        "User-Agent": client._settings.user_agent,
+        "Range": "bytes=0-0",
+    }
+
+
+def test_check_403_is_blocked() -> None:
+    client, _, _ = make({IMG: [HttpResponse(403, {}, b"")]})
+    with pytest.raises(Blocked):
+        client.check(IMG)
+
+
+def test_check_pacing_retry_and_budget() -> None:
+    urls = [f"{BASE}card/BS01/BS01-{i:03d}.jpg" for i in range(4)]
+    script: dict[str, list[HttpResponse | TransportError]] = {u: [image()] for u in urls}
+    script[urls[0]] = [HttpResponse(503, {}, b""), image()]
+    client, transport, _ = make(script)
+    results = [client.check(u) for u in urls]
+    assert all(isinstance(r, Checked) and r.status == 200 for r in results)
+    assert all(g >= 3.0 for g in _gaps(transport))
+    limited, _, _ = make({u: [image()] for u in urls}, max_requests=3)  # robots + 2 checks
+    limited.check(urls[0])
+    limited.check(urls[1])
+    with pytest.raises(BudgetExhausted):
+        limited.check(urls[2])
+
+
+def test_check_off_site_is_skipped() -> None:
+    client, transport, _ = make({})
+    assert isinstance(client.check("https://example.com/a.jpg"), Skipped)
+    assert not transport.calls
