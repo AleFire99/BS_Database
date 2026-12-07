@@ -18,3 +18,4 @@ One ADR per decision, using the [template](0000-template.md). Numbers are sequen
 | [0012](0012-english-text-term-protection-and-provenance.md) | English text, term protection and provenance | Accepted | 2026-11-28 |
 | [0013](0013-static-review-browser.md) | Static review browser on GitHub Pages | Accepted | 2026-12-06 |
 | [0014](0014-flip-card-faces-linked-per-number.md) | Flip card faces linked per number | Proposed | 2026-12-06 |
+| [0015](0015-image-links-checked-by-sample-no-local-images.md) | Image links checked by sample, no local images | Proposed | 2026-12-07 |
