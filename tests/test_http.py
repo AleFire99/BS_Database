@@ -17,6 +17,7 @@ from bs_database.ingest.http import (
     Skipped,
     TransportError,
 )
+from bs_database.ingest.policy import crawl_delay
 from bs_database.settings import Settings
 
 BASE = "https://batspi.com/"
@@ -81,11 +82,12 @@ def make(
     script: Mapping[str, list[HttpResponse | TransportError]],
     max_requests: int = 1000,
     with_robots: bool = True,
+    robots: str = ROBOTS,
 ) -> tuple[HttpClient, FakeTransport, FakeClock]:
     clock = FakeClock()
     full = dict(script)
     if with_robots:
-        full.setdefault(ROBOTS_URL, [HttpResponse(200, {}, ROBOTS.encode())])
+        full.setdefault(ROBOTS_URL, [HttpResponse(200, {}, robots.encode())])
     transport = FakeTransport(clock, full)
     settings = Settings(  # type: ignore[call-arg]
         _env_file=None, request_delay=3.0, max_requests=max_requests
@@ -127,6 +129,102 @@ def test_pacing_between_requests() -> None:
     times = [t for t, _, _ in pages(transport)]
     assert len(times) == 20
     assert all(b - a >= 3.0 for a, b in zip(times, times[1:], strict=False))
+
+
+def _gaps(transport: FakeTransport) -> list[float]:
+    times = [t for t, _, _ in pages(transport)]
+    return [b - a for a, b in zip(times, times[1:], strict=False)]
+
+
+# batspi.com robots.txt as fetched on 2026-12-07 (#207): Crawl-delay after blank lines and
+# comments in the * group, which Python 3.12's urllib.robotparser does not see.
+ROBOTS_2026_12_07 = """User-agent: *
+Disallow: /index.php?%E3%82%AB%E3%83%BC%E3%83%89%E6%83%85%E5%A0%B1%E7%B5%9E%E8%BE%BC%E3%81%BF&
+Disallow: /index.php?%E3%82%AB%E3%83%BC%E3%83%89%E6%83%85%E5%A0%B1%E7%B5%9E%E8%BE%BC&
+Disallow: /?
+Disallow: /index.php/
+
+# PukiWikiの負荷対策（検索・差分・バックアップ・管理・動的プラグイン系）
+Disallow: /index.php?cmd=
+Disallow: /index.php?plugin=
+Disallow: /*?*cmd=
+Disallow: /*?*plugin=
+
+# Sitemapに指定しているRSSだけは例外として許可
+Allow: /index.php?cmd=rss&ver=2.0
+
+Crawl-delay: 10
+
+# 巡回を完全に禁止するボット
+User-agent: Sogou web spider
+User-agent: SemrushBot
+User-agent: Baiduspider
+# User-agent: bingbot
+# User-agent: GPTBot
+# User-agent: meta-externalagent
+# User-agent: meta-webindexer
+Disallow: /
+
+Sitemap: https://batspi.com/index.php?cmd=rss&ver=2.0
+"""
+
+
+def test_crawl_delay_raises_the_pacing() -> None:
+    urls = [f"{BASE}index.php?p{i}" for i in range(4)]
+    client, transport, _ = make({u: [ok()] for u in urls}, robots=ROBOTS_2026_12_07)
+    for u in urls:
+        client.fetch(u)
+    assert client.request_delay == 10.0
+    assert all(gap >= 10.0 for gap in _gaps(transport))
+
+
+def test_crawl_delay_of_the_real_file() -> None:
+    assert crawl_delay(ROBOTS_2026_12_07) == 10.0
+    assert crawl_delay(ROBOTS) is None
+
+
+def test_crawl_delay_own_group_wins_over_star() -> None:
+    robots = "User-agent: *\nCrawl-delay: 10\n\nUser-agent: bs-database\nCrawl-delay: 20\n"
+    assert crawl_delay(robots) == 20.0
+
+
+def test_crawl_delay_junk_value_is_ignored() -> None:
+    assert crawl_delay("User-agent: *\nCrawl-delay: soon\n") is None
+
+
+def test_crawl_delay_in_the_star_group() -> None:
+    robots = "User-agent: *\nDisallow: /?\nCrawl-delay: 10\n"
+    urls = [f"{BASE}index.php?p{i}" for i in range(3)]
+    client, transport, _ = make({u: [ok()] for u in urls}, robots=robots)
+    for u in urls:
+        client.fetch(u)
+    assert client.request_delay == 10.0
+    assert all(gap >= 10.0 for gap in _gaps(transport))
+
+
+def test_crawl_delay_smaller_than_the_setting_is_ignored() -> None:
+    robots = "User-agent: *\nCrawl-delay: 1\n"
+    urls = [f"{BASE}index.php?p{i}" for i in range(3)]
+    client, transport, _ = make({u: [ok()] for u in urls}, robots=robots)
+    for u in urls:
+        client.fetch(u)
+    assert client.request_delay == 3.0
+    assert all(gap >= 3.0 for gap in _gaps(transport))
+
+
+def test_crawl_delay_for_another_agent_is_ignored() -> None:
+    robots = "User-agent: SemrushBot\nCrawl-delay: 60\n\nUser-agent: *\nDisallow: /?\n"
+    url = f"{BASE}index.php?a"
+    client, _, _ = make({url: [ok()]}, robots=robots)
+    client.fetch(url)
+    assert client.request_delay == 3.0
+
+
+def test_no_crawl_delay_keeps_the_setting() -> None:
+    url = f"{BASE}index.php?a"
+    client, _, _ = make({url: [ok()]})
+    client.fetch(url)
+    assert client.request_delay == 3.0
 
 
 def test_budget_stops_cleanly() -> None:

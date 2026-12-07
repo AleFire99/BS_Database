@@ -1,7 +1,8 @@
 """HTTP client with the policy gate (R1-R8, #67), see ``docs/sources/policy.md``.
 
 This is the only module that imports ``requests`` (R1). Everything is serial: one request at
-a time, paced by ``Settings.request_delay`` and capped by ``Settings.max_requests``.
+a time, paced by ``Settings.request_delay`` or the robots.txt ``Crawl-delay`` if larger, and
+capped by ``Settings.max_requests``.
 """
 
 import logging
@@ -18,6 +19,7 @@ from bs_database.ingest.policy import (
     BASE_URL,
     StopRun,
     check_allowed,
+    crawl_delay,
     is_challenge,
     local_check,
     split_robots,
@@ -156,6 +158,7 @@ class HttpClient:
         self._last_request: float | None = None
         self._robots: urllib.robotparser.RobotFileParser | None = None
         self._query_prefixes: list[str] = []
+        self._delay = settings.request_delay
         self.requests_made = 0
 
     def _request(self, url: str) -> HttpResponse:
@@ -163,7 +166,7 @@ class HttpClient:
         if self.requests_made >= self._settings.max_requests:
             raise BudgetExhausted(f"request budget of {self._settings.max_requests} used up")
         if self._last_request is not None:
-            wait = self._last_request + self._settings.request_delay - self._clock.monotonic()
+            wait = self._last_request + self._delay - self._clock.monotonic()
             if wait > 0:
                 self._clock.sleep(wait)
         self.requests_made += 1
@@ -201,16 +204,31 @@ class HttpClient:
         if is_challenge(resp.text):
             raise RobotsUnavailable("robots.txt returned a challenge page")
         parser = urllib.robotparser.RobotFileParser()
+        delay: float | None = None
         if resp.status == 200:
             lines, self._query_prefixes = split_robots(resp.text)
             parser.parse(lines)
+            delay = crawl_delay(resp.text)
         elif resp.status == 404:
             parser.parse([])  # no rules: everything is allowed
         else:
             raise RobotsUnavailable(f"robots.txt returned status {resp.status}")
         parser.modified()
         self._robots = parser
+        if delay is not None and delay > self._delay:
+            self._delay = delay
+        log.info(
+            "request delay %.1f s (setting %.1f s, robots.txt Crawl-delay %s)",
+            self._delay,
+            self._settings.request_delay,
+            delay,
+        )
         return parser
+
+    @property
+    def request_delay(self) -> float:
+        """The effective delay: ``max(Settings.request_delay, robots.txt Crawl-delay)``."""
+        return self._delay
 
     def local_gate(self, url: str) -> Skipped | None:
         """Network-free part of the gate (off-site, deny list); never touches robots.txt."""
