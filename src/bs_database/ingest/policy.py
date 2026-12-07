@@ -30,6 +30,37 @@ def split_robots(text: str) -> tuple[list[str], list[str]]:
     return lines, prefixes
 
 
+def crawl_delay(text: str, user_agent: str = USER_AGENT) -> float | None:
+    """The ``Crawl-delay`` of the robots.txt group for ``user_agent`` (else ``*``), or ``None``.
+
+    Groups follow RFC 9309: a group is a run of ``User-agent`` lines and the rules after it, up
+    to the next ``User-agent`` line; blank lines and comments do not end a group. The stdlib
+    ``urllib.robotparser`` (Python 3.12) ends a group at a blank line and so misses the
+    ``Crawl-delay: 10`` of batspi.com, which sits after blank lines in the ``*`` group (#207).
+    """
+    token = user_agent.split("/", 1)[0].strip().lower()
+    delays: dict[str, float] = {}
+    agents: list[str] = []
+    in_rules = False
+    for raw in text.splitlines():
+        key, _, value = raw.split("#", 1)[0].partition(":")
+        key, value = key.strip().lower(), value.strip()
+        if key == "user-agent":
+            if in_rules:
+                agents, in_rules = [], False
+            agents.append(value.lower())
+        elif key:
+            in_rules = True
+            if key == "crawl-delay" and agents:
+                try:
+                    delay = float(value)
+                except ValueError:
+                    continue
+                for agent in agents:
+                    delays.setdefault(agent, delay)
+    return delays.get(token, delays.get("*"))
+
+
 def local_check(url: str) -> str | None:
     """Network-free policy checks (off-site, deny list): the reason to skip ``url``, or ``None``."""
     if not url.startswith(BASE_URL):
