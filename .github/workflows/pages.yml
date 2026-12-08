@@ -1,6 +1,6 @@
 name: Pages
 
-# Review browser (web/, ADR 0013): smoke test on every change, deploy from dev and main.
+# Site (web/, ADR 0013, ADR 0018): smoke test on every change, deploy from dev and main.
 on:
   pull_request:
     paths:
@@ -77,23 +77,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       GH_TOKEN: ${{ github.token }}
+      # Release whose battle_spirits.db the site serves. Bump it to publish a newer database.
+      DB_RELEASE: v1.1.0
     steps:
       - uses: actions/checkout@v7
-      - name: Download the full database (pre-release review-db)
+      - name: Download the released database
         run: |
           mkdir -p download
-          gh release download review-db --repo "$GITHUB_REPOSITORY" --pattern 'battle_spirits.db.gz*' --dir download
+          gh release download "$DB_RELEASE" --repo "$GITHUB_REPOSITORY" --pattern battle_spirits.db --pattern SHA256SUMS --dir download
       - name: Verify the checksum
         working-directory: download
-        run: sha256sum --check battle_spirits.db.gz.sha256
+        run: |
+          grep ' battle_spirits.db$' SHA256SUMS > db.sha256
+          test "$(wc -l < db.sha256)" = 1
+          sha256sum --check db.sha256
       - name: Check the schema version
         run: |
           expected=$(sed -n 's/^export const EXPECTED_SCHEMA = "\(.*\)";$/\1/p' web/js/config.js)
           test -n "$expected"
-          gzip -dkc download/battle_spirits.db.gz > download/battle_spirits.db
           found=$(python3 -I -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('SELECT schema_version FROM schema_meta WHERE id = 1').fetchone()[0])" download/battle_spirits.db)
-          echo "page expects schema $expected, database has $found"
-          test "$expected" = "$found"
+          echo "page expects schema $expected.x, database has $found"
+          case "$found" in "$expected".*) ;; *) exit 1 ;; esac
+          gzip -9 -kc download/battle_spirits.db > download/battle_spirits.db.gz
       - name: Assemble the site
         run: |
           mkdir -p _site

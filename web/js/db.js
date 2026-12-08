@@ -81,10 +81,10 @@ function readMeta(db) {
   }
   if (!res.length) throw new LoadError("schema", "The database has no schema_meta row.");
   const [schemaVersion, dataVersion, builtAt] = res[0].values[0];
-  if (schemaVersion !== EXPECTED_SCHEMA) {
+  if (!String(schemaVersion).startsWith(`${EXPECTED_SCHEMA}.`)) {
     throw new LoadError(
       "schema",
-      `This page reads schema ${EXPECTED_SCHEMA}, but the database is schema ${schemaVersion}.`,
+      `This page reads schema ${EXPECTED_SCHEMA}.x, but the database is schema ${schemaVersion}.`,
       "Use a page and a database from the same release. The page refuses other versions (ADR 0013).",
     );
   }

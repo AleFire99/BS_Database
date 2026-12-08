@@ -1,10 +1,10 @@
 # Corecheck: the static review browser
 
-A throw-away review page for the built database ([ADR 0013](../docs/adr/0013-static-review-browser.md)). It is plain HTML, CSS and ES modules with a vendored [sql.js](vendor/sql.js/VERSION.md): no npm, no build step, no backend. Architecture and measurements: [docs/architecture/review-browser.md](../docs/architecture/review-browser.md).
+The static front end for the built database ([ADR 0013](../docs/adr/0013-static-review-browser.md), [ADR 0018](../docs/adr/0018-site-is-product-front-end.md)). It is plain HTML, CSS and ES modules with a vendored [sql.js](vendor/sql.js/VERSION.md): no npm, no build step, no backend. Architecture and measurements: [docs/architecture/review-browser.md](../docs/architecture/review-browser.md).
 
 ## Run it locally
 
-You need a database built with schema 1.0.0 (`bsdb build`), gzipped next to the page:
+You need a database built with schema 1.1.x (`bsdb build`), gzipped next to the page:
 
 ```bash
 mkdir -p web/db
