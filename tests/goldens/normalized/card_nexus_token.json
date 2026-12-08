@@ -116,7 +116,10 @@
           "summon_en_status": "pending"
         },
         "banned": false,
-        "text_deck_limit": null
+        "text_deck_limit": {
+          "status": "banned",
+          "max_copies": 0
+        }
       }
     ],
     "differences": [],
