@@ -3,6 +3,7 @@ import { initBrowse } from "./browse.js";
 import { ATTRIBUTION, GITHUB_REPO, ISSUES_URL } from "./config.js";
 import { loadCatalog } from "./data.js";
 import { initDeckHeader } from "./deckapp.js";
+import { initDeckCheck } from "./deckcheckview.js";
 import { initDeckEditor } from "./deckedit.js";
 import { initDeckList } from "./decklist.js";
 import { initDetail } from "./detail.js";
@@ -89,6 +90,7 @@ async function main() {
     initDetail(ctx);
     initSetView(ctx);
     initDeckList(ctx);
+    initDeckCheck(ctx);
     initDeckEditor(ctx);
     initDeckHeader();
     initShortcuts();

@@ -128,8 +128,13 @@ def run(base: str, executable_path: str | None, shots: Path | None) -> None:
         # --- editor: counts, keyboard, remove, format
         item.locator("a.deck-name").click()
         page.wait_for_selector(".deck-row")
-        expect(page.locator("#deck-check").count() == 1, "legality placeholder missing")
-        expect("Validation coming" in page.inner_text("#deck-check"), "placeholder text")
+        expect(page.locator("#deck-check").count() == 1, "legality panel missing")
+        state_now = page.get_attribute("#deck-check", "data-state")
+        expect(state_now in ("legal", "illegal"), f"legality panel state: {state_now}")
+        expect(
+            (state_now == "illegal") == (page.locator("#deck-check .violation").count() > 0),
+            "violations list does not match the legality state",
+        )
         expect(page.locator(".deck-group").count() >= 2, "cards not grouped by type")
         first = page.locator(".deck-row").first
         num = first.get_attribute("data-number") or ""

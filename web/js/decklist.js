@@ -1,4 +1,5 @@
 // Deck list view (#/decks): cards in the BSS_app DeckItem layout, with new, import, rename, duplicate, delete, export.
+import { legalTag } from "./deckcheckview.js";
 import { exportDeckFile, readDeckFile } from "./deckio.js";
 import { FORMAT_LABEL, newDeckDialog, notify, numberIndex, store, totalCards } from "./deckapp.js";
 import { askDialog, confirmDialog, toast } from "./dialogs.js";
@@ -36,6 +37,7 @@ function deckItem(deck, ctx, active, actions) {
       { class: "deck-head" },
       h("a", { class: "deck-name", href: `#/deck/${deck.id}` }, deck.name),
       active ? h("span", { class: "tag-active", title: "New cards are added to this deck" }, "Active") : null,
+      legalTag(ctx.db, deck),
       h("span", { class: "deck-count" }, `${total} ${total === 1 ? "card" : "cards"}`),
     ),
     h(

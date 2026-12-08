@@ -2517,3 +2517,71 @@ ul.plain {
     padding: 0 4px;
   }
 }
+
+/* Deck validation (#252) */
+.check-ok,
+.check-bad {
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  font-weight: 600;
+}
+
+.check-ok {
+  color: var(--ok-fg);
+  background: var(--ok-bg);
+}
+
+.check-bad {
+  color: var(--err-fg);
+  background: var(--err-bg);
+}
+
+.violations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.violation {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--err-fg);
+  border-radius: var(--r-md);
+  font-size: 13px;
+}
+
+.v-code {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.v-nums {
+  font-size: 12px;
+}
+
+.legal-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.legal-tag.ok {
+  color: var(--ok-fg);
+  background: var(--ok-bg);
+}
+
+.legal-tag.bad {
+  color: var(--err-fg);
+  background: var(--err-bg);
+}

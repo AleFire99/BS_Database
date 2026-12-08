@@ -1,6 +1,6 @@
 # Site design
 
-The visual design of the site ([review-browser.md](../architecture/review-browser.md)). The look follows the BSS_app mobile app (visual reference: BSS_app, read only; nothing is copied from its code and it is never changed): dark by default, a near-black surface stack, amber accent, round colour dots and compact rows. The layout of the review browser comes from the original review-tool canvas, then called Corecheck, ([claude.ai artifact](https://claude.ai/code/artifact/86c2e839-229f-4997-8b88-62aeaf302d41)); this page keeps the tokens and components in the repository (the file keeps its old name, `corecheck.md`). The CSS is `web/css/app.css`, where the tokens are custom properties. The sample data in the canvas is invented; the page shows only real data.
+The visual design of the site ([web.md](../architecture/web.md)). The look follows the BSS_app mobile app (visual reference: BSS_app, read only; nothing is copied from its code and it is never changed): dark by default, a near-black surface stack, amber accent, round colour dots and compact rows. The layout of the review browser comes from the original review-tool canvas, then called Corecheck, ([claude.ai artifact](https://claude.ai/code/artifact/86c2e839-229f-4997-8b88-62aeaf302d41)); this page keeps the tokens and components in the repository (the file keeps its old name, `corecheck.md`). The CSS is `web/css/app.css`, where the tokens are custom properties. The sample data in the canvas is invented; the page shows only real data.
 
 ## Fonts
 

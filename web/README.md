@@ -1,8 +1,8 @@
 # BS Database: the static site
 
-The static front end for the built database ([ADR 0013](../docs/adr/0013-static-review-browser.md), [ADR 0018](../docs/adr/0018-site-is-product-front-end.md)). It is plain HTML, CSS and ES modules with a vendored [sql.js](vendor/sql.js/VERSION.md): no npm, no build step, no backend. Architecture and measurements: [docs/architecture/review-browser.md](../docs/architecture/review-browser.md).
+The static front end for the built database ([ADR 0013](../docs/adr/0013-static-review-browser.md), [ADR 0018](../docs/adr/0018-site-is-product-front-end.md)). It is plain HTML, CSS and ES modules with a vendored [sql.js](vendor/sql.js/VERSION.md): no npm, no build step, no backend. Architecture and measurements: [docs/architecture/web.md](../docs/architecture/web.md).
 
-The site shows deck legality (Standard, Eternal, banned, limited) and has a format filter; see [Legality](../docs/architecture/review-browser.md#legality).
+The site shows deck legality (Standard, Eternal, banned, limited) and has a format filter; see [Legality](../docs/architecture/web.md#legality).
 
 ## Run it locally
 
@@ -46,6 +46,12 @@ The deckbuilder views (create, add from browse, tiles and detail, counts, format
 uv run --with playwright==1.65.3 python -I tests/web/deckbuilder_smoke.py http://127.0.0.1:8000/
 ```
 
+The validator in the page must give the same result as `bsdb deck validate`. `tests/web/deck_parity.py` compares them on every fixture deck (it serves its own temporary copy of `web/`, and needs the project installed, so run it with `uv run`):
+
+```bash
+uv run --with playwright==1.65.3 python -I tests/web/deck_parity.py
+```
+
 If a browser is already installed, add `--executable-path <chromium or chrome-headless-shell>`. Playwright is not a project dependency: it is added per run by `uv run --with`.
 
 ## Files
@@ -65,6 +71,7 @@ If a browser is already installed, add `--executable-path <chromium or chrome-he
 | `js/decktoml.js`, `js/deckio.js` | Deck file (the CLI TOML subset): `parseDeckToml`, `serializeDeckToml`, `DeckTomlError`; download and file-input helpers |
 | `js/deckapp.js`, `js/dialogs.js` | Deckbuilder plumbing: the shared store, number index, "add to the active deck", header selector; modal dialogs and toasts |
 | `js/decklist.js`, `js/deckedit.js` | Deck list (`#/decks`) and deck editor (`#/deck/<id>`) views |
+| `js/deckcheck.js`, `js/deckcheckview.js` | Deck validation with CLI parity (`checkDeck`, no DOM) and the legality panel and list tag |
 | `vendor/sql.js/` | sql.js 1.17.0 with its checksums |
 
 ## Image kill switch
