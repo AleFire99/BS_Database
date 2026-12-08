@@ -6,7 +6,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 
 | Document | Description |
 | --- | --- |
-| [consumers.md](consumers.md) | **Using the released database**: download, verify (`SHA256SUMS`, `bsdb release verify`), version checks, main tables and example queries, image links, attribution to keep, upgrading (#217) |
+| [consumers.md](consumers.md) | **Using the released database**: download, verify (`SHA256SUMS`, `bsdb release verify`), version checks, main tables and example queries, deck legality (formats, banned and limited cards, `card_format_legality`), image links, attribution to keep, upgrading (#217) |
 | [architecture/overview.md](architecture/overview.md) | Package layout, CLI flow, components, known issues and tech debt |
 | [data-model/current-schema.md](data-model/current-schema.md) | **Legacy** SQLite schema, row counts, gaps (no longer produced; superseded by the target schema, kept as reference) |
 | [data-model/field-inventory.md](data-model/field-inventory.md) | Card fields per type and source: what exists, what is parsed, what is stored |
