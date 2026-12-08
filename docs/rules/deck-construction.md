@@ -55,7 +55,7 @@ The rule index page <https://asia-en.battlespirits.com/rule/> links S1 to S3, S5
 
 **What this means for the DB.** ADR 0004 splits errata and remakes into separate `cards` rows, so the limit must be counted per **name**, not per `cards.id`. In the v1.0.0 DB 952 `name_jp` values are shared by more than one `cards` row (14,693 rows, 13,683 distinct names; `sqlite3`, 2026-12-08). Example pairs: `くノ一ジョロウ` as BS12-019 and BS43-RV012; `MOGERAII-SRF` as BSC26-040 and CB28-RV013.
 
-**`[n]` markers are not visible in the data.** None of the 14,693 `cards.name_jp` values ends in `[n]` or `［n］`. Names that end in digits are normal names, for example `人造生命体No.44` or `仮面ライダーエグゼイド アクションゲーマー レベル2`. Either batspi omits the marker or it is dropped by the parser. **Unknown** until checked on a real card; this blocks counting same-name cards correctly ([#231](https://github.com/AleFire99/BS_Database/issues/231), [#232](https://github.com/AleFire99/BS_Database/issues/232)).
+**`[n]` markers are in the data, as a full-width suffix.** Checked on the raw cached HTML and the parsed tree (#232): batspi shows the marker as a space and `［n］` after the name (`オメガモン ［2］`, `メタルグレイモン ［2］` in set SD45; link targets carry it too) and the parser keeps it in `name_jp`. In the v1.0.0 DB 292 `cards.name_jp` values end in `［<digits>］` after a space (223 distinct bare names; the earlier check looked for ASCII `[n]` only). 248 other names contain `［…］` for another reason (for example `エビラ［2004］`, a year, with no space). So `cards.name_jp` is already the per-name key for the copy limit; a rule on the full-width marker with a space can tell the two apply (#233, #234).
 
 ## Card-text overrides
 
@@ -106,7 +106,7 @@ No deck-construction rule for 煌臨 or アルティメット was found: **unkno
 | Banned (0 copies) | `cards.type_mark_jp = '禁止カード'` (73 cards) | A type mark, not a ban; no source or as-of date | [#232](https://github.com/AleFire99/BS_Database/issues/232), #233 |
 | Restricted <n> | `cards.deck_limit` (84 at 1, 1 at 20) | One value per card, no as-of date or per-name key | #231, #232, #233 |
 | Text override (何枚でも, N枚まで) | effect text only; `deck_limit` NULL on 34 cards | Not parsed | #232 |
-| Per-name counting | `cards.name_jp`; 952 names are shared by more than one card | No name key; `[n]` marker not seen (see above) | #231, #233, [#234](https://github.com/AleFire99/BS_Database/issues/234) |
+| Per-name counting | `cards.name_jp`; 952 names are shared by more than one card | No name key; `[n]` marker is in `name_jp` as `［n］` after a space (see above) | #231, #233, [#234](https://github.com/AleFire99/BS_Database/issues/234) |
 | Flip faces | `card_faces` (274 rows) | Limit key must be the combined name; ban list lists faces separately | #231, #234 |
 | Contract: one kind per deck | `card_types` only | No rule data; Eternal-only | #234 (Eternal check in the validator) |
 | Banned pairs, 制限<2> | none | Empty today; store only | #231 |
@@ -138,7 +138,7 @@ Method: four plain requests to batspi.com, 11 s apart (robots.txt, FrontPage, �
 | Is the 制限<2> category used? | Resolved: empty, and never used (S8) |
 | Is there a Japanese comprehensive rules PDF? | Unknown: not found |
 | Which letter follows `A`, and when does Standard rotate? | Unknown: only the 2026-04-01 to 2027-03-31 period is documented |
-| Do `[n]` markers survive in batspi names? | Unknown: none in `cards.name_jp` |
+| Do `[n]` markers survive in batspi names? | Yes, as `［n］` after a space in `cards.name_jp` (292 names, #232) |
 | Is a text-override limit overridden by the list? | Assumption: list over text; only stated for banned pairs |
 | Contract card rule in Standard; flip cards in Standard | Unknown (Eternal manual only) |
 | Does the list apply to events with their own regulations? | Unknown: S8 says such events can differ |
@@ -150,4 +150,4 @@ Taken by the orchestrator under the epic's Gate A, recorded in the PR for #230:
 - **Standard legality** uses the block icon of the **newest** printing (S1 2-13-1-4), not any printing. #231 defines the view accordingly.
 - **Flip cards** count under the pair's combined name, and **Contract** cards are limited to one kind per deck in Eternal. Both are checks in `bsdb deck validate` (#234); the name key in #231 uses the `card_faces` pair.
 - **No lag guard** that reads the batspi list page: that would be a separate ban-list fetch, which the epic rules out. `as_of` is the crawl date.
-- The 5 official numbers missing from the DB and the unknown `[n]` marker are known gaps, documented here; #232 checks the `[n]` marker on raw cached pages.
+- The 5 official numbers missing from the DB and the unknown `[n]` marker are known gaps, documented here. The `[n]` marker is not a gap: it is kept in `name_jp` as `［n］` after a space (#232).

@@ -89,7 +89,7 @@ Every printing **with** a product code resolves to a product type. The 5,677 pri
 
 ```text
 {
-  schema_version: "1.4.0",
+  schema_version: "1.5.0",
   parsed_schema_version, url, provenance,        # provenance copied from the parsed file
   page: {
     url, title_jp, differences, images,           # as parsed
@@ -98,6 +98,7 @@ Every printing **with** a product code resolves to a product type. The 5,677 pri
                            colors[{jp, code}],
                            symbols[{symbol_jp, symbol_code, count, variant_jp, color_jp}], reduction,
                            families[{jp, code, en, en_source, en_status}], ...},
+                banned, text_deck_limit,        # 1.5.0, see below
                 text: {effects[{keywords[{bracket, name_jp, code, parameter_jp}],
                                 timing_jp, timing_en, header_jp, header_en, text_jp, text_en, ...}], flavor_jp, flavor_en, fusion_conditions_en, summon_condition_en, other_credits[{role, name, note}], ...}} ],
     printings: [ {number, product_name_jp, product_name_en, product_type_code,
@@ -114,7 +115,9 @@ Normalized schema 1.2.0 ([#108](https://github.com/AleFire99/BS_Database/issues/
 
 Normalized schema 1.3.0 ([#157](https://github.com/AleFire99/BS_Database/issues/157)) is additive: `timing_en` and `header_en` on an effect and `card_class_en` on the gameplay. The builder only compares the major version.
 
-Normalized schema 1.4.0 ([#159](https://github.com/AleFire99/BS_Database/issues/159)) is additive: `fusion_conditions_en` (a list of strings or `None`), `fusion_en_source`, `fusion_en_status`, `summon_condition_en`, `summon_en_source` and `summon_en_status` on the text. The six keys are always written (`None`, `None`, `pending` until translated). `text_en` and `flavor_en` keep their keys and now get machine text. `bsdb glossary review` reads exactly this version.
+Normalized schema 1.4.0 ([#159](https://github.com/AleFire99/BS_Database/issues/159)) is additive: `fusion_conditions_en` (a list of strings or `None`), `fusion_en_source`, `fusion_en_status`, `summon_condition_en`, `summon_en_source` and `summon_en_status` on the text. The six keys are always written (`None`, `None`, `pending` until translated). `text_en` and `flavor_en` keep their keys and now get machine text.
+
+Normalized schema 1.5.0 ([#232](https://github.com/AleFire99/BS_Database/issues/232), [ADR 0017](../adr/0017-deck-regulation-and-format-legality.md)) is additive and sits on the entry, next to `gameplay` and `text`: `banned` (`true` when `type_mark_jp` is exactly `禁止カード`) and `text_deck_limit`, `{status: "unlimited" | "limited", max_copies: int | null}` or `null`, read from the Japanese effect texts by `normalize/regulation.py` (`デッキに何枚でも入れることができる`, `デッキにN枚まで入れることができる`, `デッキにN枚しか入れられない`; effects that only search or return cards do not match). `deck_limit` and `type_mark_jp` keep their meaning. `bsdb glossary review` reads exactly the current version, 1.5.0. The build does not load the two fields yet ([#233](https://github.com/AleFire99/BS_Database/issues/233)).
 
 ## CLI
 
