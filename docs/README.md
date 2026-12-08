@@ -19,6 +19,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [sources/official.md](sources/official.md) | Official Bandai site survey: URLs, reuse note, card markup, fields mapped to the inventory |
 | [sources/coverage-matrix.md](sources/coverage-matrix.md) | Field coverage matrix: every target-schema column against batspi, the official site and fandom with fixture-backed samples, the gap list and the conflict inputs for ADR 0007 |
 | [sources/policy.md](sources/policy.md) | Scraping and redistribution policy: robots, rate, User-Agent, cache, errors, attribution, requirements for #10 |
+| [rules/deck-construction.md](rules/deck-construction.md) | Official deck-construction rules summarized with sources and dates: formats (Standard, Eternal), deck size, copy limit per name, card-text overrides, banned and restricted list, mapping to the DB, batspi vs official list (#230) |
 | [domain/glossary.md](domain/glossary.md) | Battle Spirits domain glossary (EN/JP) |
 | [architecture/ingestion-state.md](architecture/ingestion-state.md) | Ingestion state machine, retry rules and the SQLite state store schema |
 | [architecture/scraper.md](architecture/scraper.md) | `bsdb scrape` pipeline: components, fetch/cache/parse/state sequence, run semantics, options and exit codes, parsed JSON layout, report |
