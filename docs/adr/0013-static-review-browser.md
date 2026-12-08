@@ -1,6 +1,6 @@
 # 0013. Static review browser on GitHub Pages
 
-- Status: Accepted
+- Status: Superseded by [ADR 0018](0018-site-is-product-front-end.md) (owner decision 2026-12-08, #246)
 - Date: 2026-12-06
 
 ## Context

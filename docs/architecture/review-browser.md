@@ -2,7 +2,7 @@
 
 Corecheck is a static page that lets collaborators browse the built database, filter it and spot wrong values, bad translations, missing images and gaps. Decision: [ADR 0013](../adr/0013-static-review-browser.md). Issue: [#185](https://github.com/AleFire99/BS_Database/issues/185) (epic [#148](https://github.com/AleFire99/BS_Database/issues/148)). Design tokens and components: [design/corecheck.md](../design/corecheck.md).
 
-> **Throw-away tool.** The page is for this phase only. It gets no feature beyond review, and the owner removes `web/`, the Pages workflow and the Pages site when the Android app covers the review use or after a release cycle without use (ADR 0013, decision 9).
+> **Product front end.** ADR 0013 called the page a throw-away review browser and #227 removed it. The owner restored it on 2026-12-08 ([#246](https://github.com/AleFire99/BS_Database/issues/246), [#247](https://github.com/AleFire99/BS_Database/issues/247)): [ADR 0018](../adr/0018-site-is-product-front-end.md) supersedes ADR 0013 decision 9, and the site is part of the final product. It serves the released database.
 
 ## Principles
 
@@ -10,13 +10,13 @@ Corecheck is a static page that lets collaborators browse the built database, fi
 - sql.js 1.17.0 is vendored in `web/vendor/sql.js/` with its source and checksums ([VERSION.md](../../web/vendor/sql.js/VERSION.md)).
 - Every view carries the attribution text of [policy.md §4](../sources/policy.md#4-redistribution-and-attribution), the fan-project notice, a takedown link and the build date. The page is `noindex`.
 - No image file is stored anywhere. Thumbnails are hotlinked from batspi.com on demand, behind an opt-in and a kill switch (`IMAGES_ENABLED` in `web/js/config.js`).
-- The page refuses a database whose `schema_version` is not `EXPECTED_SCHEMA` (1.0.0).
+- The page refuses a database whose `schema_version` is not in the `EXPECTED_SCHEMA` series (1.1, that is 1.1.x).
 
 ## Flow
 
 ```mermaid
 flowchart LR
-    build["bsdb build<br/>(owner's machine)"] --> pre["pre-release asset<br/>battle_spirits.db"]
+    build["bsdb release make<br/>(owner's machine)"] --> pre["release asset<br/>battle_spirits.db"]
     pre --> pages["GitHub Pages<br/>web/ + db/battle_spirits.db.gz<br/>(#188)"]
     pages --> browser["Browser"]
     browser --> sqljs["sql.js<br/>in-memory database"]
@@ -45,7 +45,7 @@ sequenceDiagram
     DB->>DB: gunzip with DecompressionStream
     DB->>SQL: new Database(bytes)
     DB->>SQL: SELECT from schema_meta
-    alt schema_version differs from 1.0.0
+    alt schema_version is not 1.1.x
         DB-->>App: LoadError(schema)
         App-->>User: error state
     else matches
@@ -246,15 +246,15 @@ uv run python -m http.server -d web 8000
 
 ## CI and hosting
 
-[`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) runs a headless smoke test and deploys the page to GitHub Pages ([#188](https://github.com/AleFire99/BS_Database/issues/188)). The full database is not in git: it comes from the `review-db` pre-release asset.
+[`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) runs a headless smoke test and deploys the page to GitHub Pages ([#188](https://github.com/AleFire99/BS_Database/issues/188)). The full database is not in git: the deploy job downloads `battle_spirits.db` and `SHA256SUMS` from the release named in `DB_RELEASE` (v1.1.0), checks the checksum and the schema and gzips it.
 
 ```mermaid
 flowchart TD
     PR["pull request touching web/"] --> Smoke
     Push["push to dev or main, or manual run with deploy"] --> Smoke
     Smoke["web-smoke: build the fixture database,<br/>serve web/, run tests/web/smoke.py"] -->|pull request| Done["end: no deploy"]
-    Smoke -->|push or deploy| Download["download review-db:<br/>battle_spirits.db.gz and .sha256"]
-    Download --> Verify["verify sha256 and<br/>schema_version = EXPECTED_SCHEMA"]
+    Smoke -->|push or deploy| Download["download release DB_RELEASE:<br/>battle_spirits.db and SHA256SUMS"]
+    Download --> Verify["verify sha256, schema_version in EXPECTED_SCHEMA series,<br/>gzip"]
     Verify --> Assemble["_site = web/ + db/battle_spirits.db.gz<br/>+ robots.txt, no image files"]
     Assemble --> Deploy["deploy-pages (environment github-pages)"]
 ```
@@ -265,18 +265,11 @@ The site is `https://alefire99.github.io/BS_Database/`. It is `noindex` and `rob
 
 ### Refresh the database
 
-```bash
-gzip -9 -kc data/battle_spirits.db > battle_spirits.db.gz
-sha256sum battle_spirits.db.gz > battle_spirits.db.gz.sha256
-gh release upload review-db battle_spirits.db.gz battle_spirits.db.gz.sha256 --clobber
-gh workflow run pages.yml --ref dev -f deploy=true
-```
-
-The deploy job refuses a database whose `schema_version` is not the page's `EXPECTED_SCHEMA`.
+Publish the release with `bsdb release make` and `/wf-release`, bump `DB_RELEASE` in `pages.yml` and merge, or run `gh workflow run pages.yml --ref dev -f deploy=true`. The deploy job refuses a database whose checksum is not in `SHA256SUMS` or whose `schema_version` is not in the page's `EXPECTED_SCHEMA` series.
 
 ### Takedown
 
-Per [ADR 0013](../adr/0013-static-review-browser.md), decision 8: replace the `review-db` asset (or delete it) and re-run the workflow with `deploy=true`, or disable Pages in the repository settings. The site is gone from Pages as soon as it is disabled.
+Per [ADR 0013](../adr/0013-static-review-browser.md), decision 8: point `DB_RELEASE` at a release without the content and re-run the workflow with `deploy=true`, or disable Pages in the repository settings. The site is gone from Pages as soon as it is disabled.
 
 ## Known limits
 
