@@ -151,13 +151,7 @@ Use the issue forms: **Epic**, **Task** (always has a parent epic), **Bug** and 
 
 ### Reporting a data error
 
-Use the **Data error** form for a wrong value, a bad translation, a missing image or a gap in a set. It adds the `type:data-error` label; triage adds the area. The review browser ([ADR 0013](docs/adr/0013-static-review-browser.md)) opens the form pre-filled through a link of this shape:
-
-```text
-https://github.com/AleFire99/BS_Database/issues/new?template=data-error.yml&title=Data+error%3A+BS72-007&number=BS72-007&card=...&url=...&finding=Q041&what=...
-```
-
-The query keys are the form's field ids: `number`, `card`, `url`, `finding`, `what` and `expected`. Keep them stable, because the page builds the link from them. Values are URL-encoded, and the whole link should stay under about 8,000 characters.
+Use the **Data error** form for a wrong value, a bad translation, a missing image or a gap in a set. It adds the `type:data-error` label; triage adds the area. Include the card number, what is wrong and what you expected; the `finding` field takes a build rule id (for example `Q041`) when one applies.
 
 ### Milestones
 
