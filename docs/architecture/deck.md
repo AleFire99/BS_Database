@@ -19,7 +19,7 @@ format = "eternal"   # or "standard"
 
 ## Checks
 
-Copies are counted per `cards.deck_name_key`, so every number of one name and both faces of a flip card (ADR 0014) are one card. A flip pair listed by both its numbers is summed. Limits and legality come from the `card_format_legality` view. Violations are reported in this order:
+Copies are counted per `cards.deck_name_key`, so every number of one name and both faces of a flip card (ADR 0014) are one card. Flip cards: list each physical flip card once, by either face number; listing both faces counts two cards (the faces' counts are summed under the shared name). Limits and legality come from the `card_format_legality` view. Violations are reported in this order:
 
 | Code | Meaning |
 | --- | --- |

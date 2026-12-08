@@ -24,6 +24,10 @@ from bs_database.deck.model import (
 CONTRACT_CLASS_JP = "契約"
 
 
+class NoDeckRules(Exception):
+    """The database has no ``deck_rules`` row for the deck's format."""
+
+
 class SchemaTooOld(Exception):
     """The database has no ``card_format_legality`` view."""
 
@@ -62,7 +66,7 @@ def validate_deck(conn: sqlite3.Connection, deck: Deck) -> ValidationResult:
         (deck.format,),
     ).fetchone()
     if rules is None:
-        raise SchemaTooOld(f"the database has no deck rules for format {deck.format!r}")
+        raise NoDeckRules(f"the database has no deck rules for format {deck.format!r}")
     min_cards, max_cards = rules
 
     violations: list[Violation] = []

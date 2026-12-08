@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from deck_support import DECKS, build_deck_db
 
-from bs_database.deck import DeckError, SchemaTooOld, load_deck, parse_deck, validate_deck
+from bs_database.deck import Deck, DeckError, SchemaTooOld, load_deck, parse_deck, validate_deck
 
 
 @pytest.fixture
@@ -104,4 +104,57 @@ def test_loader_bad_toml(tmp_path: Path) -> None:
     bad = tmp_path / "bad.toml"
     bad.write_text('format = "eternal"\n[cards\n', encoding="utf-8")
     with pytest.raises(DeckError, match="invalid TOML"):
+        load_deck(bad)
+
+
+def _add(
+    conn: sqlite3.Connection,
+    number: str,
+    key: str,
+) -> None:
+    cid = conn.execute("SELECT max(id) + 1 FROM cards").fetchone()[0]
+    conn.execute(
+        "INSERT INTO cards (id, card_type_id, cost, name_jp, deck_name_key) VALUES (?, 1, 1, ?, ?)",
+        (cid, key, key),
+    )
+    conn.execute("INSERT INTO card_numbers (number, card_id) VALUES (?, ?)", (number, cid))
+
+
+def test_minimum_limit_across_cards_of_one_key(conn: sqlite3.Connection) -> None:
+    _add(conn, "LIM-2", "limited")  # same key as LIM-1 (limit 1); its own default would be 3
+    result = validate_deck(conn, Deck("eternal", {"LIM-1": 1, "LIM-2": 1}))
+    assert [v.code for v in result.violations] == ["too_few_cards", "too_many_copies"]
+    assert "at most 1" in result.violations[1].message
+
+
+def test_unlimited_allows_more_than_three(conn: sqlite3.Connection) -> None:
+    result = validate_deck(conn, Deck("eternal", {"UNL-1": 45}))
+    assert result.violations == []
+
+
+def test_copies_sum_across_numbers_of_one_name(conn: sqlite3.Connection) -> None:
+    _add(conn, "F-01R", "filler1")  # a remake with the same name
+    result = validate_deck(conn, Deck("eternal", {"F-01": 2, "F-01R": 2, "UNL-1": 40}))
+    (v,) = result.violations
+    assert v.code == "too_many_copies" and v.numbers == ["F-01", "F-01R"]
+
+
+def test_numbered_names_are_separate(conn: sqlite3.Connection) -> None:
+    _add(conn, "F-01B", "filler1 ［2］")
+    result = validate_deck(conn, Deck("eternal", {"F-01": 3, "F-01B": 3, "UNL-1": 40}))
+    assert result.violations == []
+
+
+def test_flip_pair_listed_by_both_faces_counts_two(conn: sqlite3.Connection) -> None:
+    both = validate_deck(conn, Deck("eternal", {"FLIP-A": 1, "FLIP-B": 1, "UNL-1": 40}))
+    one = validate_deck(conn, Deck("eternal", {"FLIP-A": 1, "UNL-1": 40}))
+    assert both.total == one.total + 1
+
+
+def test_loader_directory_and_non_utf8(tmp_path: Path) -> None:
+    with pytest.raises(DeckError, match="cannot read"):
+        load_deck(tmp_path)
+    bad = tmp_path / "latin.toml"
+    bad.write_bytes(b'format = "eternal"\n# \xe9\xff\n')
+    with pytest.raises(DeckError, match="not UTF-8"):
         load_deck(bad)

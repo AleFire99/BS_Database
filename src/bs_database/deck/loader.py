@@ -37,6 +37,8 @@ def load_deck(path: Path) -> Deck:
     """Read and parse a deck file."""
     try:
         text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise DeckError(f"cannot read {path}: not UTF-8 text ({exc.reason})") from exc
     except OSError as exc:
         raise DeckError(f"cannot read {path}: {exc.strerror or exc}") from exc
     return parse_deck(text)

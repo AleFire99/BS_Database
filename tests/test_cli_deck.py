@@ -72,3 +72,35 @@ def test_database_without_the_view_exits_2(tmp_path: Path) -> None:
     result = _run(old, "legal_eternal.toml")
     assert result.exit_code == 2
     assert "1.1.0" in result.output
+
+
+def test_json_with_a_bad_database_exits_2_and_writes_nothing(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.db"
+    bad.write_text("not a database", encoding="utf-8")
+    out = tmp_path / "r.json"
+    result = _run(bad, "legal_eternal.toml", "--json", str(out))
+    assert result.exit_code == 2
+    assert not out.exists()
+
+
+def test_directory_and_non_utf8_deck_exit_2(tmp_path: Path) -> None:
+    db = _db(tmp_path)
+    for target in (tmp_path, tmp_path / "latin.toml"):
+        if target.name == "latin.toml":
+            target.write_bytes(b"\xe9\xff")
+        result = runner.invoke(app, ["deck", "validate", str(target), "--db", str(db)])
+        assert result.exit_code == 2
+        assert "cannot read" in result.output
+
+
+def test_unwritable_json_exits_2(tmp_path: Path) -> None:
+    result = _run(_db(tmp_path), "legal_eternal.toml", "--json", str(tmp_path / "no" / "r.json"))
+    assert result.exit_code == 2
+    assert "cannot write" in result.output
+
+
+def test_database_path_with_special_characters(tmp_path: Path) -> None:
+    odd = tmp_path / "a#b?c%d"
+    odd.mkdir()
+    result = _run(_db(odd), "legal_eternal.toml")
+    assert result.exit_code == 0, result.output

@@ -20,7 +20,7 @@ from bs_database.build import (
     build_from_directories,
 )
 from bs_database.build.quality import Finding, Severity
-from bs_database.deck import DeckError, SchemaTooOld, load_deck, validate_deck
+from bs_database.deck import DeckError, NoDeckRules, SchemaTooOld, load_deck, validate_deck
 from bs_database.glossary import GlossaryError, load_glossary
 from bs_database.images import run_check, sample_urls, write_check_report
 from bs_database.ingest.cache import CachedFetcher, RawCache
@@ -619,12 +619,12 @@ def deck_validate(
         typer.echo(f"error: database not found: {db_path}", err=True)
         raise typer.Exit(2)
     try:
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        conn = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             result = validate_deck(conn, deck)
         finally:
             conn.close()
-    except SchemaTooOld as exc:
+    except (SchemaTooOld, NoDeckRules) as exc:
         typer.echo(f"error: {db_path}: {exc}", err=True)
         raise typer.Exit(2) from exc
     except sqlite3.DatabaseError as exc:
@@ -648,6 +648,10 @@ def deck_validate(
                 for v in result.violations
             ],
         }
-        json_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        try:
+            json_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        except OSError as exc:
+            typer.echo(f"error: cannot write {json_out}: {exc.strerror or exc}", err=True)
+            raise typer.Exit(2) from exc
     if not result.legal:
         raise typer.Exit(1)
