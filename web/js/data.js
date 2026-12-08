@@ -56,6 +56,13 @@ export function loadCatalog(db) {
       machine: r.status === "machine",
       missingEn: !(r.nameEn || "").trim(),
       missingImage: true,
+      legal: { standard: false, eternal: false },
+      maxCopies: null,
+      defaultCopies: 3,
+      banned: false,
+      mark: null,
+      regSource: null,
+      regAsOf: null,
     };
     cards.push(card);
     byId.set(card.id, card);
@@ -117,6 +124,8 @@ export function loadCatalog(db) {
     byId.get(r.id).missingImage = false;
   }
 
+  loadLegality(db, byId);
+
   return {
     cards,
     byId,
@@ -128,4 +137,37 @@ export function loadCatalog(db) {
     total: cards.length,
     loadMs: performance.now() - t0,
   };
+}
+
+/**
+ * Legality, read once (ADR 0017): the view card_format_legality pivoted per card, and the
+ * regulation sources of each deck-name key. mark is "banned", "limited" (fewer or more
+ * copies than the format default), "unlimited" (max_copies NULL) or null.
+ */
+function loadLegality(db, byId) {
+  const defaults = new Map(rows(db, "SELECT f.code, d.default_copies AS n FROM deck_rules d JOIN formats f ON f.id = d.format_id").map((r) => [r.code, r.n]));
+  for (const r of rows(db, "SELECT card_id AS id, format_code AS code, legal, max_copies AS max FROM card_format_legality")) {
+    const card = byId.get(r.id);
+    card.legal[r.code] = r.legal === 1;
+    if (r.code === "eternal") {
+      card.maxCopies = r.max;
+      card.defaultCopies = defaults.get("eternal") ?? 3;
+    }
+  }
+  for (const card of byId.values()) {
+    if (!card.legal.eternal) card.mark = "banned";
+    else if (card.maxCopies === null) card.mark = "unlimited";
+    else if (card.maxCopies !== card.defaultCopies) card.mark = "limited";
+    card.banned = card.mark === "banned";
+  }
+  for (const r of rows(
+    db,
+    `SELECT c.id, max(r.source = 'type_mark') AS mark, max(r.as_of) AS asOf
+     FROM cards c JOIN card_regulations r ON r.deck_name_key = c.deck_name_key
+     GROUP BY c.id`,
+  )) {
+    const card = byId.get(r.id);
+    card.regSource = r.mark ? "type_mark" : "card_text";
+    card.regAsOf = r.asOf;
+  }
 }

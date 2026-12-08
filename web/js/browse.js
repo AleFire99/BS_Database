@@ -1,7 +1,8 @@
 // The browse view: search, filters, table and image grid over the catalog.
-import { clear, fmt, h } from "./dom.js";
+import { clear, fmt, h, legalityBadges } from "./dom.js";
 import {
   COST_MAX_EXACT,
+  FORMAT_FILTERS,
   REVIEW_FLAGS,
   SORTS,
   activeFilters,
@@ -60,6 +61,7 @@ function buildControls(catalog) {
   $id("f-set").append(option("", "Any"), ...catalog.products.map((p) => option(String(p.id), p.code ? `${p.code} · ${p.name}` : p.name)));
   $id("f-set").closest("label").after(h("a", { id: "f-set-open", class: "set-open", href: "#/", hidden: true }, "Open set view →"));
   $id("f-family").append(option("", "Any"), ...catalog.families.map((f) => option(String(f.id), f.name)));
+  $id("f-format").append(option("", "All"), ...FORMAT_FILTERS.map((f) => option(f.key, f.label)));
   const review = $id("f-review");
   review.append(h("span", { class: "muted label" }, "Review"));
   for (const f of REVIEW_FLAGS) {
@@ -75,6 +77,7 @@ const COLUMNS = [
   { sort: "type", label: "Type", cls: "c-type" },
   { sort: "cost", label: "Cost", cls: "c-cost" },
   { sort: "set", label: "Set", cls: "c-set" },
+  { sort: null, label: "Legality", cls: "c-leg" },
   { sort: null, label: "English name", cls: "c-trans" },
   { sort: "findings", label: "Findings", cls: "c-find" },
 ];
@@ -133,6 +136,7 @@ function renderRow(index) {
     h("span", { class: "cell c-cost num", role: "cell" }, String(card.cost)),
     h("span", { class: "cell c-set", role: "cell" }, card.setId == null ? "–" : h("a", { href: `#/set/${card.setId}`, class: "set-link", title: `Open the set view: ${card.setLabel}` }, card.setLabel)),
     h("span", { class: "cell c-meta muted", role: "cell" }, meta),
+    h("span", { class: "cell c-leg", role: "cell" }, legalityBadges(card)),
     h("span", { class: "cell c-trans", role: "cell" }, transBadges(card)),
     h("span", { class: "cell c-find", role: "cell" }, findingIndicator(card)),
   );
@@ -171,6 +175,7 @@ function renderTile(index) {
       media,
       h("span", { class: "tile-line" }, h("span", { class: "mono muted" }, card.num), findingIndicator(card)),
       h("span", { class: "tile-name" }, h("span", { class: card.nameEn ? "" : "missing" }, nameText(card)), transBadges(card)),
+      h("span", { class: "tile-leg" }, legalityBadges(card)),
     ),
   );
 }
@@ -180,7 +185,7 @@ function layout() {
     const width = list.scroller.clientWidth || 800;
     const columns = Math.max(2, Math.floor(width / TILE_MIN_WIDTH));
     const tileW = width / columns;
-    return { columns, itemHeight: Math.round((tileW - 18) * 1.4 + 106) };
+    return { columns, itemHeight: Math.round((tileW - 18) * 1.4 + 130) };
   }
   return { columns: 1, itemHeight: mobileQuery.matches ? ROW_HEIGHT_MOBILE : ROW_HEIGHT };
 }
@@ -205,6 +210,8 @@ function filterLabel(f) {
       const p = catalog.productsById.get(Number(f.value));
       return `Set: ${p ? p.label : f.value}`;
     }
+    case "format":
+      return `Format: ${FORMAT_FILTERS.find((x) => x.key === f.value)?.label || f.value}`;
     case "family":
       return `Family: ${catalog.families.find((x) => x.id === Number(f.value))?.name || f.value}`;
     default:
@@ -255,7 +262,7 @@ function syncControls() {
   if (search.value !== state.q) search.value = state.q;
   for (const btn of document.querySelectorAll(".color-btn")) btn.setAttribute("aria-pressed", String(state.colors.includes(btn.dataset.color)));
   for (const btn of document.querySelectorAll(".flag-btn")) btn.setAttribute("aria-pressed", String(state.flags.includes(btn.dataset.flag)));
-  for (const key of ["cost", "type", "set", "family"]) $id(`f-${key}`).value = state[key];
+  for (const key of ["cost", "type", "set", "family", "format"]) $id(`f-${key}`).value = state[key];
   $id("sort").value = state.sort;
   const setOpen = $id("f-set-open");
   setOpen.hidden = !state.set;
@@ -338,7 +345,7 @@ function bind() {
     const btn = e.target.closest(".flag-btn");
     if (btn) commit({ flags: toggleIn(state.flags, btn.dataset.flag) });
   });
-  for (const key of ["cost", "type", "set", "family"]) $id(`f-${key}`).addEventListener("change", (e) => commit({ [key]: e.target.value }));
+  for (const key of ["cost", "type", "set", "family", "format"]) $id(`f-${key}`).addEventListener("change", (e) => commit({ [key]: e.target.value }));
   $id("sort").addEventListener("change", (e) => commit({ sort: e.target.value, dir: "asc" }));
   $id("dir").addEventListener("click", () => commit({ dir: state.dir === "asc" ? "desc" : "asc" }, { resetScroll: false }));
   $id("thead").addEventListener("click", (e) => {

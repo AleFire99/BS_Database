@@ -616,7 +616,7 @@ main {
 .thead,
 .row {
   display: grid;
-  grid-template-columns: 124px minmax(180px, 1fr) 76px 84px 52px 100px 190px 100px;
+  grid-template-columns: 124px minmax(180px, 1fr) 76px 84px 52px 100px 190px 190px 100px;
   align-items: center;
 }
 
@@ -752,6 +752,69 @@ main {
   border-color: var(--line2);
   font-family: var(--font-mono);
   font-size: 10px;
+}
+
+/* legality badges: text always says what it means, the colour only helps */
+.lgs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lg {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lg-std {
+  color: var(--ok-fg);
+  background: var(--ok-bg);
+  border-color: transparent;
+}
+
+.lg-eter {
+  color: var(--info-fg);
+  background: var(--info-bg);
+  border-color: transparent;
+}
+
+.lg-banned {
+  color: var(--err-fg);
+  background: var(--err-bg);
+  border-color: var(--miss-bd);
+  font-weight: 700;
+}
+
+.lg-limit,
+.lg-unl {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+  border: 1px dashed var(--pend-bd);
+}
+
+.tile-leg {
+  display: block;
+  margin-top: 4px;
+}
+
+.legality {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin: var(--s3) 0;
+  font-size: 13px;
+}
+
+.legality .lg-note {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
 .find {
@@ -1689,7 +1752,7 @@ ul.plain {
     grid-template-columns: auto 1fr auto;
     grid-template-areas:
       "num colors find"
-      "name name name"
+      "name name leg"
       "meta meta trans";
     align-content: center;
     row-gap: 2px;
@@ -1719,6 +1782,9 @@ ul.plain {
   }
   .row .c-trans {
     grid-area: trans;
+  }
+  .row .c-leg {
+    grid-area: leg;
   }
   .row .c-type,
   .row .c-cost,

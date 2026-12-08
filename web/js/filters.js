@@ -8,6 +8,12 @@ export const REVIEW_FLAGS = [
   { key: "noen", label: "Missing English", test: (c) => c.missingEn },
 ];
 
+export const FORMAT_FILTERS = [
+  { key: "standard", label: "Standard-legal", test: (c) => c.legal.standard },
+  { key: "eternal", label: "Eternal-legal", test: (c) => c.legal.eternal },
+  { key: "restricted", label: "Banned or limited", test: (c) => c.mark === "banned" || c.mark === "limited" },
+];
+
 export const SORTS = [
   { key: "number", label: "Number" },
   { key: "name", label: "Name" },
@@ -20,7 +26,7 @@ export const SORTS = [
 export const COST_MAX_EXACT = 9; // "10+" covers the rest
 
 export function defaultState() {
-  return { q: "", colors: [], cost: "", type: "", set: "", family: "", flags: [], view: "table", sort: "number", dir: "asc" };
+  return { q: "", colors: [], cost: "", type: "", set: "", family: "", format: "", flags: [], view: "table", sort: "number", dir: "asc" };
 }
 
 const list = (value) => (value ? value.split(",").filter(Boolean) : []);
@@ -33,6 +39,7 @@ export function parseState(query) {
   s.type = query.get("type") || "";
   s.set = /^\d+$/.test(query.get("set") || "") ? query.get("set") : "";
   s.family = /^\d+$/.test(query.get("family") || "") ? query.get("family") : "";
+  s.format = FORMAT_FILTERS.some((f) => f.key === query.get("format")) ? query.get("format") : "";
   s.flags = list(query.get("review")).filter((f) => REVIEW_FLAGS.some((r) => r.key === f)).sort();
   s.view = query.get("view") === "grid" ? "grid" : "table";
   s.sort = SORTS.some((x) => x.key === query.get("sort")) ? query.get("sort") : "number";
@@ -45,7 +52,7 @@ export function serializeState(s) {
   const p = new URLSearchParams();
   if (s.q) p.set("q", s.q);
   if (s.colors.length) p.set("color", [...s.colors].sort().join(","));
-  for (const [param, key] of [["cost", "cost"], ["type", "type"], ["set", "set"], ["family", "family"]]) {
+  for (const [param, key] of [["cost", "cost"], ["type", "type"], ["set", "set"], ["family", "family"], ["format", "format"]]) {
     if (s[key] !== d[key]) p.set(param, s[key]);
   }
   if (s.flags.length) p.set("review", [...s.flags].sort().join(","));
@@ -60,7 +67,7 @@ export function serializeState(s) {
 export function activeFilters(s) {
   const out = [];
   for (const c of s.colors) out.push({ key: "color", value: c });
-  for (const k of ["cost", "type", "set", "family"]) if (s[k]) out.push({ key: k, value: s[k] });
+  for (const k of ["cost", "type", "set", "family", "format"]) if (s[k]) out.push({ key: k, value: s[k] });
   for (const f of s.flags) out.push({ key: "flag", value: f });
   return out;
 }
@@ -74,7 +81,7 @@ export function withoutFilter(s, filter) {
 }
 
 export function clearFilters(s) {
-  return { ...s, colors: [], cost: "", type: "", set: "", family: "", flags: [] };
+  return { ...s, colors: [], cost: "", type: "", set: "", family: "", format: "", flags: [] };
 }
 
 function costTest(value) {
@@ -103,6 +110,7 @@ export function applyFilters(catalog, s, searchIds) {
     const id = Number(s.family);
     tests.push((c) => c.families.includes(id));
   }
+  if (s.format) tests.push(FORMAT_FILTERS.find((f) => f.key === s.format).test);
   for (const key of s.flags) tests.push(REVIEW_FLAGS.find((f) => f.key === key).test);
   const out = tests.length ? catalog.cards.filter((c) => tests.every((t) => t(c))) : catalog.cards.slice();
   return sortCards(out, s);

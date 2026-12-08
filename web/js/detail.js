@@ -4,7 +4,7 @@
 import { actions } from "./browse.js";
 import { IMAGES_ENABLED } from "./config.js";
 import { loadCard } from "./detail-data.js";
-import { clear, h, rarityBadge } from "./dom.js";
+import { clear, h, legalityBadges, rarityBadge } from "./dom.js";
 import { openReport } from "./report.js";
 import { browseHash, getView, parseRoute, register } from "./router.js";
 
@@ -89,6 +89,23 @@ function titleBlock(d) {
     h("div", { class: "d-name" }, h("h2", { class: name ? "" : "missing" }, name || "No English name"), badges(card.name_status, card.name_source)),
     jp(card.name_jp, "d-name-jp"),
   );
+}
+
+/** Legality (ADR 0017): the badges, the copy limit and where the rule comes from. */
+function legalityBlock(card) {
+  const notes = [];
+  if (card.banned) notes.push("Banned: a deck may not hold this card.");
+  else {
+    notes.push(card.legal.standard ? "Legal in Standard (a printing has a block icon letter) and in Eternal." : "Legal in Eternal only: no printing has a block icon letter, so it is not Standard-legal.");
+    if (card.mark === "limited") notes.push(`Limited to ${card.maxCopies} ${card.maxCopies === 1 ? "copy" : "copies"} per deck.`);
+    else if (card.mark === "unlimited") notes.push("Unlimited: a deck may hold any number of copies.");
+    else notes.push(`Up to ${card.maxCopies} copies per deck.`);
+  }
+  if (card.regSource) {
+    const from = card.regSource === "type_mark" ? "the official list mark on the card type" : "the card text";
+    notes.push(`Rule from ${from}; regulation as of ${card.regAsOf}.`);
+  }
+  return h("section", { class: "legality", "aria-label": "Deck legality" }, h("strong", {}, "Legality"), legalityBadges(card), h("p", { class: "muted lg-note" }, notes.join(" ")));
 }
 
 function findingsPanel(d, meta, onReport) {
@@ -431,6 +448,7 @@ export function initDetail(ctx) {
           "div",
           { class: "d-body" },
           titleBlock(d),
+          legalityBlock(ctx.catalog.byId.get(route.id)),
           h(
             "div",
             { class: "d-actions" },
