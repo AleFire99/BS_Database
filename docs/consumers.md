@@ -175,6 +175,10 @@ ORDER BY r.status, r.deck_name_key;
 
 To check a whole deck against these tables with a file, use `bsdb deck validate` ([architecture/deck.md](architecture/deck.md)).
 
+## The site
+
+The BS Database site ([alefire99.github.io/BS_Database](https://alefire99.github.io/BS_Database/)) reads this same database in the browser. Besides browsing, it is a deckbuilder: the decks stay in your browser (`localStorage`), nothing is uploaded, and the editor shows the same legality result as `bsdb deck validate`. A deck exports as a `.toml` file that `bsdb deck validate` accepts, and the site imports such files ([architecture/web.md](architecture/web.md)).
+
 ## 6. Images
 
 The database has no image files, only links to batspi.com in `printing_images.source_url`. `image_sizes.code` is either `large` or `small`. The images are not ours to redistribute ([ADR 0006](adr/0006-scraping-and-redistribution-policy.md)); only a sample of the links is checked before a release ([ADR 0015](adr/0015-image-links-checked-by-sample-no-local-images.md)). If you show the images, load them from batspi.com, sparingly, and cache them on the client.

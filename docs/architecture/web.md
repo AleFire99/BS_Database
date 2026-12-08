@@ -1,4 +1,4 @@
-# Review browser (`web/`)
+# The site (`web/`)
 
 BS Database (the site) is a static page that lets collaborators browse the built database, filter it and spot wrong values, bad translations, missing images and gaps. Decision: [ADR 0013](../adr/0013-static-review-browser.md). Issue: [#185](https://github.com/AleFire99/BS_Database/issues/185) (epic [#148](https://github.com/AleFire99/BS_Database/issues/148)). Design tokens and components: [design/corecheck.md](../design/corecheck.md).
 
@@ -238,7 +238,7 @@ Import and export use the CLI deck file ([deck.md](deck.md)) through `web/js/dec
 
 ## Deckbuilder
 
-The deck views (#251, epic [#246](https://github.com/AleFire99/BS_Database/issues/246)) sit on the deck store above and the catalog. `#/decks` lists the decks in the BSS_app DeckItem layout (name, format, card count, colour counts, average cost, type counts, updated) with new, import `.toml`, rename, duplicate, export, set active and delete (after a confirmation). `#/deck/<id>` is the editor: an editable name, a Standard or Eternal switch, the total, and the cards grouped by type then sorted by cost and number. Each row shows the number, the English name (Japanese when there is none), cost, colours, the legality badges of ADR 0017 and a count with − and + buttons and a remove button. Numbers that are not in the database are listed apart with a warning and stay in the deck and the export. The panel `#deck-check` is an empty placeholder; the validation task (#252) fills it and re-renders on the `deckeditor:render` event.
+The deck views (#251, epic [#246](https://github.com/AleFire99/BS_Database/issues/246)) sit on the deck store above and the catalog. `#/decks` lists the decks in the BSS_app DeckItem layout (name, format, card count, colour counts, average cost, type counts, updated) with new, import `.toml`, rename, duplicate, export, set active and delete (after a confirmation). `#/deck/<id>` is the editor: an editable name, a Standard or Eternal switch, the total, and the cards grouped by type then sorted by cost and number. Each row shows the number, the English name (Japanese when there is none), cost, colours, the legality badges of ADR 0017 and a count with − and + buttons and a remove button. Numbers that are not in the database are listed apart with a warning and stay in the deck and the export. The panel `#deck-check` shows the validation result (next section) and is re-rendered on every `deckeditor:render` event.
 
 `+` buttons on the browse rows, the grid tiles and the card detail add one copy to the **active deck** and show a toast ("Added N to Deck (n)"). With no deck, the button first asks for a name and a format. The header has a "Decks" link and the active-deck selector with an "Open" link. A flip card is one physical card: adding either face adds that face's number once (the tooltip says so); the faces share one deck-name key when copies are counted ([deck.md](deck.md)). Everything is stored by `deckstore.js`, so a reload keeps the decks and the active deck.
 
@@ -254,10 +254,38 @@ flowchart LR
     store -. "decks-changed" .-> header["Header<br/>active-deck selector"]
     catalog["Catalog (data.js)<br/>names, cost, legality"] --> edit
     catalog --> list
-    edit --> check["#deck-check<br/>(validation, #252)"]
+    edit --> check["#deck-check<br/>deckcheckview.js, deckcheck.js"]
 ```
 
 Checked by `tests/web/deckbuilder_smoke.py`.
+
+## Deck validation
+
+`web/js/deckcheck.js` (#252) runs the rules of the CLI validator ([deck.md](deck.md), `src/bs_database/deck/validate.py`) over the same SQL: `checkDeck(db, deck)` takes the sql.js handle and `{format, cards}` and returns `{format, total, legal, violations: [{code, message, numbers}]}`. It is pure (no DOM) and reads `deck_rules`, `formats` and the view `card_format_legality`. The codes, their order and the messages are those of the CLI: `unknown_number`, `too_few_cards`, `too_many_cards` (only when the format has a maximum), `banned`, `not_in_format` (Standard only), `too_many_copies` (per `deck_name_key`, the smallest `max_copies` of the key; a flip pair listed by both faces counts twice), `contract_kinds` (Eternal: more than one kind of 契約 card). A database without the view or without rules for the format raises `DeckCheckError` and the panel says it cannot check.
+
+`web/js/deckcheckview.js` listens to `deckeditor:render` and fills `#deck-check`: "Legal for <Format>" (`data-state="legal"`), or the list of violations with the code, the message and the card numbers with their names (`data-state="illegal"`). `#/decks` shows a Legal or Not legal tag on each deck.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Edit as deckedit.js
+    participant View as deckcheckview.js
+    participant Check as deckcheck.js
+    participant SQL as sql.js (card_format_legality, deck_rules)
+
+    User->>Edit: add, remove or change format
+    Edit->>Edit: store update, renderCards
+    Edit-->>View: deckeditor:render {deck, check}
+    View->>Check: checkDeck(db, deck)
+    loop each card number
+        Check->>SQL: card, class, legal, max_copies for the format
+        SQL-->>Check: row or none (unknown_number)
+    end
+    Check-->>View: {legal, total, violations}
+    View-->>User: Legal for Standard, or the violations by code
+```
+
+`tests/web/deck_parity.py` proves the two validators agree: it builds the tiny deck database of `tests/deck_support.py`, serves a temporary copy of `web/` with it, and for every `tests/fixtures/decks/*.toml` compares `bsdb deck validate --json` with `checkDeck` (legal flag, total, codes, numbers and messages; files the CLI rejects must be rejected by `parseDeckToml` too). It runs in the web-smoke job.
 
 ## Measured timings
 
