@@ -7,7 +7,7 @@ This document describes the `bs_database` package as restructured in E2 ([#7](ht
 ```mermaid
 flowchart LR
     subgraph bs_database
-        CLI["cli<br/>(bsdb: scrape, normalize, build)"]
+        CLI["cli<br/>(bsdb: scrape, normalize, build, deck, release, images)"]
         SET["settings<br/>(BSDB_* env)"]
         LOG["log"]
         subgraph ingest["ingest (#67, #68, #72, #73)"]
@@ -25,7 +25,8 @@ flowchart LR
         end
         NORM["normalize"]
         GLOS["glossary<br/>(loader, validator)"]
-        BUILD["build<br/>(reader, grouping, loaders)"]
+        BUILD["build<br/>(reader, grouping, loaders, regulations)"]
+        DECK["deck<br/>(bsdb deck validate)"]
         SCHEMA["schema.sql"]
     end
 
@@ -38,6 +39,7 @@ flowchart LR
     CLI --> LOG
     CLI --> NORM
     CLI --> BUILD
+    CLI --> DECK
     CLI --> PIPE
     PIPE --> HTTP
     PIPE --> CACHE
@@ -55,6 +57,7 @@ flowchart LR
     NJ --> BUILD
     GL --> BUILD
     SCHEMA --> BUILD --> DB
+    DB --> DECK
 ```
 
 The `ingest` and `parsers` packages hold the target layout of the scraper rewrite ([#10](https://github.com/AleFire99/BS_Database/issues/10)). They are complete: `bsdb scrape` runs the whole pipeline (HTTP client, cache, parsers, state store, parsed JSON, run report), documented in [scraper.md](scraper.md). The normalized JSON is loaded into the database by `bsdb build` ([build.md](build.md), [#120](https://github.com/AleFire99/BS_Database/issues/120)). The legacy scrapers and `bsdb images` were removed in [#66](https://github.com/AleFire99/BS_Database/issues/66); they are at tag `v0.1.0` or commit `f90747b`.
@@ -150,7 +153,8 @@ sequenceDiagram
 | `bs_database.parsers.batspi.card`, `.card_text`, `.card_sections` | Card page parser: identity and gameplay values (#70); effects, credits, flavour, printings and images (#71) | cached HTML, URL | `CardPage` |
 | `bs_database.glossary` | Load and validate the glossary CSVs; exact `jp` lookup, legacy English family aliases (#92); used by `normalize` | `data/glossary/*.csv` | `Glossary` |
 | `bs_database.normalize` | Package (`records`, `rules`, `pipeline`, #93): `normalize_page` (pure), `normalize_tree`, `translation` and `report` (#95); see [normalization.md](normalization.md) | `data/parsed`, `Glossary` | `data/normalized/<source>/<sha256>.json` |
-| `bs_database.build` | Package (`reader`, `grouping`, `lookups`, `cards`, `effects`, `products`, `images`, `builder`, #120): `build_database`, `build_from_directories`; see [build.md](build.md) | `data/normalized`, `Glossary`, raw-HTML cache (hashes), `schema.sql` | the SQLite database |
+| `bs_database.build` | Package (`reader`, `grouping`, `lookups`, `cards`, `effects`, `products`, `images`, `regulations`, `builder`, #120, #233): `build_database`, `build_from_directories`; see [build.md](build.md) | `data/normalized`, `Glossary`, raw-HTML cache (hashes), `schema.sql` | the SQLite database |
+| `bs_database.deck` | Package (`model`, `loader`, `validate`, #234): `bsdb deck validate` checks a TOML deck file against `card_format_legality` ([ADR 0017](../adr/0017-deck-regulation-and-format-legality.md)); see [deck.md](deck.md) | a deck file, the SQLite database | violations, exit code |
 | `bs_database.schema` | `load_schema_sql()`: the packaged `schema.sql` (ADR 0011) | n/a | DDL text |
 | `tests/tools/db_counts.py` | Per-table row counts of a SQLite file as JSON | a `.db` file | JSON on stdout |
 | `example_query.sql` | Sample SQL queries | n/a | n/a |
