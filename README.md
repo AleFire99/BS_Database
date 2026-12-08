@@ -68,4 +68,6 @@ Glossary names proposed from the [Battle Spirits fandom wiki](https://battle-spi
 
 ## License
 
-TBD
+The code is licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
+
+No licence is granted for the card data in the database: card names, texts and values are compiled from [batspi.com](https://batspi.com/), and the rights belong to BANDAI / SUNRISE and their respective holders. Redistribution follows the attribution, fan-project notice and takedown route in [docs/sources/policy.md §4](docs/sources/policy.md#4-redistribution-and-attribution); see [ADR 0016](docs/adr/0016-release-versioning-and-licensing.md).
