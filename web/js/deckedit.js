@@ -97,7 +97,7 @@ export function initDeckEditor(ctx) {
   const activeBtn = h("button", { type: "button", class: "btn", id: "deck-set-active", onclick: () => { store.setActive(deckId); notify(); renderCards(); toast("This is now the active deck"); } }, "Set active");
   const exportBtn = h("button", { type: "button", class: "btn", id: "deck-export", onclick: () => exportDeckFile(store.getDeck(deckId)) }, "Export .toml");
   const body = h("div", { class: "deck-body" });
-  // Filled by the validation task (#252): it listens to "deckeditor:render".
+  // Filled by deckcheckview.js, which listens to "deckeditor:render".
   const check = h("section", { id: "deck-check", class: "deck-check", "aria-label": "Deck legality", dataset: { state: "pending" } }, h("strong", {}, "Legality"), h("p", { class: "muted" }, "Validation coming."));
 
   nameInput.addEventListener("change", () => {
