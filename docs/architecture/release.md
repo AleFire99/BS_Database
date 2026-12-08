@@ -37,7 +37,7 @@ Implements the asset side of [ADR 0016](../adr/0016-release-versioning-and-licen
 ```mermaid
 flowchart LR
     data["Local data/normalized"] --> make["bsdb release make"]
-    make --> build["Strict build"]
+    make --> build["Build (errors fail)"]
     build --> checks["Stamp and notice checks"]
     checks --> assets["db, build reports, SHA256SUMS, release notes"]
     assets --> gate["Gate D review"]
