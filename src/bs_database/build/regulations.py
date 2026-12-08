@@ -5,7 +5,7 @@ The normalized entries carry ``banned`` (type mark ``禁止カード``), ``deck_
 both formats, so every fact becomes a row for each format. Cards that share a ``deck_name_key``
 (errata, remakes, the two faces of a flip card) are counted together: per key, format and source
 the most restrictive value wins (banned, then the smaller limit, then unlimited). Disagreements
-between such cards are not hidden: rules Q044 and Q045 report them.
+between such cards are not hidden: rules Q044 and Q057 report them.
 """
 
 import sqlite3

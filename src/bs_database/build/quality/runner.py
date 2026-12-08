@@ -24,7 +24,7 @@ def run_rules(
     Every violating row is appended to ``rows_out`` when given (for the ``findings`` table).
     """
     register(conn)
-    ensure_regulation_inputs(conn)  # rules Q044 and Q045 read it; empty outside a build
+    ensure_regulation_inputs(conn)  # rules Q044 and Q057 read it; empty outside a build
     ensure_table(conn)  # the dead-URL rule joins it; empty without a check report
     findings: list[Finding] = []
     for rule in rules:

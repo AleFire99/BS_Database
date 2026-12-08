@@ -387,8 +387,8 @@ RULES: tuple[Rule, ...] = (
         " ORDER BY s.deck_name_key, s.source",
     ),
     Rule(
-        "Q045",
-        W,
+        "Q057",
+        I,
         "The type mark and the card text of one name give different regulations (the type mark"
         " wins; #233)",
         "SELECT m.deck_name_key || ' mark ' || m.status || coalesce(' ' || m.max_copies, '')"

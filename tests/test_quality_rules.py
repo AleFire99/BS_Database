@@ -80,7 +80,7 @@ FAILING: dict[str, Mutation] = {
         " VALUES (2, 1, 3, 'スピリット', 'スピリット')",
         "INSERT INTO regulation_inputs VALUES (1, 'スピリット', 'type_mark', 'limited', 2)",
     ),
-    "Q045": _sql(
+    "Q057": _sql(
         "UPDATE cards SET deck_name_key = 'スピリット'",
         "INSERT INTO card_regulations (deck_name_key, format_id, status, max_copies, source)"
         " VALUES ('スピリット', 1, 'limited', 2, 'type_mark'),"
