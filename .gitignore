@@ -25,4 +25,3 @@ node_modules/
 /data/normalized
 /data/review/
 /data/*.log
-/web/db/*.db*

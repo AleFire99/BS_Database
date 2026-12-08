@@ -6,8 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Report one problem per issue. The review browser fills in these fields for you; the field ids
-        (`number`, `card`, `url`, `finding`, `what`, `expected`) are used by its pre-fill link, so keep them stable.
+        Report one problem per issue.
   - type: input
     id: number
     attributes:
@@ -20,14 +19,14 @@ body:
     id: card
     attributes:
       label: Card name
-      description: English or Japanese name, as shown in the browser.
+      description: English or Japanese name.
     validations:
       required: false
   - type: input
     id: url
     attributes:
       label: Link
-      description: The review browser link to the card, or the batspi.com page.
+      description: The batspi.com page of the card.
     validations:
       required: false
   - type: input

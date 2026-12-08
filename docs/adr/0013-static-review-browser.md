@@ -1,6 +1,6 @@
 # 0013. Static review browser on GitHub Pages
 
-- Status: Accepted
+- Status: Deprecated. The review site, `web/` and the Pages workflow were removed after v1.0.0 (owner, 2026-12-08, [#227](https://github.com/AleFire99/BS_Database/issues/227)); consumers use the release assets ([consumers.md](../consumers.md)).
 - Date: 2026-12-06
 
 ## Context

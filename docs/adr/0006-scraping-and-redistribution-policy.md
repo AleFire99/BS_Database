@@ -1,6 +1,6 @@
 # 0006. Scraping and redistribution policy
 
-- Status: Accepted. Amended by [0013](0013-static-review-browser.md)
+- Status: Accepted. Amended by [0013](0013-static-review-browser.md) (deprecated, the review site was removed in [#227](https://github.com/AleFire99/BS_Database/issues/227))
 - Date: 2026-11-14
 
 ## Context

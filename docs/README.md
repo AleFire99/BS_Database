@@ -28,8 +28,6 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [translation/quality-v0.6.0.md](translation/quality-v0.6.0.md) | Translation quality of the first full-corpus run: run numbers, the 200-row review of the effect texts, defect classes and the verdict against the bars (#161) |
 | [architecture/images.md](architecture/images.md) | `bsdb images check` (#208, ADR 0015): no local images, stratified HEAD sample of `source_url`, outcomes, `check.json` format, pilot results |
 | [architecture/release.md](architecture/release.md) | `bsdb release make` and `verify` (#216, ADR 0016): what `/wf-release` does, checks, `SHA256SUMS`, release notes extra, pipeline flowchart |
-| [architecture/review-browser.md](architecture/review-browser.md) | Review browser (`web/`, ADR 0013): throw-away notice, flow and page-load diagrams, file layout, queries, in-memory LIKE search, measured timings, extension points for the card and set views |
-| [design/corecheck.md](design/corecheck.md) | Corecheck design: fonts, colour tokens in both themes, spacing, radii, components, badges and states exported from the canvas |
 | [configuration.md](configuration.md) | Settings and `BSDB_*` environment variables |
 | [adr/README.md](adr/README.md) | Architecture Decision Records index |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute (workflow, commits, tooling) |
