@@ -57,3 +57,20 @@ export function formatBuilt(iso) {
   const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
   return `${date}, ${time} UTC`;
 }
+
+/**
+ * Legality badges (ADR 0017). Text, not colour alone: "Standard", "Eternal", "Banned",
+ * "Limited n" or "Unlimited". A banned card shows only the mark.
+ */
+export function legalityBadges(card) {
+  const out = [];
+  if (card.banned) {
+    out.push(h("span", { class: "lg lg-banned", title: "Banned in every format: it cannot be played" }, "Banned"));
+  } else {
+    if (card.legal.standard) out.push(h("span", { class: "lg lg-std", title: "Legal in the Standard format" }, "Standard"));
+    out.push(h("span", { class: "lg lg-eter", title: "Legal in the Eternal format" }, "Eternal"));
+    if (card.mark === "limited") out.push(h("span", { class: "lg lg-limit", title: `A deck may hold at most ${card.maxCopies} copies` }, `Limited ${card.maxCopies}`));
+    if (card.mark === "unlimited") out.push(h("span", { class: "lg lg-unl", title: "A deck may hold any number of copies" }, "Unlimited"));
+  }
+  return h("span", { class: "lgs" }, out);
+}

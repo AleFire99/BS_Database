@@ -1,6 +1,6 @@
 # Review browser (`web/`)
 
-Corecheck is a static page that lets collaborators browse the built database, filter it and spot wrong values, bad translations, missing images and gaps. Decision: [ADR 0013](../adr/0013-static-review-browser.md). Issue: [#185](https://github.com/AleFire99/BS_Database/issues/185) (epic [#148](https://github.com/AleFire99/BS_Database/issues/148)). Design tokens and components: [design/corecheck.md](../design/corecheck.md).
+BS Database (the site) is a static page that lets collaborators browse the built database, filter it and spot wrong values, bad translations, missing images and gaps. Decision: [ADR 0013](../adr/0013-static-review-browser.md). Issue: [#185](https://github.com/AleFire99/BS_Database/issues/185) (epic [#148](https://github.com/AleFire99/BS_Database/issues/148)). Design tokens and components: [design/corecheck.md](../design/corecheck.md).
 
 > **Product front end.** ADR 0013 called the page a throw-away review browser and #227 removed it. The owner restored it on 2026-12-08 ([#246](https://github.com/AleFire99/BS_Database/issues/246), [#247](https://github.com/AleFire99/BS_Database/issues/247)): [ADR 0018](../adr/0018-site-is-product-front-end.md) supersedes ADR 0013 decision 9, and the site is part of the final product. It serves the released database.
 
@@ -104,6 +104,10 @@ Review filters:
 - **Missing English**: blank `name_en`, or any effect with a blank `text_en`.
 
 All filters combine with AND and with the search. Colour is the exception inside its own group: several selected colours match any of them. Filtering and sorting run on the in-memory catalog, not in SQL.
+
+## Legality
+
+`data.js` reads legality once at load (`loadLegality`): the view `card_format_legality` pivoted per card (`legal.standard`, `legal.eternal`, `maxCopies`) and `card_regulations` joined on `cards.deck_name_key` for the source (`type_mark` wins over `card_text`) and the latest `as_of`. A card's `mark` is `banned` (not Eternal-legal), `limited` (a max other than the format default of 3), `unlimited` (NULL) or none. The format filter (`format=standard|eternal|restricted`, "Banned or limited", in the hash) tests these fields in memory. Badges (`legalityBadges` in `dom.js`) are on table rows (a Legality column; the second line of a mobile row), grid tiles and the card detail, where a note gives the copy limit, the source (official list mark or card text) and "regulation as of <date>". See [ADR 0017](../adr/0017-deck-regulation-and-format-legality.md).
 
 ## Card detail
 

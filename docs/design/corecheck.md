@@ -1,6 +1,6 @@
 # Site design
 
-The visual design of the site ([review-browser.md](../architecture/review-browser.md)). The look follows the BSS_app mobile app (visual reference: BSS_app, read only; nothing is copied from its code and it is never changed): dark by default, a near-black surface stack, amber accent, round colour dots and compact rows. The layout of the review browser comes from the Corecheck canvas ([claude.ai artifact](https://claude.ai/code/artifact/86c2e839-229f-4997-8b88-62aeaf302d41)); this page keeps the tokens and components in the repository (the file keeps its old name, `corecheck.md`). The CSS is `web/css/app.css`, where the tokens are custom properties. The sample data in the canvas is invented; the page shows only real data.
+The visual design of the site ([review-browser.md](../architecture/review-browser.md)). The look follows the BSS_app mobile app (visual reference: BSS_app, read only; nothing is copied from its code and it is never changed): dark by default, a near-black surface stack, amber accent, round colour dots and compact rows. The layout of the review browser comes from the original review-tool canvas, then called Corecheck, ([claude.ai artifact](https://claude.ai/code/artifact/86c2e839-229f-4997-8b88-62aeaf302d41)); this page keeps the tokens and components in the repository (the file keeps its old name, `corecheck.md`). The CSS is `web/css/app.css`, where the tokens are custom properties. The sample data in the canvas is invented; the page shows only real data.
 
 ## Fonts
 
@@ -30,11 +30,11 @@ The dark column is BSS_app's `theme.ts` (`bg`, `surface`, `border`, `text`, `tex
 | `--accent-soft` | `#FDF0D0` | `#3B2F0F` | Selected filter |
 | `--sel` | `#FFF6E0` | `#2A2412` | Selected row and tile |
 | `--err-fg` / `--err-bg` | `#B42318` / `#FDEDEB` | `#FF8A80` / `#3D1F1F` | Error severity |
-| `--warn-fg` / `--warn-bg` | `#8A5100` / `#FDF3DF` | `#FFCC80` / `#3A2C14` | Warning severity, review tool tag |
+| `--warn-fg` / `--warn-bg` | `#8A5100` / `#FDF3DF` | `#FFCC80` / `#3A2C14` | Warning severity |
 | `--info-fg` / `--info-bg` | `#1565C0` / `#E3F0FC` | `#90CAF9` / `#1D2B3A` | Info severity |
 | `--ok-fg` / `--ok-bg` | `#27682B` / `#E6F2E6` | `#81C784` / `#1F3322` | Reviewed badge |
 
-The theme is dark unless the visitor chose light: `theme-init.js` reads `localStorage` (`corecheck.theme`, value `light`) before first paint and does not follow `prefers-color-scheme`. The toggle (`t`) stores `light` or `dark`.
+The theme is dark unless the visitor chose light: `theme-init.js` reads `localStorage` (`corecheck.theme`, an old key name kept so earlier choices survive; value `light`) before first paint and does not follow `prefers-color-scheme`. The toggle (`t`) stores `light` or `dark`.
 
 ### Contrast (WCAG, text pairs, computed from the hex values)
 
@@ -81,7 +81,7 @@ Any other code, or a missing rarity, shows muted text or a dash.
 
 ## Components
 
-- **Header**: logo, "Corecheck", a "review tool" tag, the data-version and build-date chip in mono, theme button, shortcuts button. A slot (`#header-extra`) is for the report button (#186).
+- **Header**: logo, "BS Database", the data-version and build-date chip in mono, theme button, shortcuts button. A slot (`#header-extra`) is for the report button (#186).
 - **Search**: one field with the `/` key hint, placeholder "Search name, card number or effect text".
 - **Filter bar**: six colour toggle buttons (26px, ring and soft fill when on), selects for cost, type, set and family, then a "Review" group of four dashed pill toggles (solid when on): Has findings, Machine-translated, Missing image, Missing English.
 - **Active chips**: one chip per filter with a remove button, and "Clear all".
@@ -103,6 +103,18 @@ Any other code, or a missing rarity, shows muted text or a dash.
 | Source | mono 10px, neutral border | `translation_sources.code`: batspi, official, fandom, manual, machine |
 
 The table badges describe the English name. The canvas draws "Glossary", "MT" and "Missing"; the page uses the real status and source codes instead.
+
+### Legality badges
+
+Always text, never colour alone; same size as the status badges (11px, 4px radius).
+
+| Badge | Look | Meaning |
+| --- | --- | --- |
+| Standard | `--ok-fg` on `--ok-bg` | Standard-legal |
+| Eternal | `--info-fg` on `--info-bg` | Eternal-legal |
+| Banned | bold `--err-fg` on `--err-bg`, error border; shown alone | not playable |
+| Limited n | `--warn-fg` on `--warn-bg`, dashed border | at most n copies |
+| Unlimited | same as Limited | any number of copies |
 
 ### Findings indicator
 
