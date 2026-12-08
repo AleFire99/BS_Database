@@ -314,7 +314,7 @@ uv run python -m http.server -d web 8000
 
 ## CI and hosting
 
-[`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) runs a headless smoke test and deploys the page to GitHub Pages ([#188](https://github.com/AleFire99/BS_Database/issues/188)). The full database is not in git: the deploy job downloads `battle_spirits.db` and `SHA256SUMS` from the release named in `DB_RELEASE` (v1.1.0), checks the checksum and the schema and gzips it.
+[`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) runs a headless smoke test and deploys the page to GitHub Pages ([#188](https://github.com/AleFire99/BS_Database/issues/188)). The full database is not in git: the deploy job downloads `battle_spirits.db` and `SHA256SUMS` from the release named in `DB_RELEASE` (v1.2.0), checks the checksum and the schema and gzips it.
 
 ```mermaid
 flowchart TD

@@ -84,7 +84,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       # Release whose battle_spirits.db the site serves. Bump it to publish a newer database.
-      DB_RELEASE: v1.1.0
+      DB_RELEASE: v1.2.0
     steps:
       - uses: actions/checkout@v7
       - name: Download the released database
