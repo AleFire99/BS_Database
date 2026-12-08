@@ -1,6 +1,6 @@
 # 0017. Deck regulation and format legality
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-08)
 - Date: 2026-12-08
 
 ## Context
