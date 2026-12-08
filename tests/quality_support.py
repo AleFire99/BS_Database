@@ -10,6 +10,7 @@ from bs_database.build.quality.image_check import ensure_table
 from bs_database.schema import load_schema_sql
 
 CLEAN_SQL = """
+INSERT INTO notices (id, kind, text) VALUES (1, 'attribution', 'a'), (2, 'credit', 'c');
 INSERT INTO card_types (id, code, name) VALUES
     (1, 'spirit', 'Spirit'), (2, 'magic', 'Magic'), (3, 'nexus', 'Nexus'),
     (4, 'brave', 'Brave'), (5, 'ultimate', 'Ultimate');
