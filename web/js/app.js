@@ -78,8 +78,8 @@ async function main() {
     const debug = $id("debug");
     debug.textContent = line;
     debug.hidden = false;
-    console.info("[corecheck]", line);
-    window.corecheck = { ...ctx, timings: { ...timings, searchMs, catalogMs: catalog.loadMs } };
+    console.info("[bsdb]", line);
+    window.bsdb = { ...ctx, timings: { ...timings, searchMs, catalogMs: catalog.loadMs } };
 
     setContext(ctx);
     initBrowse(ctx);

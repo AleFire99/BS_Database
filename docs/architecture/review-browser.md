@@ -1,6 +1,6 @@
 # Review browser (`web/`)
 
-Corecheck is a static page that lets collaborators browse the built database, filter it and spot wrong values, bad translations, missing images and gaps. Decision: [ADR 0013](../adr/0013-static-review-browser.md). Issue: [#185](https://github.com/AleFire99/BS_Database/issues/185) (epic [#148](https://github.com/AleFire99/BS_Database/issues/148)). Design tokens and components: [design/corecheck.md](../design/corecheck.md).
+BS Database (the site) is a static page that lets collaborators browse the built database, filter it and spot wrong values, bad translations, missing images and gaps. Decision: [ADR 0013](../adr/0013-static-review-browser.md). Issue: [#185](https://github.com/AleFire99/BS_Database/issues/185) (epic [#148](https://github.com/AleFire99/BS_Database/issues/148)). Design tokens and components: [design/corecheck.md](../design/corecheck.md).
 
 > **Product front end.** ADR 0013 called the page a throw-away review browser and #227 removed it. The owner restored it on 2026-12-08 ([#246](https://github.com/AleFire99/BS_Database/issues/246), [#247](https://github.com/AleFire99/BS_Database/issues/247)): [ADR 0018](../adr/0018-site-is-product-front-end.md) supersedes ADR 0013 decision 9, and the site is part of the final product. It serves the released database.
 

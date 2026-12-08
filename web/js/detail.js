@@ -461,14 +461,14 @@ export function initDetail(ctx) {
       );
       clear(el).append(root);
       clear(extra).append(reportBtn);
-      document.title = `${d.numbers[0]?.number || "Card"} ${(d.card.name_en || "").trim()} · Corecheck`.trim();
+      document.title = `${d.numbers[0]?.number || "Card"} ${(d.card.name_en || "").trim()} · BS Database`.trim();
     },
     hide() {
       current = null;
       setPanel(false);
       document.getElementById("view-browse").hidden = true;
       clear(extra);
-      document.title = "Corecheck: Battle Spirits card database review";
+      document.title = "BS Database: Japanese Battle Spirits card database";
     },
   });
 }
