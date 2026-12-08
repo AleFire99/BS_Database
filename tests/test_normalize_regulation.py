@@ -20,7 +20,8 @@ UNLIMITED = TextDeckLimit("unlimited", None)
         ("このカードはデッキに1枚しか入れられない。", TextDeckLimit("limited", 1)),
         ("自分のデッキから3枚までを手札に加える。", None),
         ("自分の効果でデッキに戻すとき、3枚までを戻したものとして扱う。", None),
-        ("このカードはデッキに入れられない。", None),
+        ("このカードはデッキに入れられない。", TextDeckLimit("banned", 0)),
+        ("相手はカードをデッキに入れられない。", None),
         ("", None),
     ],
 )

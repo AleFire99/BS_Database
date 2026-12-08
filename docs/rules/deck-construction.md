@@ -59,7 +59,7 @@ The rule index page <https://asia-en.battlespirits.com/rule/> links S1 to S3, S5
 
 ## Card-text overrides
 
-- Some cards change their own deck limit in their text: 「デッキに何枚でも」 (any number) and 「N枚まで入れることができる」 (up to N). In the v1.0.0 DB, 26 cards say the first and 8 say the second in their effect text, and all have `deck_limit` NULL.
+- Some cards change their own deck limit in their text: 「デッキに何枚でも」 (any number) and 「N枚まで入れることができる」 (up to N). Measured on the parsed data in #232: 27 cards say the first, 6 say 「N枚まで入れることができる」 (20, 5 or 29 copies), 4 say 「N枚しか入れられない」 (1 copy) and 1 (菌床) says it cannot be put in a deck at all (treated as banned by its own text). All have `deck_limit` NULL.
 - The Standard rules do not name text overrides in 6-1. They say only that tournament designations can override the limit (S1 6-1-1-2-2). **Assumption:** card text prevails over the default 3, and the list prevails over text, because S4 adds that a banned pair's limit prevails over card text (the pair list is empty now).
 - A text override is a limit **per name** too.
 
