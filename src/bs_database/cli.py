@@ -527,12 +527,12 @@ def release_make(
     strict: Annotated[
         bool,
         typer.Option(
-            "--strict/--no-strict",
-            help="Fail on quality warnings (default; --no-strict is for the fixture data).",
+            "--strict",
+            help="Also fail on quality warnings (errors always fail the release).",
         ),
-    ] = True,
+    ] = False,
 ) -> None:
-    """Build the database for TAG (strict), check its stamps and write SHA256SUMS and notes."""
+    """Build the database for TAG, check its stamps and write SHA256SUMS and notes."""
     settings = _settings(ctx)
     if built_at is not None:
         try:

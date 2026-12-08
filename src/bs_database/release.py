@@ -125,7 +125,7 @@ def make_release(
     cache_dir: Path | None = None,
     built_at: str | None = None,
     force: bool = False,
-    strict: bool = True,
+    strict: bool = False,
 ) -> ReleaseResult:
     validate_tag(tag)
     db = out / DB_NAME

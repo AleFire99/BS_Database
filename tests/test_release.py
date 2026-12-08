@@ -23,7 +23,7 @@ def _fixture_data(monkeypatch: pytest.MonkeyPatch) -> None:
 def _make(out: Path, *extra: str, tag: str = "v0.0.0") -> Any:
     return runner.invoke(
         app,
-        ["release", "make", tag, "--no-strict", "--out", str(out), "--built-at", BUILT_AT, *extra],
+        ["release", "make", tag, "--out", str(out), "--built-at", BUILT_AT, *extra],
     )
 
 

@@ -62,7 +62,7 @@ jobs:
           cmp build/fixtures.db build/again.db
       - name: Make and verify a release from the fixtures
         run: |
-          uv run bsdb release make v0.0.0 --no-strict --out build/release --built-at "$BUILT_AT"
+          uv run bsdb release make v0.0.0 --out build/release --built-at "$BUILT_AT"
           uv run bsdb release verify build/release --tag v0.0.0
       - name: Add the build report to the job summary
         if: always()

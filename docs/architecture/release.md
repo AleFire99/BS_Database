@@ -20,7 +20,7 @@ Implements the asset side of [ADR 0016](../adr/0016-release-versioning-and-licen
 
 | Command | Effect |
 | --- | --- |
-| `bsdb release make vX.Y.Z [--out dist/release] [--built-at ISO] [--force] [--no-strict]` | Builds with `data_version=vX.Y.Z` and `--strict`, checks the stamps and notices, writes `SHA256SUMS` and `release-notes-extra.md`. Exit 2 on a bad tag, 1 on a failed build or check. Refuses an existing `battle_spirits.db` in `--out` without `--force`. `--no-strict` exists only for the fixture data, which has quality warnings. |
+| `bsdb release make vX.Y.Z [--out dist/release] [--built-at ISO] [--force] [--strict]` | Builds with `data_version=vX.Y.Z` (quality errors fail the build; warnings are listed in the build report, which the owner reviews at Gate D, and fail only with `--strict`), checks the stamps and notices, writes `SHA256SUMS` and `release-notes-extra.md`. Exit 2 on a bad tag, 1 on a failed build or check. Refuses an existing `battle_spirits.db` in `--out` without `--force`. |
 | `bsdb release verify <dir> [--tag vX.Y.Z]` | Re-hashes every file in `SHA256SUMS` and re-runs the stamp and notice checks. Needs only the downloaded files and the packaged `schema.sql`. |
 
 ## Checks
