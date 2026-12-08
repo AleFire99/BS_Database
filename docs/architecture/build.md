@@ -212,7 +212,7 @@ The full build of the #161 run has status `ok`: 0 errors, 9 warning findings (14
 
 ## Findings table
 
-[#184](https://github.com/AleFire99/BS_Database/issues/184). The build stores every rule finding in the database, so a consumer can list them per card without the report. `quality_rules` has one row per rule that ran (also those without findings: id, severity, title). `findings` has one row per violating row of a rule (`rule_id`, `entity_kind`, `entity_id`, `card_id`, `example`), so its row count per rule equals the `count` of the report.
+[#184](https://github.com/AleFire99/BS_Database/issues/184). The build stores every rule finding in the database, so a consumer (the review page, [ADR 0013](../adr/0013-static-review-browser.md)) can list them per card without the report. `quality_rules` has one row per rule that ran (also those without findings: id, severity, title). `findings` has one row per violating row of a rule (`rule_id`, `entity_kind`, `entity_id`, `card_id`, `example`), so its row count per rule equals the `count` of the report.
 
 Every rule query returns exactly four columns, in this order:
 

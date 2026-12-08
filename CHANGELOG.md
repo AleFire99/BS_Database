@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-12-08
+
+### Added
+
+- **web:** Restore the site on the v1.1.0 release database (#253)
+- **web:** Add the browser deck store and TOML import/export (#254)
+- **web:** Restyle the site to the BSS_app look (#255)
+- **web:** Show legality badges, a format filter, and rename the site to BS Database (#256)
+- **web:** Add the deck list and deck editor views (#257)
+- **web:** Validate decks in the browser with CLI parity (#258)
+- **web:** BS Database site with the BSS_app look and an in-browser deckbuilder (epic #246) (#259)
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
