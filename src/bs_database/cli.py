@@ -38,6 +38,7 @@ from bs_database.normalize.report import (
     text_failures,
     write_report,
 )
+from bs_database.release import ReleaseError, make_release, verify_release
 from bs_database.review.fandom import FANDOM_JSON, NameSource, fetch_names, write_names
 from bs_database.review.render import REVIEW_MD, source_summary, write_review
 from bs_database.review.run import run_review
@@ -53,6 +54,9 @@ app.add_typer(glossary_app, name="glossary")
 
 images_app = typer.Typer(no_args_is_help=True, help="Image link tools (no image is downloaded).")
 app.add_typer(images_app, name="images")
+
+release_app = typer.Typer(no_args_is_help=True, help="Build and verify the release assets.")
+app.add_typer(release_app, name="release")
 
 
 def _version_callback(value: bool) -> None:
@@ -504,3 +508,81 @@ def images_check(
     if "stopped" in report:
         typer.echo(f"stopped: {report['stopped']}", err=True)
         raise typer.Exit(1)
+
+
+@release_app.command("make")
+def release_make(
+    ctx: typer.Context,
+    tag: Annotated[str, typer.Argument(help="Release tag, vX.Y.Z.")],
+    out: Annotated[Path, typer.Option("--out", help="Directory for the release assets.")] = Path(
+        "dist/release"
+    ),
+    built_at: Annotated[
+        str | None,
+        typer.Option("--built-at", help="Fixed ISO 8601 build time (identical checksums)."),
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Replace a database already in --out.")
+    ] = False,
+    strict: Annotated[
+        bool,
+        typer.Option(
+            "--strict/--no-strict",
+            help="Fail on quality warnings (default; --no-strict is for the fixture data).",
+        ),
+    ] = True,
+) -> None:
+    """Build the database for TAG (strict), check its stamps and write SHA256SUMS and notes."""
+    settings = _settings(ctx)
+    if built_at is not None:
+        try:
+            datetime.fromisoformat(built_at)
+        except ValueError as exc:
+            raise typer.BadParameter(f"not an ISO 8601 time: {built_at!r}") from exc
+    try:
+        result = make_release(
+            tag,
+            out,
+            settings.normalized_dir,
+            settings.glossary_dir,
+            cache_dir=settings.cache_dir,
+            built_at=built_at,
+            force=force,
+            strict=strict,
+        )
+    except ValueError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    except GlossaryError as exc:
+        typer.echo(f"error: invalid glossary in {settings.glossary_dir}:\n{exc}", err=True)
+        raise typer.Exit(1) from exc
+    except BuildQualityError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        typer.echo("\n".join(_render_findings(exc.findings)), err=True)
+        raise typer.Exit(1) from exc
+    except (BuildError, ReleaseError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(
+        f"Release {tag} written to {result.out} "
+        f"(schema {result.meta['schema_version']}); {result.sums.name}, {result.notes.name}"
+    )
+
+
+@release_app.command("verify")
+def release_verify(
+    directory: Annotated[Path, typer.Argument(help="Directory with the downloaded assets.")],
+    tag: Annotated[
+        str | None, typer.Option("--tag", help="Release tag the data_version must equal.")
+    ] = None,
+) -> None:
+    """Re-check the checksums, version stamps and notices of release assets."""
+    try:
+        meta = verify_release(directory, tag)
+    except ReleaseError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(
+        f"OK: schema {meta['schema_version']}, data {meta['data_version']}, "
+        f"built {meta['built_at']}"
+    )
