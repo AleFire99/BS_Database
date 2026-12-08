@@ -104,6 +104,18 @@ Any other code, or a missing rarity, shows muted text or a dash.
 
 The table badges describe the English name. The canvas draws "Glossary", "MT" and "Missing"; the page uses the real status and source codes instead.
 
+### Legality badges
+
+Always text, never colour alone; same size as the status badges (11px, 4px radius).
+
+| Badge | Look | Meaning |
+| --- | --- | --- |
+| Standard | `--ok-fg` on `--ok-bg` | Standard-legal |
+| Eternal | `--info-fg` on `--info-bg` | Eternal-legal |
+| Banned | bold `--err-fg` on `--err-bg`, error border; shown alone | not playable |
+| Limited n | `--warn-fg` on `--warn-bg`, dashed border | at most n copies |
+| Unlimited | same as Limited | any number of copies |
+
 ### Findings indicator
 
 A dot and "Err n", "Warn n" or "Info n": the worst severity of the card and its total count. No findings: a muted dash.

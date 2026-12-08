@@ -105,6 +105,10 @@ Review filters:
 
 All filters combine with AND and with the search. Colour is the exception inside its own group: several selected colours match any of them. Filtering and sorting run on the in-memory catalog, not in SQL.
 
+## Legality
+
+`data.js` reads legality once at load (`loadLegality`): the view `card_format_legality` pivoted per card (`legal.standard`, `legal.eternal`, `maxCopies`) and `card_regulations` joined on `cards.deck_name_key` for the source (`type_mark` wins over `card_text`) and the latest `as_of`. A card's `mark` is `banned` (not Eternal-legal), `limited` (a max other than the format default of 3), `unlimited` (NULL) or none. The format filter (`format=standard|eternal|restricted`, "Banned or limited", in the hash) tests these fields in memory. Badges (`legalityBadges` in `dom.js`) are on table rows (a Legality column; the second line of a mobile row), grid tiles and the card detail, where a note gives the copy limit, the source (official list mark or card text) and "regulation as of <date>". See [ADR 0017](../adr/0017-deck-regulation-and-format-legality.md).
+
 ## Card detail
 
 `#/card/<id>` opens `detail.js`. On screens of 1100px and wider it is a 720px panel at the right and the list stays visible and keeps the card highlighted (`j` and `k` move to the next card, `Esc` closes). Below that it takes the page, with a "Results" back link.

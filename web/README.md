@@ -2,6 +2,8 @@
 
 The static front end for the built database ([ADR 0013](../docs/adr/0013-static-review-browser.md), [ADR 0018](../docs/adr/0018-site-is-product-front-end.md)). It is plain HTML, CSS and ES modules with a vendored [sql.js](vendor/sql.js/VERSION.md): no npm, no build step, no backend. Architecture and measurements: [docs/architecture/review-browser.md](../docs/architecture/review-browser.md).
 
+The site shows deck legality (Standard, Eternal, banned, limited) and has a format filter; see [Legality](../docs/architecture/review-browser.md#legality).
+
 ## Run it locally
 
 You need a database built with schema 1.1.x (`bsdb build`), gzipped next to the page:
