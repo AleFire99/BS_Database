@@ -11,10 +11,12 @@ It checks the page against the fixture database and exits non-zero on failure.
 from __future__ import annotations
 
 import argparse
+import operator
 import re
 import sqlite3
 import sys
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -133,7 +135,7 @@ def check_legality(page: Any, base: str, expected: dict[str, Any], total: int) -
         ("restricted", expected["restricted"]),
     ):
         page.select_option("#f-format", key)
-        got = wait_count(page, lambda n, w=want: n == w, f"{want} for format {key}")
+        got = wait_count(page, partial(operator.eq, int(want)), f"{want} for format {key}")
         expect(got == want, f"format {key}: {got} shown, database has {want}")
         expect(f"format={key}" in page.url, f"format filter not in the hash: {page.url}")
     page.reload()
