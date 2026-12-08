@@ -1,7 +1,6 @@
-// Runs before first paint (classic script) so the saved theme does not flash.
+// Runs before first paint (classic script) so the saved theme does not flash. Dark is the default.
 try {
-  const saved = localStorage.getItem("corecheck.theme");
-  if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+  document.documentElement.dataset.theme = localStorage.getItem("corecheck.theme") === "light" ? "light" : "dark";
 } catch (e) {
-  // localStorage can be blocked; the system theme then applies.
+  document.documentElement.dataset.theme = "dark"; // localStorage can be blocked
 }
