@@ -6,7 +6,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 
 | Document | Description |
 | --- | --- |
-| [consumers.md](consumers.md) | **Using the released database**: download, verify (`SHA256SUMS`, `bsdb release verify`), version checks, main tables and example queries, image links, attribution to keep, upgrading (#217) |
+| [consumers.md](consumers.md) | **Using the released database**: download, verify (`SHA256SUMS`, `bsdb release verify`), version checks, main tables and example queries, deck legality (formats, banned and limited cards, `card_format_legality`), image links, attribution to keep, upgrading (#217) |
 | [architecture/overview.md](architecture/overview.md) | Package layout, CLI flow, components, known issues and tech debt |
 | [data-model/current-schema.md](data-model/current-schema.md) | **Legacy** SQLite schema, row counts, gaps (no longer produced; superseded by the target schema, kept as reference) |
 | [data-model/field-inventory.md](data-model/field-inventory.md) | Card fields per type and source: what exists, what is parsed, what is stored |
@@ -19,6 +19,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [sources/official.md](sources/official.md) | Official Bandai site survey: URLs, reuse note, card markup, fields mapped to the inventory |
 | [sources/coverage-matrix.md](sources/coverage-matrix.md) | Field coverage matrix: every target-schema column against batspi, the official site and fandom with fixture-backed samples, the gap list and the conflict inputs for ADR 0007 |
 | [sources/policy.md](sources/policy.md) | Scraping and redistribution policy: robots, rate, User-Agent, cache, errors, attribution, requirements for #10 |
+| [rules/deck-construction.md](rules/deck-construction.md) | Official deck-construction rules summarized with sources and dates: formats (Standard, Eternal), deck size, copy limit per name, card-text overrides, banned and restricted list, mapping to the DB, batspi vs official list (#230) |
 | [domain/glossary.md](domain/glossary.md) | Battle Spirits domain glossary (EN/JP) |
 | [architecture/ingestion-state.md](architecture/ingestion-state.md) | Ingestion state machine, retry rules and the SQLite state store schema |
 | [architecture/scraper.md](architecture/scraper.md) | `bsdb scrape` pipeline: components, fetch/cache/parse/state sequence, run semantics, options and exit codes, parsed JSON layout, report |
@@ -28,6 +29,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [translation/quality-v0.6.0.md](translation/quality-v0.6.0.md) | Translation quality of the first full-corpus run: run numbers, the 200-row review of the effect texts, defect classes and the verdict against the bars (#161) |
 | [architecture/images.md](architecture/images.md) | `bsdb images check` (#208, ADR 0015): no local images, stratified HEAD sample of `source_url`, outcomes, `check.json` format, pilot results |
 | [architecture/release.md](architecture/release.md) | `bsdb release make` and `verify` (#216, ADR 0016): what `/wf-release` does, checks, `SHA256SUMS`, release notes extra, pipeline flowchart |
+| [architecture/deck.md](architecture/deck.md) | `bsdb deck validate` (#234, ADR 0017): deck file format (TOML), the checks and violation codes, exit codes, validation flowchart |
 | [configuration.md](configuration.md) | Settings and `BSDB_*` environment variables |
 | [adr/README.md](adr/README.md) | Architecture Decision Records index |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute (workflow, commits, tooling) |

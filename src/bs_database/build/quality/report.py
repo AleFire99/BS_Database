@@ -13,7 +13,7 @@ from typing import Any
 from bs_database.build.quality.model import SEVERITIES, Finding, Severity
 from bs_database.ingest.atomic import atomic_write
 
-REPORT_SCHEMA_VERSION = "1.0.0"
+REPORT_SCHEMA_VERSION = "1.1.0"
 _ORDER = {s: i for i, s in enumerate(SEVERITIES)}
 
 
@@ -43,6 +43,7 @@ def build_quality_report(
     *,
     strict: bool,
     image_check: Mapping[str, Any] | None = None,
+    regulations: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The report as JSON-ready data."""
     ordered = sort_findings(findings)
@@ -74,6 +75,8 @@ def build_quality_report(
     }
     if image_check is not None:  # only when a check report fed rule Q043 (#209)
         report["image_check"] = dict(image_check)
+    if regulations is not None:  # the deck regulation list date (#233)
+        report["regulations"] = dict(regulations)
     return report
 
 
@@ -105,6 +108,13 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         lines += [
             f"Image check report: `{_cell(check['path'])}` (checked at {check['checked_at']}, "
             f"{check['results']} URLs).",
+            "",
+        ]
+    regs = report.get("regulations")
+    if regs is not None and regs["rows"]:
+        lines += [
+            f"Deck regulations: {regs['rows']} rows, as of {regs['as_of_min']}"
+            f" to {regs['as_of_max']}.",
             "",
         ]
     if not report["findings"]:

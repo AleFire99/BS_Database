@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.4.0",
+  "schema_version": "1.5.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E3%82%B0%E3%83%AC%E3%83%A0%E3%83%AA%E3%83%BC",
   "provenance": {
@@ -131,7 +131,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       }
     ],
     "differences": [],

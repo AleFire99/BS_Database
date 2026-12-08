@@ -1,5 +1,5 @@
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 10000;
+PRAGMA user_version = 10100;
 
 -- Versioning (ADR 0003): exactly one row.
 CREATE TABLE schema_meta (
@@ -147,6 +147,8 @@ CREATE TABLE cards (
     overclock_bp_bonus INTEGER,
     overclock_condition_jp TEXT,
     flavor_note_jp TEXT,
+    -- the name copies are counted under (ADR 0017); a flip card has the combined front／back name
+    deck_name_key TEXT,
     CONSTRAINT pk_cards_id PRIMARY KEY (id),
     CONSTRAINT fk_cards_card_type_id FOREIGN KEY (card_type_id) REFERENCES card_types (id),
     CONSTRAINT fk_cards_en_source_id FOREIGN KEY (en_source_id) REFERENCES translation_sources (id),
@@ -161,6 +163,7 @@ CREATE TABLE cards (
     CONSTRAINT ck_cards_overclock_pair CHECK ((overclock_count_min IS NULL) = (overclock_bp_bonus IS NULL))
 );
 CREATE INDEX ix_cards_card_type_id ON cards (card_type_id);
+CREATE INDEX ix_cards_deck_name_key ON cards (deck_name_key);
 
 CREATE TABLE card_numbers (
     id INTEGER NOT NULL,
@@ -456,6 +459,78 @@ CREATE TABLE findings (
 CREATE INDEX ix_findings_rule_id ON findings (rule_id);
 CREATE INDEX ix_findings_card_id ON findings (card_id);
 
+-- Deck regulation and format legality (ADR 0017, #231)
+CREATE TABLE formats (
+    id INTEGER NOT NULL,
+    code TEXT NOT NULL,
+    name_en TEXT NOT NULL,
+    name_jp TEXT NOT NULL,
+    CONSTRAINT pk_formats_id PRIMARY KEY (id),
+    CONSTRAINT uq_formats_code UNIQUE (code)
+);
+
+CREATE TABLE deck_rules (
+    format_id INTEGER NOT NULL,
+    min_cards INTEGER NOT NULL,
+    max_cards INTEGER,
+    default_copies INTEGER NOT NULL,
+    CONSTRAINT pk_deck_rules_format_id PRIMARY KEY (format_id),
+    CONSTRAINT fk_deck_rules_format_id FOREIGN KEY (format_id) REFERENCES formats (id)
+);
+
+CREATE TABLE card_regulations (
+    id INTEGER NOT NULL,
+    deck_name_key TEXT NOT NULL,
+    format_id INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    max_copies INTEGER,
+    source TEXT NOT NULL,
+    as_of TEXT,
+    CONSTRAINT pk_card_regulations_id PRIMARY KEY (id),
+    CONSTRAINT uq_card_regulations_key_format_source UNIQUE (deck_name_key, format_id, source),
+    CONSTRAINT fk_card_regulations_format_id FOREIGN KEY (format_id) REFERENCES formats (id),
+    CONSTRAINT ck_card_regulations_status CHECK (status IN ('banned', 'limited', 'unlimited')),
+    CONSTRAINT ck_card_regulations_source CHECK (source IN ('type_mark', 'card_text'))
+);
+CREATE INDEX ix_card_regulations_format_id ON card_regulations (format_id);
+
+-- One row per card and format. max_copies NULL = no limit. The type_mark source beats card_text.
+-- Standard also needs a letter block icon on some printing (approximation of "newest printing").
+CREATE VIEW card_format_legality AS
+WITH effective AS (
+    SELECT r.deck_name_key, r.format_id, r.status, r.max_copies
+    FROM card_regulations AS r
+    WHERE r.source = 'type_mark'
+       OR NOT EXISTS (
+            SELECT 1 FROM card_regulations AS t
+            WHERE t.deck_name_key = r.deck_name_key AND t.format_id = r.format_id
+              AND t.source = 'type_mark')
+),
+base AS (
+    SELECT c.id AS card_id, f.id AS format_id, f.code AS format_code,
+           e.status AS status, e.max_copies AS reg_max, d.default_copies AS default_copies,
+           e.deck_name_key AS reg_key
+    FROM cards AS c
+    CROSS JOIN formats AS f
+    JOIN deck_rules AS d ON d.format_id = f.id
+    LEFT JOIN effective AS e ON e.deck_name_key = c.deck_name_key AND e.format_id = f.id
+)
+SELECT b.card_id AS card_id,
+       b.format_code AS format_code,
+       CASE
+           WHEN b.status = 'banned' THEN 0
+           WHEN b.format_code = 'standard' AND NOT EXISTS (
+                SELECT 1 FROM card_numbers AS n JOIN printings AS p ON p.card_number_id = n.id
+                WHERE n.card_id = b.card_id AND p.block_icon GLOB '[A-Z]*') THEN 0
+           ELSE 1
+       END AS legal,
+       CASE
+           WHEN b.status = 'banned' THEN 0
+           WHEN b.reg_key IS NULL THEN b.default_copies
+           ELSE b.reg_max
+       END AS max_copies
+FROM base AS b;
+
 -- Static lookup seeds. Glossary-derived lookups (colors, card_types, rarities,
 -- product_types, families, keywords, symbols, other variants) are filled by the loader.
 -- Order matters: the DEFAULT 1 of en_status_id and variant_id relies on these ids.
@@ -481,3 +556,11 @@ INSERT INTO sources (id, code, name, base_url) VALUES
 INSERT INTO image_sizes (id, code, name) VALUES
     (1, 'small', 'Small'),
     (2, 'large', 'Large');
+
+INSERT INTO formats (id, code, name_en, name_jp) VALUES
+    (1, 'standard', 'Standard', 'スタンダード'),
+    (2, 'eternal', 'Eternal', 'エターナル');
+
+INSERT INTO deck_rules (format_id, min_cards, max_cards, default_copies) VALUES
+    (1, 40, NULL, 3),
+    (2, 40, NULL, 3);

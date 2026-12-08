@@ -350,7 +350,7 @@ Each item of [field-inventory.md](../data-model/field-inventory.md) marked `pend
 
 Image URLs only; no image file was downloaded for this catalogue. Facts from the card pages fetched live on 2026-11-14 and from the fixtures.
 
-The database stores these URLs; consumers that show images load them from batspi.com ([consumers.md](../consumers.md#5-images)). A sampled HEAD link check, `bsdb images check`, tests that they still resolve ([images](../architecture/images.md), [ADR 0015](../adr/0015-image-links-checked-by-sample-no-local-images.md)).
+The database stores these URLs; consumers that show images load them from batspi.com ([consumers.md](../consumers.md#6-images)). A sampled HEAD link check, `bsdb images check`, tests that they still resolve ([images](../architecture/images.md), [ADR 0015](../adr/0015-image-links-checked-by-sample-no-local-images.md)).
 
 ### URL rules
 

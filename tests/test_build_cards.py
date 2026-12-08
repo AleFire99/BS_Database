@@ -334,6 +334,29 @@ def test_flip_faces_of_the_golden_are_linked_per_number(golden_db: Path) -> None
     ]
 
 
+def test_deck_name_key_is_the_name_or_the_combined_flip_name(golden_db: Path) -> None:
+    flip = query(
+        golden_db,
+        "SELECT DISTINCT c.deck_name_key FROM card_faces cf"
+        " JOIN card_numbers n ON n.id IN (cf.front_number_id, cf.back_number_id)"
+        " JOIN cards c ON c.id = n.card_id",
+    )
+    assert flip == [("赤の世界／赤き神龍皇",)]  # both golden pairs share the same two cards
+    assert query(
+        golden_db,
+        "SELECT count(*) FROM cards WHERE deck_name_key IS NULL"
+        " OR (deck_name_key <> name_jp AND deck_name_key NOT LIKE '%／%')",
+    ) == [(0,)]
+    pair = query(
+        golden_db,
+        "SELECT f.name_jp || '／' || b.name_jp, f.deck_name_key, b.deck_name_key"
+        " FROM card_faces cf"
+        " JOIN card_numbers fn ON fn.id = cf.front_number_id JOIN cards f ON f.id = fn.card_id"
+        " JOIN card_numbers bn ON bn.id = cf.back_number_id JOIN cards b ON b.id = bn.card_id",
+    )
+    assert all(key == front == back for key, front, back in pair)
+
+
 def _faces_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:")
     conn.executescript(load_schema_sql())

@@ -106,6 +106,7 @@ def load_cards(
                 overclock["bp_bonus"] if overclock else None,
                 text["overclock_condition_jp"] if text else None,
                 text["flavor_note_jp"] if text else None,
+                entry["name_jp"],
             )
         )
         by_group[group.key] = card_id
@@ -115,8 +116,9 @@ def load_cards(
         "INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp,"
         " flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id,"
         " card_class_jp, card_class_en, type_mark_jp, deck_limit, reduction_plain,"
-        " overclock_count_min, overclock_bp_bonus, overclock_condition_jp, flavor_note_jp)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " overclock_count_min, overclock_bp_bonus, overclock_condition_jp, flavor_note_jp,"
+        " deck_name_key)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         card_rows,
     )
     number_ids = {n: i for i, n in enumerate(sorted(by_number), start=1)}
@@ -154,6 +156,19 @@ def _load_faces(
         warnings.add("flip_face_unpaired", number)
     conn.executemany(
         "INSERT INTO card_faces (id, front_number_id, back_number_id) VALUES (?, ?, ?)", rows
+    )
+    # Both faces of a flip card are one card in a deck: copies count under the combined name.
+    conn.execute(
+        "UPDATE cards SET deck_name_key = ("
+        " SELECT f.name_jp || '／' || b.name_jp FROM card_faces AS cf"
+        " JOIN card_numbers AS fn ON fn.id = cf.front_number_id"
+        " JOIN card_numbers AS bn ON bn.id = cf.back_number_id"
+        " JOIN cards AS f ON f.id = fn.card_id JOIN cards AS b ON b.id = bn.card_id"
+        " WHERE cards.id IN (fn.card_id, bn.card_id))"
+        " WHERE id IN (SELECT fn.card_id FROM card_faces AS cf"
+        " JOIN card_numbers AS fn ON fn.id = cf.front_number_id"
+        " UNION SELECT bn.card_id FROM card_faces AS cf"
+        " JOIN card_numbers AS bn ON bn.id = cf.back_number_id)"
     )
 
 

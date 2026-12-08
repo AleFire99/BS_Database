@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.4.0",
+  "schema_version": "1.5.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E7%A0%B2%E5%87%B0%E7%AB%9C%E3%83%95%E3%82%A7%E3%83%8B%E3%83%83%E3%82%AF%E3%83%BB%E3%82%AD%E3%83%A3%E3%83%8E%E3%83%B3",
   "provenance": {
@@ -156,7 +156,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       },
       {
         "number": "BS38-RV022",
@@ -310,7 +312,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       }
     ],
     "differences": [

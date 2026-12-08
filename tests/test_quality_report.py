@@ -30,7 +30,7 @@ def _report(strict: bool = False) -> dict[str, Any]:
 
 def test_report_structure_and_order() -> None:
     report = _report()
-    assert report["schema_version"] == REPORT_SCHEMA_VERSION == "1.0.0"
+    assert report["schema_version"] == REPORT_SCHEMA_VERSION == "1.1.0"
     assert [f["id"] for f in report["findings"]] == ["Q006", "Q030", "level_duplicate", "Q050"]
     assert report["summary"]["warning"] == {"findings": 2, "occurrences": 5}
     assert list(report["tables"]) == ["a", "b"]

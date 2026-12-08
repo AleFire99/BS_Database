@@ -25,7 +25,7 @@ from pathlib import Path
 from bs_database.glossary import Glossary
 from bs_database.ingest.atomic import atomic_write
 from bs_database.ingest.parsed_store import read_card_page
-from bs_database.normalize import rules
+from bs_database.normalize import regulation, rules
 from bs_database.normalize.protection import card_name_map
 from bs_database.normalize.records import (
     NORMALIZED_SCHEMA_VERSION,
@@ -130,6 +130,12 @@ def _entry(e: CardEntry, glossary: Glossary, u: UnmappedCollector) -> EntryRecor
         en_status=STATUS_REVIEWED if has_name else STATUS_PENDING,
         gameplay=_gameplay(e.gameplay, e.number, glossary, u),
         text=None if e.text is None else _text(e.text, e.number, glossary, u),
+        banned=regulation.is_banned(e.gameplay.type_mark),
+        text_deck_limit=(
+            None
+            if e.text is None
+            else regulation.parse_text_deck_limit(f.text for f in e.text.effects)
+        ),
     )
 
 
