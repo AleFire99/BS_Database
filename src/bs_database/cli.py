@@ -1,5 +1,6 @@
 """Command-line interface for bs-database."""
 
+import json
 import logging
 import re
 import sqlite3
@@ -19,6 +20,7 @@ from bs_database.build import (
     build_from_directories,
 )
 from bs_database.build.quality import Finding, Severity
+from bs_database.deck import DeckError, SchemaTooOld, load_deck, validate_deck
 from bs_database.glossary import GlossaryError, load_glossary
 from bs_database.images import run_check, sample_urls, write_check_report
 from bs_database.ingest.cache import CachedFetcher, RawCache
@@ -57,6 +59,9 @@ app.add_typer(images_app, name="images")
 
 release_app = typer.Typer(no_args_is_help=True, help="Build and verify the release assets.")
 app.add_typer(release_app, name="release")
+
+deck_app = typer.Typer(no_args_is_help=True, help="Deck file tools.")
+app.add_typer(deck_app, name="deck")
 
 
 def _version_callback(value: bool) -> None:
@@ -586,3 +591,63 @@ def release_verify(
         f"OK: schema {meta['schema_version']}, data {meta['data_version']}, "
         f"built {meta['built_at']}"
     )
+
+
+@deck_app.command("validate")
+def deck_validate(
+    ctx: typer.Context,
+    file: Annotated[Path, typer.Argument(help="Deck file (TOML: format and [cards]).")],
+    db: Annotated[
+        Path | None, typer.Option("--db", help="Built database (default: BSDB_DB_PATH).")
+    ] = None,
+    json_out: Annotated[
+        Path | None, typer.Option("--json", help="Also write the report as JSON to this path.")
+    ] = None,
+) -> None:
+    """Check a deck against the format rules, bans and copy limits in the database.
+
+    Exit 0 if legal, 1 if it breaks a rule, 2 if the deck file or database cannot be used.
+    """
+    settings = _settings(ctx)
+    try:
+        deck = load_deck(file)
+    except DeckError as exc:
+        typer.echo(f"error: {file}: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    db_path = db or settings.db_path
+    if not db_path.is_file():
+        typer.echo(f"error: database not found: {db_path}", err=True)
+        raise typer.Exit(2)
+    try:
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        try:
+            result = validate_deck(conn, deck)
+        finally:
+            conn.close()
+    except SchemaTooOld as exc:
+        typer.echo(f"error: {db_path}: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    except sqlite3.DatabaseError as exc:
+        typer.echo(f"error: {db_path}: not a usable database ({exc})", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Deck {file}: format {result.format}, {result.total} cards")
+    if result.legal:
+        typer.echo("OK: the deck is legal")
+    else:
+        typer.echo(f"{len(result.violations)} violation(s):")
+        for v in result.violations:
+            typer.echo(f"- [{v.code}] {v.message}")
+    if json_out is not None:
+        payload = {
+            "deck": str(file),
+            "format": result.format,
+            "total": result.total,
+            "legal": result.legal,
+            "violations": [
+                {"code": v.code, "message": v.message, "numbers": v.numbers}
+                for v in result.violations
+            ],
+        }
+        json_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    if not result.legal:
+        raise typer.Exit(1)
