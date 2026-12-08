@@ -8,6 +8,7 @@ data. Japanese values are kept next to the codes they map to (``*_jp`` / ``*_cod
 from dataclasses import dataclass
 
 from bs_database.glossary import CLOSED
+from bs_database.normalize.regulation import TextDeckLimit
 from bs_database.parsers.card_models import (
     CardImage,
     Credit,
@@ -17,7 +18,7 @@ from bs_database.parsers.card_models import (
     ValueDifference,
 )
 
-NORMALIZED_SCHEMA_VERSION = "1.4.0"
+NORMALIZED_SCHEMA_VERSION = "1.5.0"
 
 SOURCE_BATSPI = "batspi"
 SOURCE_MANUAL = "manual"
@@ -197,6 +198,8 @@ class EntryRecord:
     en_status: str
     gameplay: GameplayRecord
     text: CardTextRecord | None
+    banned: bool = False
+    text_deck_limit: TextDeckLimit | None = None
 
 
 @dataclass(frozen=True, slots=True)
