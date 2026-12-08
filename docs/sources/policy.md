@@ -111,6 +111,7 @@ A challenge page is detected by its content, such as the title `Just a moment...
 - The pipeline **must not** download card images by default, and images **must not** be committed or redistributed.
 - Image URLs ([batspi.md §7](batspi.md#7-images)) may be stored in the database.
 - Any future local image download is opt-in, uses the same rules, and its output stays local.
+- The review browser shows images by hotlinking `source_url` on its card detail view only, with a kill switch, and hosts no image file ([ADR 0013](../adr/0013-static-review-browser.md)).
 
 ## 4. Redistribution and attribution
 
@@ -132,6 +133,7 @@ Conditions:
 - **No source HTML.** Raw pages from the cache are never published. Test fixtures under `tests/fixtures/html/` are the exception: a small, size-limited set of pages, documented in their README ([#54](https://github.com/AleFire99/BS_Database/issues/54)). The takedown route covers them too.
 - **Fandom text** is CC-BY-SA ([fandom.md §3](fandom.md#3-licence)). It is not used in v1. If it is ever used, the share-alike terms apply to the derived text.
 - **Official-site content** is not fetched or redistributed ([official.md §2](official.md#2-reuse-note)).
+- **Review browser.** The GitHub Pages review site hosts the full database. It carries the same attribution, fan-project notice and takedown link on every view, and a takedown also redeploys or disables it ([ADR 0013](../adr/0013-static-review-browser.md)).
 
 This is the project's position, not legal advice.
 

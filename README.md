@@ -69,6 +69,10 @@ The target run is `scrape`, `normalize`, `build`. `scrape` writes parsed JSON pe
 - [Docs index](docs/README.md)
 - [Configuration](docs/configuration.md)
 
+## Site
+
+[alefire99.github.io/BS_Database](https://alefire99.github.io/BS_Database/) is a static page to browse and check the built database. It is part of the product ([ADR 0018](docs/adr/0018-site-is-product-front-end.md)) and is not indexed by search engines. The attribution and the fan-project notice in the page footer apply. Details: [review browser](docs/architecture/review-browser.md).
+
 ## Related projects
 
 - [BSS_app](https://github.com/AleFire99/BSS_app): Battle Spirits Saga companion app.
