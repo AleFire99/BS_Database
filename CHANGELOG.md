@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-08
+
+### Added
+
+- **schema:** Add the deck regulation and format legality model (schema 1.1.0) (#237)
+- **normalize:** Add ban marks and card-text deck limits (normalized schema 1.5.0) (#238)
+- **build:** Load deck regulations and legality with quality rules (#239)
+- **deck:** Add bsdb deck validate and the TOML deck file format (#240)
+- Deck construction rules and format legality (epic #229) (#242)
+
+### Documentation
+
+- **rules:** Write down the official deck-construction rules (#236)
+- Document deck legality for consumers and update the layout (#241)
+
+### Internal
+
+- Remove the review browser site (web/, GitHub Pages) (#228)
+
 ## [1.0.0] - 2026-12-08
 
 ### Added

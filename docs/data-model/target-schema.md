@@ -4,7 +4,7 @@ This is the design document for the new normalized schema. It is extended by [#3
 
 ## Overview
 
-The model has 38 tables: 36 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)) and the `notices` table (schema 1.0.0, [#215](https://github.com/AleFire99/BS_Database/issues/215), [ADR 0016](../adr/0016-release-versioning-and-licensing.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
+The model has 41 tables and 1 view: 39 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)) and the `notices` table (schema 1.0.0, [#215](https://github.com/AleFire99/BS_Database/issues/215), [ADR 0016](../adr/0016-release-versioning-and-licensing.md)). Schema 1.1.0 adds `formats`, `deck_rules`, `card_regulations`, `cards.deck_name_key` and the view `card_format_legality` ([#231](https://github.com/AleFire99/BS_Database/issues/231), [ADR 0017](../adr/0017-deck-regulation-and-format-legality.md); see [Deck regulation](#deck-regulation)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
 
 ### Complete ER diagram
 
@@ -16,6 +16,8 @@ erDiagram
     cards ||--|{ card_numbers : "has"
     card_numbers ||--o| card_faces : "front of"
     card_numbers ||--o| card_faces : "back of"
+    formats ||--|| deck_rules : "has"
+    formats ||--o{ card_regulations : "limits"
     card_numbers ||--|{ printings : "printed as"
     products ||--o{ printings : "contains"
     product_types ||--o{ products : "classifies"
@@ -240,6 +242,19 @@ erDiagram
         integer id PK
         text kind UK
     }
+    formats {
+        integer id PK
+        text code UK
+    }
+    deck_rules {
+        integer format_id PK, FK
+    }
+    card_regulations {
+        integer id PK
+        text deck_name_key UK
+        integer format_id FK, UK
+        text source UK
+    }
 ```
 
 ### Domain class diagram
@@ -388,6 +403,7 @@ The gameplay identity: one row per distinct card. Gameplay columns (type, cost) 
 | --- | --- | --- | --- |
 | `id` | INTEGER | PRIMARY KEY | Surrogate key. |
 | `name_jp` | TEXT | NOT NULL | Japanese card name (batspi page title). |
+| `deck_name_key` | TEXT | indexed | Schema 1.1.0 ([ADR 0017](../adr/0017-deck-regulation-and-format-legality.md)): the name copies are counted under in a deck. `name_jp`, or for both faces of a flip card the combined `<front name_jp>／<back name_jp>` (U+FF0F). |
 | `name_en` | TEXT | | English name; NULL until translated. Source and status in `en_source_id` and `en_status_id` below; see [Multilingual text](#multilingual-text). |
 | `flavor_text_jp` | TEXT | | Flavor text as printed (`フレーバーテキスト：` in the `<pre>`). NULL when the card has none (the Magic fixture has none). On the card, not the printing. Flavor is part of the card identity key, so it never varies inside a card ([ADR 0004 amendment](../adr/0004-card-printing-identity.md#amendment-2026-11-21-63), #63). |
 | `flavor_text_en` | TEXT | | English flavor text; NULL until translated. Source and status in `flavor_en_source_id` and `flavor_en_status_id`. |
@@ -1259,7 +1275,7 @@ The build always has at least one source page per card; whether that is enforced
 
 ## Quality
 
-The findings of the build's quality rules ([build.md](../architecture/build.md#rules)), one row per violation, so a consumer such as the review page ([ADR 0013](../adr/0013-static-review-browser.md)) can list them per card. They are written by the build inside its transaction and are derived data: they hold no game information. Loader warnings are not stored, because they have no entity to point at; they are only in the build report.
+The findings of the build's quality rules ([build.md](../architecture/build.md#rules)), one row per violation, so a consumer can list them per card. They are written by the build inside its transaction and are derived data: they hold no game information. Loader warnings are not stored, because they have no entity to point at; they are only in the build report.
 
 ```mermaid
 erDiagram
@@ -1443,3 +1459,46 @@ The DDL and the static lookup seeds live in [`src/bs_database/schema.sql`](../..
 - `en_status_id` and `variant_id` default to `1`; `schema.sql` seeds `pending` and `normal` with id 1. The other lookups (colors, card types, rarities, product types, families, keywords, symbols, further variants) are filled by the loader from `data/glossary`.
 - A foreign key in SQLite cannot check that a `card_levels` row belongs to the same card as the `card_effects` row, nor that a `brave_details` card has type `brave`; the build checks both.
 - Indexes are added on foreign key columns that no primary key or unique constraint already leads with. The translation foreign keys point at tiny lookups and are not indexed.
+
+## Deck regulation
+
+Schema 1.1.0 ([#231](https://github.com/AleFire99/BS_Database/issues/231), [ADR 0017](../adr/0017-deck-regulation-and-format-legality.md)); the rules are in [deck-construction.md](../rules/deck-construction.md). Additive only: `cards.deck_limit` and `cards.type_mark_jp` stay.
+
+```mermaid
+erDiagram
+    formats ||--|| deck_rules : "has"
+    formats ||--o{ card_regulations : "limits"
+    formats {
+        integer id PK
+        text code UK
+        text name_en
+        text name_jp
+    }
+    deck_rules {
+        integer format_id PK, FK
+        integer min_cards
+        integer max_cards
+        integer default_copies
+    }
+    card_regulations {
+        integer id PK
+        text deck_name_key UK
+        integer format_id FK, UK
+        text status
+        integer max_copies
+        text source UK
+        text as_of
+    }
+```
+
+### formats and deck_rules
+
+Seeded by `schema.sql`: `standard` (スタンダード) and `eternal` (エターナル). `deck_rules` has one row per format: `min_cards` 40, `max_cards` NULL (no upper limit), `default_copies` 3.
+
+### card_regulations
+
+One row per name key, format and source. `status` is `banned`, `limited` or `unlimited`; `max_copies` is 0, n or NULL accordingly. `source` is `type_mark` (the batspi type line, the official list) or `card_text` (a limit printed in the card text). `as_of` is the ISO date of the crawl. The table is empty until [#233](https://github.com/AleFire99/BS_Database/issues/233) fills it. `deck_name_key` joins `cards.deck_name_key`, not a foreign key, because a key can be a combined flip name.
+
+### card_format_legality (view)
+
+One row per card and format: `card_id`, `format_code`, `legal` (0/1) and `max_copies` (NULL = no limit). The `type_mark` regulation beats `card_text`. Banned gives `legal` 0 and `max_copies` 0; with no regulation `max_copies` is `deck_rules.default_copies`. Standard also needs a printing of one of the card's numbers with a letter block icon (`GLOB '[A-Z]*'`).

@@ -1,6 +1,6 @@
 [project]
 name = "bs-database"
-version = "1.0.0"
+version = "1.1.0"
 description = "Battle Spirits card database: scraper, normalization and DB tooling."
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"
@@ -52,11 +52,6 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 files = ["src", "tests"]
 strict = true
-
-# Playwright is installed only for the web smoke test (uv run --with), see web/README.md.
-[[tool.mypy.overrides]]
-module = ["playwright", "playwright.*"]
-ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["src"]

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.4.0",
+  "schema_version": "1.5.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E7%84%94%E7%AB%9C%E7%BF%BC%E4%BA%BA%E3%83%9E%E3%83%BB%E3%83%89%E3%83%BC",
   "provenance": {
@@ -110,7 +110,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       },
       {
         "number": "EX001",
@@ -211,7 +213,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       },
       {
         "number": "P20-19",
@@ -372,7 +376,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       }
     ],
     "differences": [

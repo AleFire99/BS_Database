@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.4.0",
+  "schema_version": "1.5.0",
   "parsed_schema_version": "2.1.0",
   "url": "https://batspi.com/index.php?%E8%A3%81%E3%81%8D%E3%81%AE%E7%A5%9E%E5%89%A3%E3%83%AA%E3%83%BB%E3%82%B8%E3%82%A7%E3%83%8D%E3%82%B7%E3%82%B9",
   "provenance": {
@@ -116,7 +116,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       },
       {
         "number": "BS51-CP01",
@@ -241,7 +243,9 @@
           "summon_condition_en": null,
           "summon_en_source": null,
           "summon_en_status": "pending"
-        }
+        },
+        "banned": false,
+        "text_deck_limit": null
       }
     ],
     "differences": [

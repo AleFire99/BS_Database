@@ -23,7 +23,7 @@ def test_lookups_come_from_the_glossary(tmp_path: Path) -> None:
         tmp_path / "x.db", real_glossary(), built_at="2026-01-01T00:00:00+00:00"
     )
     counts = result.table_counts
-    assert len(counts) == 38
+    assert len(counts) == 41
     assert counts["colors"] == 6
     assert counts["card_types"] == 5
     assert counts["rarities"] == 32
@@ -57,10 +57,10 @@ def test_schema_meta_and_checks(tmp_path: Path) -> None:
         "SELECT schema_version, data_version, built_at, source_snapshot, generator"
         " FROM schema_meta",
     )
-    assert (version, data, built, snapshot) == ("1.0.0", "dev", "2026-01-01T00:00:00Z", None)
+    assert (version, data, built, snapshot) == ("1.1.0", "dev", "2026-01-01T00:00:00Z", None)
     assert generator == __version__
     assert _rows(out, "PRAGMA foreign_key_check") == []
-    assert _rows(out, "PRAGMA user_version") == [(10000,)]
+    assert _rows(out, "PRAGMA user_version") == [(10100,)]
 
 
 def test_schema_version_text() -> None:

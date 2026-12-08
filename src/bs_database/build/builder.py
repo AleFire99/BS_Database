@@ -31,6 +31,7 @@ from bs_database.build.quality import (
     write_report,
 )
 from bs_database.build.reader import Document, read_documents
+from bs_database.build.regulations import load_regulations
 from bs_database.glossary import Glossary, load_glossary
 from bs_database.ingest.cache import RawCache
 from bs_database.normalize.records import NORMALIZED_SCHEMA_VERSION
@@ -135,6 +136,14 @@ def _insert_notices(conn: sqlite3.Connection) -> None:
     )
 
 
+def regulation_summary(conn: sqlite3.Connection) -> dict[str, object]:
+    """Rows of ``card_regulations`` and the range of their ``as_of`` dates (#233)."""
+    rows, first, last = conn.execute(
+        "SELECT count(*), min(as_of), max(as_of) FROM card_regulations"
+    ).fetchone()
+    return {"rows": rows, "as_of_min": first, "as_of_max": last}
+
+
 def _remove(path: Path) -> None:
     for suffix in ("", "-journal", "-wal", "-shm"):
         Path(f"{path}{suffix}").unlink(missing_ok=True)
@@ -163,6 +172,7 @@ def _load_data(
     image_levels = load_images(conn, lookups, warnings, documents, index)
     cache = RawCache(cache_dir) if cache_dir is not None else None
     load_source_pages(conn, lookups, warnings, documents, cards, index, cache)
+    load_regulations(conn, groups, cards.by_group)
     return dict(sorted(image_levels.items()))
 
 
@@ -254,6 +264,7 @@ def build_database(
             counts,
             strict=strict,
             image_check=None if check_info is None else asdict(check_info),
+            regulations=regulation_summary(conn),
         )
         failed = failing(findings, strict=strict)
         if failed:
