@@ -37,7 +37,7 @@ def test_fixture_build_has_no_errors_and_writes_the_report(tmp_path: Path) -> No
     assert result.report_md == tmp_path / "x.build_report.md"
     report = json.loads(result.report_json.read_text("utf-8"))
     assert report["status"] == "ok"
-    assert report["schema_version"] == "1.0.0"
+    assert report["schema_version"] == "1.1.0"
 
 
 def test_two_builds_give_identical_reports(tmp_path: Path) -> None:

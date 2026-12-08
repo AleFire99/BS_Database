@@ -373,6 +373,35 @@ RULES: tuple[Rule, ...] = (
         " WHERE k.outcome IN ('not_found', 'not_image') ORDER BY i.id",
     ),
     Rule(
+        "Q044",
+        W,
+        "Cards that share a deck name key disagree on their regulation of one source (some have"
+        " it and others not, or different limits); the most restrictive value is loaded (#233)",
+        "WITH k AS (SELECT deck_name_key, count(*) n FROM cards WHERE deck_name_key IS NOT NULL"
+        " GROUP BY deck_name_key HAVING count(*) > 1),"
+        " s AS (SELECT deck_name_key, source, count(*) m,"
+        " count(DISTINCT status || ':' || coalesce(max_copies, '')) d, min(card_id) cid"
+        " FROM temp.regulation_inputs GROUP BY deck_name_key, source)"
+        " SELECT s.deck_name_key || ' ' || s.source, 'card', s.cid, s.cid FROM s"
+        " JOIN k ON k.deck_name_key = s.deck_name_key WHERE s.m < k.n OR s.d > 1"
+        " ORDER BY s.deck_name_key, s.source",
+    ),
+    Rule(
+        "Q045",
+        W,
+        "The type mark and the card text of one name give different regulations (the type mark"
+        " wins; #233)",
+        "SELECT m.deck_name_key || ' mark ' || m.status || coalesce(' ' || m.max_copies, '')"
+        " || ' / text ' || t.status || coalesce(' ' || t.max_copies, ''), 'card',"
+        " (SELECT min(c.id) FROM cards c WHERE c.deck_name_key = m.deck_name_key),"
+        " (SELECT min(c.id) FROM cards c WHERE c.deck_name_key = m.deck_name_key)"
+        " FROM card_regulations m JOIN card_regulations t ON t.deck_name_key = m.deck_name_key"
+        " AND t.format_id = m.format_id AND t.source = 'card_text'"
+        " WHERE m.source = 'type_mark' AND m.format_id = (SELECT min(id) FROM formats)"
+        " AND (m.status != t.status OR coalesce(m.max_copies, -1) != coalesce(t.max_copies, -1))"
+        " ORDER BY m.deck_name_key",
+    ),
+    Rule(
         "Q050",
         I,
         "An effect has no English text yet (ADR 0005, text first)",
@@ -425,6 +454,14 @@ RULES: tuple[Rule, ...] = (
         "SELECT c.name_jp, 'card', c.id, c.id FROM cards c JOIN card_types t"
         " ON t.id = c.card_type_id WHERE t.code IN ('spirit', 'brave', 'ultimate')"
         " AND NOT EXISTS (SELECT 1 FROM card_effects e WHERE e.card_id = c.id) ORDER BY c.id",
+    ),
+    Rule(
+        "Q056",
+        I,
+        "Deck regulation rows loaded and the range of their as_of dates (#233)",
+        "SELECT count(*) || ' regulation rows, as_of ' || coalesce(min(as_of), '?') || '..'"
+        " || coalesce(max(as_of), '?'), NULL, NULL, NULL FROM card_regulations"
+        " HAVING count(*) > 0",
     ),
 )
 

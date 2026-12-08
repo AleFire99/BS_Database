@@ -12,7 +12,8 @@
     "Q050": 103,
     "Q053": 70,
     "Q054": 1,
-    "Q055": 3
+    "Q055": 3,
+    "Q056": 1
   },
   "tables": {
     "brave_details": 5,
@@ -26,7 +27,7 @@
     "card_levels": 78,
     "card_numbers": 48,
     "card_reductions": 10,
-    "card_regulations": 0,
+    "card_regulations": 6,
     "card_source_pages": 46,
     "card_symbols": 38,
     "card_types": 5,
@@ -36,7 +37,7 @@
     "effect_kinds": 7,
     "families": 313,
     "family_aliases": 1,
-    "findings": 904,
+    "findings": 905,
     "formats": 2,
     "image_sizes": 2,
     "keywords": 348,
@@ -46,7 +47,7 @@
     "product_source_pages": 129,
     "product_types": 8,
     "products": 100,
-    "quality_rules": 44,
+    "quality_rules": 47,
     "rarities": 32,
     "schema_meta": 1,
     "source_pages": 32,

@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 from bs_database.build.quality.image_check import ensure_table
 from bs_database.build.quality.model import MAX_EXAMPLES, Finding, FindingRow, Rule
+from bs_database.build.quality.regulation_inputs import ensure_table as ensure_regulation_inputs
 from bs_database.build.quality.rules import RULES
 from bs_database.build.quality.text import register
 
@@ -23,6 +24,7 @@ def run_rules(
     Every violating row is appended to ``rows_out`` when given (for the ``findings`` table).
     """
     register(conn)
+    ensure_regulation_inputs(conn)  # rules Q044 and Q045 read it; empty outside a build
     ensure_table(conn)  # the dead-URL rule joins it; empty without a check report
     findings: list[Finding] = []
     for rule in rules:

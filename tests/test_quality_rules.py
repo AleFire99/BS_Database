@@ -74,6 +74,18 @@ FAILING: dict[str, Mutation] = {
     "Q043": _sql(
         "INSERT INTO image_check (url, outcome) VALUES ('https://example.test/1.png', 'not_found')"
     ),
+    "Q044": _sql(
+        "UPDATE cards SET deck_name_key = 'スピリット'",
+        "INSERT INTO cards (id, card_type_id, cost, name_jp, deck_name_key)"
+        " VALUES (2, 1, 3, 'スピリット', 'スピリット')",
+        "INSERT INTO regulation_inputs VALUES (1, 'スピリット', 'type_mark', 'limited', 2)",
+    ),
+    "Q045": _sql(
+        "UPDATE cards SET deck_name_key = 'スピリット'",
+        "INSERT INTO card_regulations (deck_name_key, format_id, status, max_copies, source)"
+        " VALUES ('スピリット', 1, 'limited', 2, 'type_mark'),"
+        " ('スピリット', 1, 'limited', 1, 'card_text')",
+    ),
     "Q050": _sql("UPDATE card_effects SET text_en = NULL WHERE id = 1"),
     "Q051": _sql("UPDATE card_effects SET text_jp = 'Lv1-2『召喚時』効果' WHERE id = 2"),
     "Q052": _sql("UPDATE card_colors SET color_id = 2"),
@@ -86,6 +98,10 @@ FAILING: dict[str, Mutation] = {
         "DELETE FROM card_effect_levels",
         "DELETE FROM card_effect_keywords",
         "DELETE FROM card_effects",
+    ),
+    "Q056": _sql(
+        "INSERT INTO card_regulations (deck_name_key, format_id, status, max_copies, source,"
+        " as_of) VALUES ('スピリット', 1, 'banned', 0, 'type_mark', '2026-01-01')"
     ),
 }
 
