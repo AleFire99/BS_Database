@@ -69,6 +69,10 @@ The target run is `scrape`, `normalize`, `build`. `scrape` writes parsed JSON pe
 - [Docs index](docs/README.md)
 - [Configuration](docs/configuration.md)
 
+## Site
+
+[alefire99.github.io/BS_Database](https://alefire99.github.io/BS_Database/) is the BS Database site, a static page to browse and check the built database. It is part of the product ([ADR 0018](docs/adr/0018-site-is-product-front-end.md)) and is not indexed by search engines. The attribution and the fan-project notice in the page footer apply. It is also a deckbuilder: decks stay in your browser, are checked in the page with the rules of `bsdb deck validate`, and export to and import from the same `.toml` file. Details: [the site](docs/architecture/web.md).
+
 ## Related projects
 
 - [BSS_app](https://github.com/AleFire99/BSS_app): Battle Spirits Saga companion app.

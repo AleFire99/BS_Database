@@ -1275,7 +1275,7 @@ The build always has at least one source page per card; whether that is enforced
 
 ## Quality
 
-The findings of the build's quality rules ([build.md](../architecture/build.md#rules)), one row per violation, so a consumer can list them per card. They are written by the build inside its transaction and are derived data: they hold no game information. Loader warnings are not stored, because they have no entity to point at; they are only in the build report.
+The findings of the build's quality rules ([build.md](../architecture/build.md#rules)), one row per violation, so a consumer such as the review page ([ADR 0013](../adr/0013-static-review-browser.md)) can list them per card. They are written by the build inside its transaction and are derived data: they hold no game information. Loader warnings are not stored, because they have no entity to point at; they are only in the build report.
 
 ```mermaid
 erDiagram

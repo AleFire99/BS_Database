@@ -53,6 +53,11 @@ python_version = "3.12"
 files = ["src", "tests"]
 strict = true
 
+# Playwright is installed only for the web smoke test (uv run --with), see web/README.md.
+[[tool.mypy.overrides]]
+module = ["playwright", "playwright.*"]
+ignore_missing_imports = true
+
 [tool.coverage.run]
 source = ["src"]
 branch = true
