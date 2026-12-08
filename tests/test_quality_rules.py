@@ -55,6 +55,7 @@ FAILING: dict[str, Mutation] = {
         "INSERT INTO products (id, name_jp, product_type_id) VALUES (2, 'ブースター', 1)",
     ),
     "Q024": _sql("UPDATE card_effects SET text_en = 'Draw <k id=3/> cards' WHERE id = 1"),
+    "Q025": _sql("DELETE FROM notices WHERE kind = 'credit'"),
     "Q030": _sql("UPDATE cards SET name_en = NULL"),
     "Q031": _sql("UPDATE products SET name_en = NULL"),
     "Q032": _sql("UPDATE families SET name_en = NULL"),

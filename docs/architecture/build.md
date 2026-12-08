@@ -1,6 +1,6 @@
 # Database build (`bsdb build`)
 
-The build ([#120](https://github.com/AleFire99/BS_Database/issues/120), epic [#12](https://github.com/AleFire99/BS_Database/issues/12), [ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md)) turns the normalized card pages of `data/normalized/` into one SQLite file with the 36 tables of [schema.sql](../../src/bs_database/schema.sql) ([target-schema.md](../data-model/target-schema.md)). It uses only the standard library `sqlite3`; SQLAlchemy and the legacy loader were removed.
+The build ([#120](https://github.com/AleFire99/BS_Database/issues/120), epic [#12](https://github.com/AleFire99/BS_Database/issues/12), [ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md)) turns the normalized card pages of `data/normalized/` into one SQLite file with the 38 tables of [schema.sql](../../src/bs_database/schema.sql) ([target-schema.md](../data-model/target-schema.md)). It uses only the standard library `sqlite3`; SQLAlchemy and the legacy loader were removed.
 
 ```bash
 uv run bsdb build [--out PATH] [--built-at ISO8601] [--data-version TAG] [--strict]
@@ -90,6 +90,7 @@ Ids are assigned in Python from sorted keys, never from the order of the input: 
 | Illustrator | No name: NULL. One name: that name. Several: the one whose note matches the product, variant, note or detail text of the printing; else the only one without a note; else all names joined with ` / `. |
 | Images | Each image goes to a printing of its number by a cascade: L0 the number has one printing; L1 the caption names one printing's product; L2 several printings of that product, the variant word of the caption (`シークレット`, `パラレル`, `フルアート`) picks one; L3 no product match, the variant word alone picks a unique printing; L4 first printing of the product (`normal` first); L5 first printing of the number (`normal` first). Several images of one printing and size get `position` 1, 2, ... in page order. |
 | Source pages | One row per document: `fetched_at` from the provenance, `parser_version` is the parsed schema version, `content_sha256` is the sha256 of the cached raw HTML (`RawCache`) or, when it is missing, of the normalized document (`source_page_without_raw_html`). Links to cards and products. |
+| `notices` | One row per kind (`attribution`, `credit`, `takedown`, `data_licence`), ids 1..4, from the constants of `bs_database.notices` ([#215](https://github.com/AleFire99/BS_Database/issues/215); schema 1.0.0, `user_version` 10000). |
 | `schema_meta` | One row ([ADR 0003](../adr/0003-naming-and-schema-versioning.md), [#121](https://github.com/AleFire99/BS_Database/issues/121)): `schema_version` from `PRAGMA user_version` (`major*10000+minor*100+patch`; 0.2.0 since #158); `data_version` from `--data-version`; `built_at` ISO 8601 UTC with `Z`; `source_snapshot` = `batspi <first>..<last fetched date>; <N> pages; normalized <schema>` from the documents' provenance; `generator` = the `bs_database` package version. |
 
 Remaining `other` effects by shape (full build after #133, 6,676 rows):
@@ -151,6 +152,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q022 | error | English text without a source, or a source without English text | 0 |
 | Q023 | error | Two products without a code share a name (`UNIQUE(code)` allows it) | 0 |
 | Q024 | error | English text (any `*_en` column) with placeholder residue (`<k`, `</k`, `/>`, `⟦`, `{N}`) left by the protection ([#160](https://github.com/AleFire99/BS_Database/issues/160), ADR 0012) | 0 |
+| Q025 | error | The `notices` table lacks the `attribution` or the `credit` row ([#215](https://github.com/AleFire99/BS_Database/issues/215)); one row per missing kind | 0 |
 | Q030 | warning | A card has no English name | 0 |
 | Q031 | warning | A product (with a name) has no English name | 0 |
 | Q032 | warning | A family has no English name | 0 |

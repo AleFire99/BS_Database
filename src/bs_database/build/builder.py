@@ -34,6 +34,7 @@ from bs_database.build.reader import Document, read_documents
 from bs_database.glossary import Glossary, load_glossary
 from bs_database.ingest.cache import RawCache
 from bs_database.normalize.records import NORMALIZED_SCHEMA_VERSION
+from bs_database.notices import NOTICES
 from bs_database.schema import load_schema_sql
 
 # Inserts every data table inside the open transaction; later steps extend ``_load``.
@@ -123,6 +124,14 @@ def _insert_meta(
         "INSERT INTO schema_meta (id, schema_version, data_version, built_at, source_snapshot,"
         " generator) VALUES (1, ?, ?, ?, ?, ?)",
         (schema_version_text(user_version), data_version, built_at, snapshot, __version__),
+    )
+
+
+def _insert_notices(conn: sqlite3.Connection) -> None:
+    """The attribution, credit, takedown and licence texts (#215)."""
+    conn.executemany(
+        "INSERT INTO notices (id, kind, text) VALUES (?, ?, ?)",
+        [(i, n.kind, n.text) for i, n in enumerate(NOTICES, start=1)],
     )
 
 
@@ -226,6 +235,7 @@ def build_database(
             load(conn, lookups, warnings)
         image_levels = _load_data(conn, lookups, warnings, documents, cache_dir)
         _insert_meta(conn, stamp, source_snapshot(documents), data_version)
+        _insert_notices(conn)
         check_info = None
         if image_check is not None:
             try:

@@ -4,11 +4,11 @@ This is the design document for the new normalized schema. It is extended by [#3
 
 ## Overview
 
-The model has 36 tables: 35 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
+The model has 38 tables: 36 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)) and the `notices` table (schema 1.0.0, [#215](https://github.com/AleFire99/BS_Database/issues/215), ADR 0016). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
 
 ### Complete ER diagram
 
-Key columns only (PK, FK, UK). Every relationship of the area diagrams is drawn here. The translation foreign keys (`en_source_id`, `en_status_id`) are shown on each table that has them; `family_aliases` has `translation_source_id` only. `schema_meta` has no relationships.
+Key columns only (PK, FK, UK). Every relationship of the area diagrams is drawn here. The translation foreign keys (`en_source_id`, `en_status_id`) are shown on each table that has them; `family_aliases` has `translation_source_id` only. `schema_meta` and `notices` have no relationships.
 
 ```mermaid
 erDiagram
@@ -235,6 +235,10 @@ erDiagram
     }
     schema_meta {
         integer id PK
+    }
+    notices {
+        integer id PK
+        text kind UK
     }
 ```
 
@@ -1300,6 +1304,18 @@ One row per rule that ran, including the rules without findings.
 | `entity_id` | INTEGER | | Primary key of that entity (the `card_numbers` id for `card_number`); NULL when no single entity is meant. Not a foreign key, because the table it points at depends on `entity_kind`. |
 | `card_id` | INTEGER | FOREIGN KEY to `cards.id` | The card the finding belongs to, when there is one. |
 | `example` | TEXT | NOT NULL | Short human-readable description, the same text as in the report examples. |
+
+## Notices
+
+The legal texts travel inside the database ([policy.md §4](../sources/policy.md#4-redistribution-and-attribution), [#215](https://github.com/AleFire99/BS_Database/issues/215)). The build inserts one row per kind from `bs_database.notices`, the constant module the release notes reuse. Rule Q025 fails the build when the `attribution` or `credit` row is missing.
+
+### notices
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | INTEGER | PK, 1..n in constant order |
+| `kind` | TEXT | UK: `attribution`, `credit`, `takedown` or `data_licence` |
+| `text` | TEXT | The notice text; lines separated by `\n` |
 
 ## Images
 

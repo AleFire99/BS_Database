@@ -259,6 +259,14 @@ RULES: tuple[Rule, ...] = (
         _LEAK,
     ),
     Rule(
+        "Q025",
+        E,
+        "The notices table lacks the attribution or the credit row (policy section 4, #215)",
+        "SELECT k.kind, NULL, NULL, NULL FROM (SELECT 'attribution' AS kind UNION ALL"
+        " SELECT 'credit') k WHERE NOT EXISTS (SELECT 1 FROM notices n WHERE n.kind = k.kind"
+        " AND trim(n.text) != '') ORDER BY k.kind",
+    ),
+    Rule(
         "Q030",
         W,
         "A card has no English name",
