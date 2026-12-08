@@ -32,6 +32,12 @@ uv run --with playwright==1.65.3 playwright install chromium
 uv run --with playwright==1.65.3 python -I tests/web/smoke.py http://127.0.0.1:8000/ --db build/fixtures.db
 ```
 
+The deck store and the deck TOML module have their own script, run the same way against the same server (no database needed):
+
+```bash
+uv run --with playwright==1.65.3 python -I tests/web/deck_smoke.py http://127.0.0.1:8000/
+```
+
 If a browser is already installed, add `--executable-path <chromium or chrome-headless-shell>`. Playwright is not a project dependency: it is added per run by `uv run --with`.
 
 ## Files
@@ -47,6 +53,8 @@ If a browser is already installed, add `--executable-path <chromium or chrome-he
 | `js/detail.js`, `js/detail-data.js`, `js/report.js` | Card detail view, its queries, the report dialog |
 | `js/setview.js` | Set view (`#/set/<product_id>`): number order, gaps, duplicates |
 | `js/shortcuts.js`, `js/theme.js`, `js/theme-init.js` | Keyboard shortcuts, theme |
+| `js/deckstore.js` | Deck store in `localStorage` (`bsdb.decks.v1`): list, create, rename, duplicate, delete, format, counts, active deck (no DOM) |
+| `js/decktoml.js`, `js/deckio.js` | Deck file (the CLI TOML subset): `parseDeckToml`, `serializeDeckToml`, `DeckTomlError`; download and file-input helpers |
 | `vendor/sql.js/` | sql.js 1.17.0 with its checksums |
 
 ## Image kill switch
