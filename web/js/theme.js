@@ -1,9 +1,9 @@
-// Light/dark theme: system preference by default, manual override in localStorage.
+// Light/dark theme: dark by default (BSS_app look), the light choice is kept in localStorage.
 const KEY = "corecheck.theme";
 const root = document.documentElement;
 
 export function currentTheme() {
-  return root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  return root.dataset.theme === "light" ? "light" : "dark";
 }
 
 export function setTheme(theme) {
@@ -28,6 +28,5 @@ function syncButton() {
 export function initTheme() {
   const btn = document.getElementById("theme-btn");
   btn.addEventListener("click", toggleTheme);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncButton);
   syncButton();
 }

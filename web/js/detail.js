@@ -4,7 +4,7 @@
 import { actions } from "./browse.js";
 import { IMAGES_ENABLED } from "./config.js";
 import { loadCard } from "./detail-data.js";
-import { clear, h } from "./dom.js";
+import { clear, h, rarityBadge } from "./dom.js";
 import { openReport } from "./report.js";
 import { browseHash, getView, parseRoute, register } from "./router.js";
 
@@ -309,7 +309,7 @@ function printingsGroup(d) {
                     "tr",
                     {},
                     h("td", {}, h("a", { href: `#/set/${p.productId}`, title: "Open the set view" }, h("span", { class: "mono" }, p.productCode || ""), " ", p.productName || h("span", { class: "muted" }, "No English name")), h("span", { class: "jp" }, " ", jp(p.productNameJp))),
-                    h("td", {}, p.rarity || "–"),
+                    h("td", {}, rarityBadge(p.rarity)),
                     h("td", {}, p.variant),
                     h("td", {}, p.blockIcon || "–"),
                     h("td", { class: "jp-col" }, [p.detailJp, p.noteJp].filter(Boolean).map((t) => jp(t))),

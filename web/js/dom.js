@@ -33,6 +33,22 @@ export function clear(el) {
 
 export const fmt = new Intl.NumberFormat("en-US");
 
+// Rarity families for the badge colour (BSS_app: X orange, R red, U blue, C grey; M purple and promos teal added here).
+const RARITY_FAMILY = {
+  X: "x", AX: "x", NX: "x", GX: "x", CX: "x", TX: "x", PX: "x", PXV: "x", X10TH: "x", XHOLO: "x", XM: "x", XPARA: "x", XPARA_FW: "x",
+  R: "r", TR: "r",
+  U: "u",
+  C: "c",
+  M: "m", LM: "m", EX: "m", SAGA: "m", SJ: "m", KA: "m", KF: "m",
+  P: "p", CP: "p", PB: "p", PCR: "p",
+};
+
+/** A rarity badge; unknown codes get the neutral style, a missing code a muted dash. */
+export function rarityBadge(code) {
+  if (!code) return h("span", { class: "muted" }, "–");
+  return h("span", { class: `rar rar-${RARITY_FAMILY[code] || "none"}` }, code);
+}
+
 /** "2026-12-05T20:21:09Z" -> "5 Dec 2026, 20:21 UTC" */
 export function formatBuilt(iso) {
   const d = new Date(iso);

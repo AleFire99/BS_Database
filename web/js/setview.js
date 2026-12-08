@@ -2,7 +2,7 @@
 // each number prefix and the duplicate numbers marked. Route: #/set/<product_id>.
 import { SEVERITY_NAME } from "./data.js";
 import { rows } from "./db.js";
-import { clear, fmt, h } from "./dom.js";
+import { clear, fmt, h, rarityBadge } from "./dom.js";
 import { browseHash, register } from "./router.js";
 
 /** Product types whose cards are numbered in one continuous series per set. */
@@ -218,7 +218,7 @@ function cardRow(item, ctx, findings) {
     h("td", {}, colorDots(card)),
     h("td", { class: "type-cell" }, card.typeName),
     h("td", { class: "num" }, String(card.cost)),
-    h("td", { class: "muted" }, item.rarities.join(", ") || "–"),
+    h("td", { class: "rarity-cell" }, item.rarities.length ? item.rarities.map(rarityBadge) : h("span", { class: "muted" }, "–")),
     h("td", { class: "check-cell" }, checks.length ? h("div", { class: "checks" }, checks) : h("span", { class: "muted" }, "–")),
   );
 }
