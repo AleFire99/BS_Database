@@ -3,6 +3,8 @@
 //   #/                      browse (filters in the query part: #/?q=...&color=red)
 //   #/card/<card_id>        card detail   (view "card")
 //   #/set/<product_id>      set view      (view "set")
+//   #/decks                 deck list     (view "decks")
+//   #/deck/<deck_id>        deck editor   (view "deck"; the id is a string)
 //
 // A view is {el: HTMLElement, show(route, ctx), hide()}.
 
@@ -27,6 +29,9 @@ export function parseRoute(hash = location.hash) {
   const [path, query = ""] = hash.replace(/^#/, "").split("?");
   const m = /^\/(card|set)\/(\d+)\/?$/.exec(path);
   if (m) return { name: m[1], id: Number(m[2]), query: new URLSearchParams(query) };
+  if (path.replace(/\/$/, "") === "/decks") return { name: "decks", id: null, query: new URLSearchParams(query) };
+  const d = /^\/deck\/([\w-]+)\/?$/.exec(path);
+  if (d) return { name: "deck", id: d[1], query: new URLSearchParams(query) };
   return { name: "browse", id: null, query: new URLSearchParams(query) };
 }
 

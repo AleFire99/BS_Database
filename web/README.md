@@ -40,6 +40,12 @@ The deck store and the deck TOML module have their own script, run the same way 
 uv run --with playwright==1.65.3 python -I tests/web/deck_smoke.py http://127.0.0.1:8000/
 ```
 
+The deckbuilder views (create, add from browse, tiles and detail, counts, format, reload, import, export) are covered by `tests/web/deckbuilder_smoke.py` against the fixture database; `--shots <dir>` also writes screenshots:
+
+```bash
+uv run --with playwright==1.65.3 python -I tests/web/deckbuilder_smoke.py http://127.0.0.1:8000/
+```
+
 If a browser is already installed, add `--executable-path <chromium or chrome-headless-shell>`. Playwright is not a project dependency: it is added per run by `uv run --with`.
 
 ## Files
@@ -57,6 +63,8 @@ If a browser is already installed, add `--executable-path <chromium or chrome-he
 | `js/shortcuts.js`, `js/theme.js`, `js/theme-init.js` | Keyboard shortcuts, theme |
 | `js/deckstore.js` | Deck store in `localStorage` (`bsdb.decks.v1`): list, create, rename, duplicate, delete, format, counts, active deck (no DOM) |
 | `js/decktoml.js`, `js/deckio.js` | Deck file (the CLI TOML subset): `parseDeckToml`, `serializeDeckToml`, `DeckTomlError`; download and file-input helpers |
+| `js/deckapp.js`, `js/dialogs.js` | Deckbuilder plumbing: the shared store, number index, "add to the active deck", header selector; modal dialogs and toasts |
+| `js/decklist.js`, `js/deckedit.js` | Deck list (`#/decks`) and deck editor (`#/deck/<id>`) views |
 | `vendor/sql.js/` | sql.js 1.17.0 with its checksums |
 
 ## Image kill switch

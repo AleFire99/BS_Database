@@ -71,10 +71,11 @@ sequenceDiagram
 | `web/js/detail.js`, `web/js/detail-data.js`, `web/js/report.js` | Card detail view (#186): queries, rendering, report dialog and link builder |
 | `web/js/setview.js` | Set view (#187): number order, gaps and duplicates |
 | `web/js/shortcuts.js`, `web/js/theme.js` | Shortcuts and help dialog, theme |
+| `web/js/deckapp.js`, `web/js/dialogs.js`, `web/js/decklist.js`, `web/js/deckedit.js` | Deckbuilder (#251): shared store and add-to-deck, dialogs and toast, deck list, deck editor |
 
 ### Extension points for #186 and #187
 
-A view is `{el, show(route, ctx), hide()}` registered with `register(name, view)` from `router.js`. `detail.js` registers `"card"` (`#/card/<card_id>`, #186) and `setview.js` registers `"set"` (`#/set/<product_id>`, #187). `ctx` is `{db, meta, catalog}`. `browseHash()` returns the browse URL with its filters, for a back link. `#header-extra` in `index.html` is a slot for the report button.
+A view is `{el, show(route, ctx), hide()}` registered with `register(name, view)` from `router.js`. `detail.js` registers `"card"` (`#/card/<card_id>`, #186), `setview.js` registers `"set"` (`#/set/<product_id>`, #187), `decklist.js` registers `"decks"` (`#/decks`) and `deckedit.js` registers `"deck"` (`#/deck/<deck_id>`, a string id). `ctx` is `{db, meta, catalog}`. `browseHash()` returns the browse URL with its filters, for a back link. `#header-extra` in `index.html` is a slot for the report button.
 
 ## URL hash
 
@@ -234,6 +235,29 @@ Decks live only in the browser (#250), in `localStorage` under `bsdb.decks.v1`, 
 Unreadable or invalid JSON is copied to `bsdb.decks.v1.corrupt` and the store starts empty. A setCount of 0 removes the card.
 
 Import and export use the CLI deck file ([deck.md](deck.md)) through `web/js/decktoml.js`: `#` comments, `format = "standard"|"eternal"` and a `[cards]` table of `"number" = count` (quoted or bare keys, positive integers). Duplicates, unknown tables or keys, bad counts and unknown formats raise `DeckTomlError` with the line number. Export writes a `# name` comment, `format` and the cards sorted by number; `web/js/deckio.js` has the download and file-input helpers. Checked by `tests/web/deck_smoke.py`.
+
+## Deckbuilder
+
+The deck views (#251, epic [#246](https://github.com/AleFire99/BS_Database/issues/246)) sit on the deck store above and the catalog. `#/decks` lists the decks in the BSS_app DeckItem layout (name, format, card count, colour counts, average cost, type counts, updated) with new, import `.toml`, rename, duplicate, export, set active and delete (after a confirmation). `#/deck/<id>` is the editor: an editable name, a Standard or Eternal switch, the total, and the cards grouped by type then sorted by cost and number. Each row shows the number, the English name (Japanese when there is none), cost, colours, the legality badges of ADR 0017 and a count with − and + buttons and a remove button. Numbers that are not in the database are listed apart with a warning and stay in the deck and the export. The panel `#deck-check` is an empty placeholder; the validation task (#252) fills it and re-renders on the `deckeditor:render` event.
+
+`+` buttons on the browse rows, the grid tiles and the card detail add one copy to the **active deck** and show a toast ("Added N to Deck (n)"). With no deck, the button first asks for a name and a format. The header has a "Decks" link and the active-deck selector with an "Open" link. A flip card is one physical card: adding either face adds that face's number once (the tooltip says so); the faces share one deck-name key when copies are counted ([deck.md](deck.md)). Everything is stored by `deckstore.js`, so a reload keeps the decks and the active deck.
+
+```mermaid
+flowchart LR
+    browse["Browse rows and tiles<br/>(+ button)"] --> app["deckapp.js<br/>addToActive, number index"]
+    detail["Card detail<br/>(+ Add to deck)"] --> app
+    app --> store["deckstore.js<br/>localStorage bsdb.decks.v1"]
+    list["#/decks<br/>decklist.js"] --> store
+    edit["#/deck/id<br/>deckedit.js"] --> store
+    list --> io["deckio.js, decktoml.js<br/>import and export .toml"]
+    edit --> io
+    store -. "decks-changed" .-> header["Header<br/>active-deck selector"]
+    catalog["Catalog (data.js)<br/>names, cost, legality"] --> edit
+    catalog --> list
+    edit --> check["#deck-check<br/>(validation, #252)"]
+```
+
+Checked by `tests/web/deckbuilder_smoke.py`.
 
 ## Measured timings
 

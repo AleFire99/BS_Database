@@ -1,4 +1,5 @@
 // The browse view: search, filters, table and image grid over the catalog.
+import { addButton, addToActive } from "./deckapp.js";
 import { clear, fmt, h, legalityBadges } from "./dom.js";
 import {
   COST_MAX_EXACT,
@@ -80,6 +81,7 @@ const COLUMNS = [
   { sort: null, label: "Legality", cls: "c-leg" },
   { sort: null, label: "English name", cls: "c-trans" },
   { sort: "findings", label: "Findings", cls: "c-find" },
+  { sort: null, label: "Deck", cls: "c-add" },
 ];
 
 function buildHead() {
@@ -139,6 +141,7 @@ function renderRow(index) {
     h("span", { class: "cell c-leg", role: "cell" }, legalityBadges(card)),
     h("span", { class: "cell c-trans", role: "cell" }, transBadges(card)),
     h("span", { class: "cell c-find", role: "cell" }, findingIndicator(card)),
+    h("span", { class: "cell c-add", role: "cell" }, addButton(card)),
   );
   return row;
 }
@@ -177,6 +180,7 @@ function renderTile(index) {
       h("span", { class: "tile-name" }, h("span", { class: card.nameEn ? "" : "missing" }, nameText(card)), transBadges(card)),
       h("span", { class: "tile-leg" }, legalityBadges(card)),
     ),
+    addButton(card),
   );
 }
 
@@ -368,6 +372,12 @@ function bind() {
   });
 
   $id("spacer").addEventListener("click", (e) => {
+    const add = e.target.closest(".add-btn");
+    if (add) {
+      const card = ctx.catalog.byId.get(Number(add.closest("[data-id]").dataset.id));
+      addToActive(card, add.dataset.addNumber);
+      return;
+    }
     if (e.target.closest("a")) {
       selId = Number(e.target.closest("[data-id]").dataset.id); // the link navigates
       return;

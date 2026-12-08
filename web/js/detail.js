@@ -3,6 +3,7 @@
 // Japanese text is rendered but hidden until "Show original" is on (CSS class on the root).
 import { actions } from "./browse.js";
 import { IMAGES_ENABLED } from "./config.js";
+import { addButton, addToActive } from "./deckapp.js";
 import { loadCard } from "./detail-data.js";
 import { clear, h, legalityBadges, rarityBadge } from "./dom.js";
 import { openReport } from "./report.js";
@@ -106,6 +107,18 @@ function legalityBlock(card) {
     notes.push(`Rule from ${from}; regulation as of ${card.regAsOf}.`);
   }
   return h("section", { class: "legality", "aria-label": "Deck legality" }, h("strong", {}, "Legality"), legalityBadges(card), h("p", { class: "muted lg-note" }, notes.join(" ")));
+}
+
+/** "+ Add to deck": one copy, by the number shown first (either face of a flip card adds its own number). */
+function deckAdd(card, d) {
+  const number = d.numbers[0]?.number;
+  if (!card || !number) return null;
+  const btn = addButton({ ...card, num: number }, { text: true });
+  btn.id = "detail-add";
+  const flip = d.numbers.some((n) => n.otherFace);
+  btn.title = flip ? `Add one copy of ${number}. A flip card is one physical card: add either face, once.` : btn.title;
+  btn.addEventListener("click", () => addToActive(card, number));
+  return btn;
 }
 
 function findingsPanel(d, meta, onReport) {
@@ -452,6 +465,7 @@ export function initDetail(ctx) {
           h(
             "div",
             { class: "d-actions" },
+            deckAdd(ctx.catalog.byId.get(route.id), d),
             page ? h("a", { class: "btn primary", href: page, target: "_blank", rel: "noopener noreferrer" }, "Open the batspi page") : h("span", { class: "muted" }, "No batspi page recorded"),
             h("button", { type: "button", class: "btn", onclick: () => report({}) }, "Report a problem"),
           ),

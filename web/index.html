@@ -34,6 +34,8 @@
       <span class="muted hide-mobile">Japanese Battle Spirits card database</span>
       <span id="db-chip" class="chip mono" hidden></span>
       <span class="spacer"></span>
+      <nav class="head-nav" aria-label="Main"><a id="nav-decks" class="btn" href="#/decks">Decks</a></nav>
+      <div id="active-deck" class="active-deck"></div>
       <div id="header-extra"></div>
       <button type="button" id="theme-btn" class="icon-btn" aria-label="Switch theme">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -115,6 +117,8 @@
       </section>
 
       <section id="view-detail" class="view" hidden></section>
+      <section id="view-decks" class="view" hidden></section>
+      <section id="view-deck" class="view" hidden></section>
     </main>
 
     <footer class="app-footer">
@@ -127,6 +131,8 @@
       </p>
       <p id="debug" class="debug mono" hidden></p>
     </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <dialog id="help" class="dialog" aria-labelledby="help-title">
       <form method="dialog">
