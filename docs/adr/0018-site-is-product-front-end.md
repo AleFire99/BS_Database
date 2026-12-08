@@ -1,6 +1,6 @@
 # 0018. The site is the product front end
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-08)
 - Date: 2026-12-08
 
 ## Context
