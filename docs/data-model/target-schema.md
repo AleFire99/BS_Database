@@ -4,7 +4,7 @@ This is the design document for the new normalized schema. It is extended by [#3
 
 ## Overview
 
-The model has 38 tables: 36 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)) and the `notices` table (schema 1.0.0, [#215](https://github.com/AleFire99/BS_Database/issues/215), ADR 0016). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
+The model has 38 tables: 36 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)) and the `notices` table (schema 1.0.0, [#215](https://github.com/AleFire99/BS_Database/issues/215), [ADR 0016](../adr/0016-release-versioning-and-licensing.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
 
 ### Complete ER diagram
 

@@ -128,7 +128,7 @@ Conditions:
   English text is machine-translated unless marked otherwise.
   ```
 
-- **In the database.** The `notices` table carries this text, the model credit, the takedown route and the data licence statement (ADR 0016, [#215](https://github.com/AleFire99/BS_Database/issues/215)).
+- **In the database.** The `notices` table carries this text, the model credit, the takedown route and the data licence statement ([ADR 0016](../adr/0016-release-versioning-and-licensing.md), [#215](https://github.com/AleFire99/BS_Database/issues/215)).
 - **Takedown.** A rights holder can ask for removal by opening an issue at <https://github.com/AleFire99/BS_Database/issues>. The project removes the requested content from the next release and stops publishing it.
 - **No source HTML.** Raw pages from the cache are never published. Test fixtures under `tests/fixtures/html/` are the exception: a small, size-limited set of pages, documented in their README ([#54](https://github.com/AleFire99/BS_Database/issues/54)). The takedown route covers them too.
 - **Fandom text** is CC-BY-SA ([fandom.md §3](fandom.md#3-licence)). It is not used in v1. If it is ever used, the share-alike terms apply to the derived text.
