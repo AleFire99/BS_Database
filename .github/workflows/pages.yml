@@ -59,6 +59,8 @@ jobs:
           exit 1
       - name: Smoke test
         run: uv run --with "playwright==$PLAYWRIGHT_VERSION" python -I tests/web/smoke.py http://127.0.0.1:8000/ --db build/fixtures.db
+      - name: Deck smoke test
+        run: uv run --with "playwright==$PLAYWRIGHT_VERSION" python -I tests/web/deck_smoke.py http://127.0.0.1:8000/
 
   deploy:
     name: deploy

@@ -219,6 +219,18 @@ A query is split on spaces, and every word must appear (`txt LIKE '%word%' ESCAP
 
 If the data grows or `LIKE` becomes slow, the fallback is an optional `bsdb build --fts` output, which needs its own decision.
 
+## Deck store
+
+Decks live only in the browser (#250), in `localStorage` under `bsdb.decks.v1`, managed by `web/js/deckstore.js` (no DOM; the storage object is injectable for tests):
+
+```json
+{"version": 1, "decks": [{"id": "uuid", "name": "…", "format": "standard", "cards": {"F-01": 3}, "created": "ISO", "updated": "ISO"}], "active": "uuid"}
+```
+
+Unreadable or invalid JSON is copied to `bsdb.decks.v1.corrupt` and the store starts empty. A setCount of 0 removes the card.
+
+Import and export use the CLI deck file ([deck.md](deck.md)) through `web/js/decktoml.js`: `#` comments, `format = "standard"|"eternal"` and a `[cards]` table of `"number" = count` (quoted or bare keys, positive integers). Duplicates, unknown tables or keys, bad counts and unknown formats raise `DeckTomlError` with the line number. Export writes a `# name` comment, `format` and the cards sorted by number; `web/js/deckio.js` has the download and file-input helpers. Checked by `tests/web/deck_smoke.py`.
+
 ## Measured timings
 
 Full database (`data/battle_spirits.db`: 39.2 MB, 11.8 MB gzipped, 14,693 cards, 7,186 findings), headless Chromium 1243 on a laptop, served by `python -m http.server` on localhost. The download is a loopback copy, so it says nothing about a real network.
