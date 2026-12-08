@@ -3,6 +3,33 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.0] - 2026-12-08
+
+### Added
+
+- **db:** Move block_icon from cards to printings (#204)
+- **db:** Link the two faces of flip cards per number (#205)
+- **images:** Add bsdb images check for a sample of image URLs (#211)
+- **images:** Verified image links without local images (epic #13) (#213)
+- **db:** Add the notices table with attribution and credits, schema 1.0.0 (#219)
+- **release:** Add bsdb release make and verify for checksummed release assets (#220)
+- **release:** Verifiable database releases with notices and schema 1.0.0 (epic #14) (#222)
+
+### Changed
+
+- **db:** Drop unused image columns and report dead image URLs (#212)
+
+### Documentation
+
+- Refresh the CLAUDE.md current state after v0.6.0 (#203)
+- **adr:** Add ADR 0016 release assets, schema 1.0.0 and licensing (#218)
+- Add the consumer guide for the released database (#221)
+
+### Fixed
+
+- **parser:** Split level-range prefixes like Lv1-2 off effect headers (#206)
+- **ingest:** Honour the robots.txt Crawl-delay (#210)
+
 ## [0.6.0] - 2026-12-06
 
 ### Added

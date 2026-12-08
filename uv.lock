@@ -103,7 +103,7 @@ wheels = [
 
 [[package]]
 name = "bs-database"
-version = "0.6.0"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
