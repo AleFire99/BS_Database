@@ -2,6 +2,9 @@
 import { initBrowse } from "./browse.js";
 import { ATTRIBUTION, GITHUB_REPO, ISSUES_URL } from "./config.js";
 import { loadCatalog } from "./data.js";
+import { initDeckHeader } from "./deckapp.js";
+import { initDeckEditor } from "./deckedit.js";
+import { initDeckList } from "./decklist.js";
 import { initDetail } from "./detail.js";
 import { LoadError, loadDatabase } from "./db.js";
 import { clear, fmt, formatBuilt, h } from "./dom.js";
@@ -85,6 +88,9 @@ async function main() {
     initBrowse(ctx);
     initDetail(ctx);
     initSetView(ctx);
+    initDeckList(ctx);
+    initDeckEditor(ctx);
+    initDeckHeader();
     initShortcuts();
     $id("state").hidden = true;
     start();
