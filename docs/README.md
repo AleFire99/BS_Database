@@ -29,6 +29,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [translation/quality-v0.6.0.md](translation/quality-v0.6.0.md) | Translation quality of the first full-corpus run: run numbers, the 200-row review of the effect texts, defect classes and the verdict against the bars (#161) |
 | [architecture/images.md](architecture/images.md) | `bsdb images check` (#208, ADR 0015): no local images, stratified HEAD sample of `source_url`, outcomes, `check.json` format, pilot results |
 | [architecture/release.md](architecture/release.md) | `bsdb release make` and `verify` (#216, ADR 0016): what `/wf-release` does, checks, `SHA256SUMS`, release notes extra, pipeline flowchart |
+| [architecture/deck.md](architecture/deck.md) | `bsdb deck validate` (#234, ADR 0017): deck file format (TOML), the checks and violation codes, exit codes, validation flowchart |
 | [configuration.md](configuration.md) | Settings and `BSDB_*` environment variables |
 | [adr/README.md](adr/README.md) | Architecture Decision Records index |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute (workflow, commits, tooling) |
