@@ -46,9 +46,46 @@ def read_expected(db_path: Path) -> dict[str, Any]:
                 "SELECT name_jp FROM cards WHERE length(name_jp) >= 2 ORDER BY id LIMIT 1"
             ).fetchone()[0]
         )
+        legal = {
+            fmt: int(
+                con.execute(
+                    "SELECT count(*) FROM card_format_legality WHERE format_code = ? AND legal = 1",
+                    (fmt,),
+                ).fetchone()[0]
+            )
+            for fmt in ("standard", "eternal")
+        }
+        restricted = int(
+            con.execute(
+                "SELECT count(*) FROM card_format_legality WHERE format_code = 'eternal'"
+                " AND (legal = 0 OR (max_copies IS NOT NULL AND max_copies != 3))"
+            ).fetchone()[0]
+        )
+        banned_id, limited_id, limited_max = con.execute(
+            "SELECT (SELECT card_id FROM card_format_legality WHERE format_code = 'eternal'"
+            " AND legal = 0 ORDER BY card_id LIMIT 1),"
+            " (SELECT card_id FROM card_format_legality WHERE format_code = 'eternal'"
+            " AND legal = 1 AND max_copies IS NOT NULL AND max_copies != 3"
+            " ORDER BY card_id LIMIT 1),"
+            " (SELECT max_copies FROM card_format_legality WHERE format_code = 'eternal'"
+            " AND legal = 1 AND max_copies IS NOT NULL AND max_copies != 3"
+            " ORDER BY card_id LIMIT 1)"
+        ).fetchone()
+        standard_id = int(
+            con.execute(
+                "SELECT min(card_id) FROM card_format_legality"
+                " WHERE format_code = 'standard' AND legal = 1"
+            ).fetchone()[0]
+        )
     finally:
         con.close()
     return {
+        "legal": legal,
+        "restricted": restricted,
+        "banned_id": banned_id,
+        "limited_id": limited_id,
+        "limited_max": limited_max,
+        "standard_id": standard_id,
         "cards": cards,
         "card_id": card_id,
         "product_id": product_id,
@@ -83,6 +120,47 @@ def check_detail_view(page: Any, base: str, route: str, problems: list[str]) -> 
     expect(page.locator(view).inner_text().strip() != "", f"{route}: view is empty")
     expect(not page.locator("#state.is-error").is_visible(), f"{route}: error state shown")
     expect(not problems, f"{route}: console problems: {problems}")
+
+
+def check_legality(page: Any, base: str, expected: dict[str, Any], total: int) -> None:
+    """The format filter (counts, hash, reload) and the badges on the detail view."""
+    page.goto(f"{base}#/")
+    page.wait_for_selector("#view-browse:not([hidden])", timeout=TIMEOUT_MS)
+    wait_count(page, lambda n: n == total, "the full count")
+    for key, want in (
+        ("standard", expected["legal"]["standard"]),
+        ("eternal", expected["legal"]["eternal"]),
+        ("restricted", expected["restricted"]),
+    ):
+        page.select_option("#f-format", key)
+        got = wait_count(page, lambda n, w=want: n == w, f"{want} for format {key}")
+        expect(got == want, f"format {key}: {got} shown, database has {want}")
+        expect(f"format={key}" in page.url, f"format filter not in the hash: {page.url}")
+    page.reload()
+    page.wait_for_selector("#view-browse:not([hidden])", timeout=TIMEOUT_MS)
+    wait_count(page, lambda n: n == expected["restricted"], "the restricted count after reload")
+    expect(page.locator("#f-format").input_value() == "restricted", "format filter lost on reload")
+    expect(
+        page.locator(".row .lg-banned").count() > 0 or page.locator(".row .lg-limit").count() > 0,
+        "no banned or limited badge on the table rows",
+    )
+    page.goto(f"{base}#/")
+    page.wait_for_selector("#view-browse:not([hidden])", timeout=TIMEOUT_MS)
+
+    cases = (
+        (expected["banned_id"], ".lg-banned", "Banned"),
+        (expected["limited_id"], ".lg-limit", f"Limited {expected['limited_max']}"),
+        (expected["standard_id"], ".lg-std", "Standard"),
+    )
+    for card_id, selector, text in cases:
+        page.goto(f"{base}#/card/{card_id}")
+        page.wait_for_selector("#view-detail:not([hidden]) .legality", timeout=TIMEOUT_MS)
+        badge = page.locator(f"#view-detail .legality {selector}")
+        expect(badge.count() == 1, f"card {card_id}: no {text!r} badge")
+        expect(badge.inner_text() == text, f"card {card_id}: badge reads {badge.inner_text()!r}")
+        if selector != ".lg-std":
+            note = page.locator("#view-detail .lg-note").inner_text()
+            expect("regulation as of" in note, f"card {card_id}: no source and date note: {note!r}")
 
 
 def run(base: str, expected: dict[str, Any], executable_path: str | None) -> None:
@@ -142,6 +220,7 @@ def run(base: str, expected: dict[str, Any], executable_path: str | None) -> Non
             "attribution text missing from the footer",
         )
 
+        check_legality(page, base, expected, total)
         check_detail_view(page, base, f"/card/{expected['card_id']}", problems)
         check_detail_view(page, base, f"/set/{expected['product_id']}", problems)
 
