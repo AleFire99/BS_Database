@@ -4,7 +4,7 @@ A throw-away review page for the built database ([ADR 0013](../docs/adr/0013-sta
 
 ## Run it locally
 
-You need a database built with schema 0.4.0 (`bsdb build`), gzipped next to the page:
+You need a database built with schema 1.0.0 (`bsdb build`), gzipped next to the page:
 
 ```bash
 mkdir -p web/db

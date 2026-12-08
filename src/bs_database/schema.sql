@@ -1,5 +1,5 @@
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 400;
+PRAGMA user_version = 10000;
 
 -- Versioning (ADR 0003): exactly one row.
 CREATE TABLE schema_meta (
@@ -11,6 +11,15 @@ CREATE TABLE schema_meta (
     generator TEXT NOT NULL,
     CONSTRAINT pk_schema_meta_id PRIMARY KEY (id),
     CONSTRAINT ck_schema_meta_id CHECK (id = 1)
+);
+
+-- Attribution, credit, takedown and data licence texts (policy section 4, #215).
+CREATE TABLE notices (
+    id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    CONSTRAINT pk_notices_id PRIMARY KEY (id),
+    CONSTRAINT uq_notices_kind UNIQUE (kind)
 );
 
 -- Lookups
