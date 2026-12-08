@@ -32,6 +32,7 @@ flowchart TD
     PROD["products and printings<br/>(merge, fold, fallback)"]
     IMG["printing images<br/>(association cascade)"]
     SRC["source pages and links"]
+    REG["deck regulations<br/>(both formats)"]
     QUALITY{"quality rules<br/>+ loader warnings<br/>(error; warning if --strict)"}
     REPORT[("out.build_report.json / .md<br/>(always written)")]
     CHECK{"integrity_check"}
@@ -41,7 +42,7 @@ flowchart TD
     NJ --> READ --> GROUP
     DDL --> TMP
     GL --> LOOK
-    TMP --> LOOK --> CARDS --> EFF --> PROD --> IMG --> SRC --> QUALITY
+    TMP --> LOOK --> CARDS --> EFF --> PROD --> IMG --> SRC --> REG --> QUALITY
     GROUP --> CARDS
     RAW --> SRC
     QUALITY --> REPORT
@@ -61,6 +62,7 @@ flowchart TD
 | `cards`, `effects` | Card, gameplay, credits, details; effects, keywords, levels |
 | `products` | Products, printings, illustrator rule |
 | `images` | Image association cascade, source pages and links |
+| `regulations` | `card_regulations` from `banned`, `deck_limit` and `text_deck_limit` ([ADR 0017](../adr/0017-deck-regulation-and-format-legality.md), #233); see [Regulations](#regulations) |
 | `diagnostics` | `BuildWarnings` (counted, with examples), `BuildError` |
 | `quality` | Rule registry (`rules`), `run_rules`, loader warning severities (`loader`), the report (`report`); see [Quality rules](#quality-rules) |
 
@@ -115,6 +117,10 @@ Loaded by [#130](https://github.com/AleFire99/BS_Database/issues/130), as nullab
 
 Concept credits are loaded (`card_credits`, role `コンセプト`).
 
+## Regulations
+
+[#233](https://github.com/AleFire99/BS_Database/issues/233). After the source pages, `build/regulations.py` turns the normalized facts of every card into `card_regulations` rows for **both** formats (`formats` and `deck_rules` are seeded by `schema.sql`): `banned` is source `type_mark` with status `banned` and 0 copies; else `deck_limit` n is `limited` n (`type_mark`); `text_deck_limit` is `card_text` with its status and `max_copies`. Missing fields (older normalized data) mean no regulation. Cards that share a `deck_name_key` (errata, remakes, flip faces) count together: per key, format and source the most restrictive fact wins (banned, then the smaller limit, then unlimited), and rules Q044 and Q057 report the disagreements. `as_of` is the latest `source_pages.fetched_at` date (`YYYY-MM-DD`) among the card pages of the cards with that key. The per-card facts are kept in the temporary table `temp.regulation_inputs` (like `temp.image_check`, never in the file) for rule Q044. The `notices` table is not used: it holds fixed attribution texts checked by Q025 and the release checks, while the list date changes per build; it is in the build report instead (`regulations`). One query answers legality: the view `card_format_legality`.
+
 ## Quality rules
 
 [#122](https://github.com/AleFire99/BS_Database/issues/122). A finding has a severity:
@@ -167,12 +173,15 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q041 | warning | A `machine` English text that keeps Japanese outside `【】《》〔〕『』「」` (bracketed Japanese is an unresolved span, allowed; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 28 |
 | Q042 | warning | More than 2% of the effect texts have the `failed` status (the `--strict` bar of `bsdb normalize`, ADR 0012 decision 9; one row, quiet at or below 2%; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
 | Q043 | warning | An image URL that `bsdb images check` found dead (`not_found` or `not_image`); one row per `printing_images` row, entity kind `printing_image`. Needs a check report (`--image-check`); without one the rule has no rows ([#209](https://github.com/AleFire99/BS_Database/issues/209)) | not run |
+| Q044 | warning | Cards that share a deck name key disagree on one regulation source (some have it, others not, or different limits); the most restrictive is loaded ([#233](https://github.com/AleFire99/BS_Database/issues/233)) | 0 |
+| Q057 | info | The type mark and the card text of one name give different regulations (the type mark wins; the one real case is BooBooマン, mark limit 20 against text "any number") | 1 |
 | Q050 | info | An effect has no English text yet (ADR 0005, text first) | 185 |
 | Q051 | info | An `other` effect starts with `Lv`: after [#133](https://github.com/AleFire99/BS_Database/issues/133) these are rules sentences such as `Lv1のスピリットすべて…`, not headers | 7 |
 | Q052 | info | A symbol colour is not one of the card colours | 35 |
 | Q053 | info | A printing has no image | 6,470 |
 | Q054 | info | A card has no image on any printing | 23 |
 | Q055 | info | A spirit, brave or ultimate card has no effects | 365 |
+| Q056 | info | Regulation rows loaded and the range of their `as_of` dates; one aggregate row ([#233](https://github.com/AleFire99/BS_Database/issues/233)) | 1 (354 rows, 2026-11-15..2026-11-16) |
 
 Q034 also counts the `フラッシュ` and `メイン` keyword rows (#157): they are header-only words, never used as `【】` keywords. It also counts the `召喚条件` row (#172, used only to translate summon conditions) and the 25 text-only rows of #172 (bare `【アクセル】`, team names and the like): they are "unused" because Q034 only sees the keywords the parser extracts into `card_effect_keywords`, while these rows only serve the English effect text.
 
@@ -220,7 +229,7 @@ Rules that mix kinds set the kind per branch: Q010 (card or product), Q018 (alwa
 
 Every build writes `<db-stem>.build_report.json` and `<db-stem>.build_report.md` next to the output database (`battle_spirits.build_report.json` for `battle_spirits.db`), also when it fails on quality findings (then there is no new database). Both are deterministic: no timestamp, findings sorted by severity then id, atomic writes.
 
-JSON (`schema_version` `1.0.0`):
+JSON (`schema_version` `1.1.0`, `regulations` added by #233):
 
 | Key | Content |
 | --- | --- |
@@ -231,6 +240,7 @@ JSON (`schema_version` `1.0.0`):
 | `summary` | Per severity (`error`, `warning`, `info`): `findings` (distinct ids) and `occurrences` |
 | `findings` | List of `id`, `severity`, `origin` (`rule` or `loader`), `title`, `count`, `examples` (up to 3) |
 | `tables` | Rows per table |
+| `regulations` | `rows` of `card_regulations` and `as_of_min`, `as_of_max` (null when empty); the Markdown file has a line "Deck regulations" when there are rows |
 | `image_check` | Only when a check report was used: `path`, `checked_at` (from the file) and `results` (number of URLs) |
 
 The report has no translation coverage key. Coverage of the English texts is in the normalize report (`translation.texts`, see [normalization.md](normalization.md#report)); on the build side Q042 warns when more than 2% of the effect texts are `failed`, Q041 flags machine texts that kept Japanese and Q050 counts the effects with no English yet.

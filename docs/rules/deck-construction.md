@@ -111,7 +111,7 @@ No deck-construction rule for 煌臨 or アルティメット was found: **unkno
 | Contract: one kind per deck | `card_types` only | No rule data; Eternal-only | #234 (Eternal check in the validator) |
 | Banned pairs, 制限<2> | none | Empty today; store only | #231 |
 | Group bans (non-JP, GX, non-paper) | none | Out of the DB's card set by construction (**Assumption:** the DB holds Japanese paper cards only; `GX` numbers are not checked) | #233 |
-| As-of date of the list | none | No regulation date in `notices` or the report | #233, [#235](https://github.com/AleFire99/BS_Database/issues/235) |
+| As-of date of the list | `card_regulations.as_of` and the build report `regulations` | Done in #233 (not in `notices`: fixed texts only) | #233, [#235](https://github.com/AleFire99/BS_Database/issues/235) |
 
 ## batspi vs official list
 
