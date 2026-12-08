@@ -2,6 +2,8 @@
 
 import logging
 import re
+import sqlite3
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,6 +20,7 @@ from bs_database.build import (
 )
 from bs_database.build.quality import Finding, Severity
 from bs_database.glossary import GlossaryError, load_glossary
+from bs_database.images import run_check, sample_urls, write_check_report
 from bs_database.ingest.cache import CachedFetcher, RawCache
 from bs_database.ingest.fandom import FandomApi
 from bs_database.ingest.http import HttpClient
@@ -35,6 +38,7 @@ from bs_database.normalize.report import (
     text_failures,
     write_report,
 )
+from bs_database.release import ReleaseError, make_release, verify_release
 from bs_database.review.fandom import FANDOM_JSON, NameSource, fetch_names, write_names
 from bs_database.review.render import REVIEW_MD, source_summary, write_review
 from bs_database.review.run import run_review
@@ -47,6 +51,12 @@ app = typer.Typer(no_args_is_help=True, help="bsdb: Battle Spirits card database
 
 glossary_app = typer.Typer(no_args_is_help=True, help="Glossary curation tools.")
 app.add_typer(glossary_app, name="glossary")
+
+images_app = typer.Typer(no_args_is_help=True, help="Image link tools (no image is downloaded).")
+app.add_typer(images_app, name="images")
+
+release_app = typer.Typer(no_args_is_help=True, help="Build and verify the release assets.")
+app.add_typer(release_app, name="release")
 
 
 def _version_callback(value: bool) -> None:
@@ -306,6 +316,14 @@ def build(
         bool,
         typer.Option("--strict", help="Fail the build on quality warnings too (not on info)."),
     ] = False,
+    image_check: Annotated[
+        Path | None,
+        typer.Option(
+            "--image-check",
+            help="Image link check report whose dead URLs rule Q043 lists "
+            "(default: <images dir>/check.json when it exists).",
+        ),
+    ] = None,
 ) -> None:
     """Build the SQLite database from data/normalized and the glossary (replaces the file).
 
@@ -315,6 +333,8 @@ def build(
     <db-stem>.build_report.json and .md next to the database either way.
     """
     settings = _settings(ctx)
+    if image_check is None and (settings.images_dir / "check.json").is_file():
+        image_check = settings.images_dir / "check.json"
     if built_at is not None:
         try:
             datetime.fromisoformat(built_at)
@@ -329,6 +349,7 @@ def build(
             built_at=built_at,
             data_version=data_version,
             strict=strict,
+            image_check=image_check,
         )
     except GlossaryError as exc:
         typer.echo(f"error: invalid glossary in {settings.glossary_dir}:\n{exc}", err=True)
@@ -421,3 +442,147 @@ def scrape(
     typer.echo(render(report))
     if report.exit_code:
         raise typer.Exit(report.exit_code)
+
+
+@images_app.command("check")
+def images_check(
+    ctx: typer.Context,
+    db: Annotated[
+        Path | None, typer.Option("--db", help="Built database (default: BSDB_DB_PATH).")
+    ] = None,
+    sample: Annotated[int, typer.Option("--sample", min=1, help="URLs to check.")] = 300,
+    size: Annotated[str, typer.Option("--size", help="Image size: large, small or all.")] = "large",
+    prefix: Annotated[
+        str | None, typer.Option("--prefix", help="Only this card/<dir> (BS01, SD, 26R...).")
+    ] = None,
+    seed: Annotated[int, typer.Option("--seed", help="Sampling seed.")] = 0,
+    out: Annotated[
+        Path | None, typer.Option("--out", help="Report path (default: data/images/check.json).")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the sample and time estimate, send nothing.")
+    ] = False,
+) -> None:
+    """Send HEAD requests to a stratified sample of image URLs; no image bytes are kept.
+
+    Writes check.json (also when the run stops early; the exit code is then 1).
+    """
+    settings = _settings(ctx)
+    if size not in ("large", "small", "all"):
+        raise typer.BadParameter("must be large, small or all", param_hint="--size")
+    db_path = db or settings.db_path
+    if not db_path.is_file():
+        typer.echo(f"error: database not found: {db_path}", err=True)
+        raise typer.Exit(1)
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        items = sample_urls(conn, n=sample, size=size, prefix=prefix, seed=seed)
+    finally:
+        conn.close()
+    if not items:
+        typer.echo("error: no image URLs match", err=True)
+        raise typer.Exit(1)
+    per_dir = Counter(item.dir for item in items)
+    if dry_run:
+        for name, count in sorted(per_dir.items()):
+            typer.echo(f"{name:<6} {count:>5}")
+        delay = max(settings.request_delay, 10.0)
+        typer.echo(
+            f"{len(items)} URLs, about {len(items) * delay / 60:.0f} min at {delay:g} s "
+            "(robots.txt Crawl-delay not read yet); nothing sent"
+        )
+        return
+    client = _build_http_client(settings)
+    report = run_check(client, items, db=str(db_path), size=size)
+    target = out or settings.images_dir / "check.json"
+    write_check_report(report, target)
+    typer.echo(
+        f"{'dir':<6} {'checked':>7} {'ok':>5} {'not_found':>9} {'not_image':>9} {'error':>5}"
+    )
+    for name, c in report["summary"].items():
+        typer.echo(
+            f"{name:<6} {c['checked']:>7} {c['ok']:>5} {c['not_found']:>9} "
+            f"{c['not_image']:>9} {c['error']:>5}"
+        )
+    typer.echo(f"Wrote {target}")
+    if "stopped" in report:
+        typer.echo(f"stopped: {report['stopped']}", err=True)
+        raise typer.Exit(1)
+
+
+@release_app.command("make")
+def release_make(
+    ctx: typer.Context,
+    tag: Annotated[str, typer.Argument(help="Release tag, vX.Y.Z.")],
+    out: Annotated[Path, typer.Option("--out", help="Directory for the release assets.")] = Path(
+        "dist/release"
+    ),
+    built_at: Annotated[
+        str | None,
+        typer.Option("--built-at", help="Fixed ISO 8601 build time (identical checksums)."),
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Replace a database already in --out.")
+    ] = False,
+    strict: Annotated[
+        bool,
+        typer.Option(
+            "--strict",
+            help="Also fail on quality warnings (errors always fail the release).",
+        ),
+    ] = False,
+) -> None:
+    """Build the database for TAG, check its stamps and write SHA256SUMS and notes."""
+    settings = _settings(ctx)
+    if built_at is not None:
+        try:
+            datetime.fromisoformat(built_at)
+        except ValueError as exc:
+            raise typer.BadParameter(f"not an ISO 8601 time: {built_at!r}") from exc
+    try:
+        result = make_release(
+            tag,
+            out,
+            settings.normalized_dir,
+            settings.glossary_dir,
+            cache_dir=settings.cache_dir,
+            built_at=built_at,
+            force=force,
+            strict=strict,
+        )
+    except ValueError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    except GlossaryError as exc:
+        typer.echo(f"error: invalid glossary in {settings.glossary_dir}:\n{exc}", err=True)
+        raise typer.Exit(1) from exc
+    except BuildQualityError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        typer.echo("\n".join(_render_findings(exc.findings)), err=True)
+        raise typer.Exit(1) from exc
+    except (BuildError, ReleaseError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(
+        f"Release {tag} written to {result.out} "
+        f"(schema {result.meta['schema_version']}); {result.sums.name}, {result.notes.name}"
+    )
+
+
+@release_app.command("verify")
+def release_verify(
+    directory: Annotated[Path, typer.Argument(help="Directory with the downloaded assets.")],
+    tag: Annotated[
+        str | None, typer.Option("--tag", help="Release tag the data_version must equal.")
+    ] = None,
+) -> None:
+    """Re-check the checksums, version stamps and notices of release assets."""
+    try:
+        meta = verify_release(directory, tag)
+    except ReleaseError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(
+        f"OK: schema {meta['schema_version']}, data {meta['data_version']}, "
+        f"built {meta['built_at']}"
+    )

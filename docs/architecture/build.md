@@ -1,6 +1,6 @@
 # Database build (`bsdb build`)
 
-The build ([#120](https://github.com/AleFire99/BS_Database/issues/120), epic [#12](https://github.com/AleFire99/BS_Database/issues/12), [ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md)) turns the normalized card pages of `data/normalized/` into one SQLite file with the 36 tables of [schema.sql](../../src/bs_database/schema.sql) ([target-schema.md](../data-model/target-schema.md)). It uses only the standard library `sqlite3`; SQLAlchemy and the legacy loader were removed.
+The build ([#120](https://github.com/AleFire99/BS_Database/issues/120), epic [#12](https://github.com/AleFire99/BS_Database/issues/12), [ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md)) turns the normalized card pages of `data/normalized/` into one SQLite file with the 38 tables of [schema.sql](../../src/bs_database/schema.sql) ([target-schema.md](../data-model/target-schema.md)). It uses only the standard library `sqlite3`; SQLAlchemy and the legacy loader were removed.
 
 ```bash
 uv run bsdb build [--out PATH] [--built-at ISO8601] [--data-version TAG] [--strict]
@@ -10,6 +10,7 @@ uv run bsdb build [--out PATH] [--built-at ISO8601] [--data-version TAG] [--stri
 - `--built-at` fixes `schema_meta.built_at`, so two builds of the same data are byte-identical.
 - `--data-version` sets `schema_meta.data_version`, the release tag of the data (default `dev`; a release passes `vX.Y.Z`).
 - It reads `BSDB_NORMALIZED_DIR`, `BSDB_GLOSSARY_DIR` and, for the page hashes, `BSDB_CACHE_DIR`. It makes no network request.
+- `--image-check PATH` loads a `check.json` of [`bsdb images check`](images.md) for rule Q043 (default: `<BSDB_IMAGES_DIR>/check.json` when it exists, else none); an unreadable file fails the build. See [Build integration](images.md#build-integration).
 - `--strict` also fails the build on quality warnings (info never fails).
 - It prints the rows per table, the image association levels and a quality summary, and writes the [build report](#build-report) next to the database.
 - Exit code 0 on success (warnings and info do not change it), 1 when the build fails: no normalized pages, invalid glossary, a page of another schema major version, a number in two pages, a quality error (a rule of severity `error`, including a foreign key violation, rule Q001), or a quality warning under `--strict`. The old output file is then untouched.
@@ -73,14 +74,15 @@ Ids are assigned in Python from sorted keys, never from the order of the input: 
 | --- | --- |
 | Reading | `schema_version` major must be 1. A number in two documents, or one url twice, is an error. `_report.*` files are skipped. |
 | Cards | Several numbers share one card only when the hash of `name_jp`, gameplay, effects (position, levels, header, text), conditions and flavor is equal ([ADR 0004 amendment](../adr/0004-card-printing-identity.md#amendment-2026-11-21-63)). Merged entries must share the name. English names, credits and images are not in the key; the member with the smallest number supplies them. |
+| Flip faces | After the card numbers have ids, every number ending in `(A)` is paired with the same number ending in `(B)`: one `card_faces` row per pair (front first), in front-number order ([ADR 0014](../adr/0014-flip-card-faces-linked-per-number.md)). A face without its partner gets the `flip_face_unpaired` warning and no row. The full data has 274 rows and no unpaired face. No SQL rule: the loader warning covers it. |
 | Card English | Two pairs per card (ADR 0012): `en_source_id`/`en_status_id` come from the entry and describe `name_en`; `flavor_en_source_id`/`flavor_en_status_id` come from the text record and describe `flavor_text_en`. A card without a text record has a `pending` flavor pair. `card_class_en` is read from the gameplay record when present (NULL otherwise). The effect `timing_en` is derived from the glossary (`timings.csv`, exact lookup, NULL when absent), so `card_effects.en_source_id`/`en_status_id` describe `text_en` only (ADR 0012 amendment). The condition English with their pairs (`fusion_conditions_en`, `fusion_en_source`, `fusion_en_status`, `summon_condition_en`, `summon_en_source`, `summon_en_status`) are read the same way; absent keys give NULL and `pending`. |
-| `cards.block_icon` | The icon of the first printing that has one (numbers sorted, page order); a card whose printings show different icons is counted as `block_icon_conflict` (follow-up [#131](https://github.com/AleFire99/BS_Database/issues/131) moves the icon to printings). |
+| `printings.block_icon` | The first non-null icon of the printing's merged rows (documents sorted by URL); two different non-null icons are counted as `printing_block_icon_conflict` ([#131](https://github.com/AleFire99/BS_Database/issues/131) moved the icon from `cards` to `printings`, schema 0.4.0). |
 | Colors, families | One row per distinct code; a value without a code is skipped with a warning. |
 | Symbols | One row per symbol: a symbol twice on a card (`神(青)神(白)`) gives one row with the counts summed and `variant_jp`, `color_jp` joined with `・` in page order. Reductions use the coded parts only. |
 | Levels | One row per level; a repeated level keeps the first. `cores` NULL for a conditional level (`<C2>`) is loaded as is. |
 | Credits | `card_credits` of the first member: concept credits first with `role_jp = コンセプト`, then the other credits in page order. |
 | Brave / ultimate | `brave_details` (conditions joined by a line break, fusion bonus) and `ultimate_details` (summon condition) for cards of that type. |
-| Effect kind | `keyword_line` form gives `keyword_block`; label `メイン` gives `main`, `フラッシュ` gives `flash`; a header starting `【セット中】` gives `set_active`; a `header` with levels gives `level` with a timing and `constant` without; everything else `other`. `effect_kinds` is a constant of the code. On the full data 6,719 effects (about 20%) are `other` and have no `card_effect_levels` rows, including 48 whose text starts with a level such as `Lv1-2『召喚時』`; the normalizer does not parse that prefix yet ([#133](https://github.com/AleFire99/BS_Database/issues/133)). |
+| Effect kind | `keyword_line` form gives `keyword_block`; label `メイン` gives `main`, `フラッシュ` gives `flash`; a header starting `【セット中】` gives `set_active`; a `header` with levels gives `level` with a timing and `constant` without; everything else `other`. `effect_kinds` is a constant of the code. The parser splits a level range such as `Lv1-2『召喚時』` into the levels 1 and 2 (like `Lv1・Lv2`), so these effects get their `card_effect_levels` rows and the kind `level` or `constant` ([#133](https://github.com/AleFire99/BS_Database/issues/133)). On the full data 6,676 of 35,019 effects (19.1%) are `other`, down from 6,719 before #133. |
 | Effect keywords, levels | A keyword without a code is skipped; a keyword twice in one effect keeps the first; a level not on the card is skipped (all with a warning). |
 | Product key | The code; else a name used with exactly one code elsewhere takes that code (`product_name_folded`); else the name. |
 | Product merge | Name: most frequent (tie: sorted first). Type: most frequent non-null. Release date: earliest non-null. English name: most frequent. A product with no type at all gets `other` (`product_without_type`). `series` stays NULL. |
@@ -88,7 +90,16 @@ Ids are assigned in Python from sorted keys, never from the order of the input: 
 | Illustrator | No name: NULL. One name: that name. Several: the one whose note matches the product, variant, note or detail text of the printing; else the only one without a note; else all names joined with ` / `. |
 | Images | Each image goes to a printing of its number by a cascade: L0 the number has one printing; L1 the caption names one printing's product; L2 several printings of that product, the variant word of the caption (`シークレット`, `パラレル`, `フルアート`) picks one; L3 no product match, the variant word alone picks a unique printing; L4 first printing of the product (`normal` first); L5 first printing of the number (`normal` first). Several images of one printing and size get `position` 1, 2, ... in page order. |
 | Source pages | One row per document: `fetched_at` from the provenance, `parser_version` is the parsed schema version, `content_sha256` is the sha256 of the cached raw HTML (`RawCache`) or, when it is missing, of the normalized document (`source_page_without_raw_html`). Links to cards and products. |
+| `notices` | One row per kind (`attribution`, `credit`, `takedown`, `data_licence`), ids 1..4, from the constants of `bs_database.notices` ([#215](https://github.com/AleFire99/BS_Database/issues/215); schema 1.0.0, `user_version` 10000). |
 | `schema_meta` | One row ([ADR 0003](../adr/0003-naming-and-schema-versioning.md), [#121](https://github.com/AleFire99/BS_Database/issues/121)): `schema_version` from `PRAGMA user_version` (`major*10000+minor*100+patch`; 0.2.0 since #158); `data_version` from `--data-version`; `built_at` ISO 8601 UTC with `Z`; `source_snapshot` = `batspi <first>..<last fetched date>; <N> pages; normalized <schema>` from the documents' provenance; `generator` = the `bs_database` package version. |
+
+Remaining `other` effects by shape (full build after #133, 6,676 rows):
+
+| Shape | Rows |
+| --- | --- |
+| Plain block: rules text with no header (sentences, `〔…〕` condition lines, `◆` bullets, `(…)` reminders) | 5,753 |
+| Header with a timing and no level (for example `『このスピリットの召喚時』` on a card printed without levels) | 923 |
+| Header without level and without timing (keywords or label only) | 0 |
 
 ## Data with no column (dropped)
 
@@ -141,6 +152,7 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q022 | error | English text without a source, or a source without English text | 0 |
 | Q023 | error | Two products without a code share a name (`UNIQUE(code)` allows it) | 0 |
 | Q024 | error | English text (any `*_en` column) with placeholder residue (`<k`, `</k`, `/>`, `⟦`, `{N}`) left by the protection ([#160](https://github.com/AleFire99/BS_Database/issues/160), ADR 0012) | 0 |
+| Q025 | error | The `notices` table lacks the `attribution` or the `credit` row ([#215](https://github.com/AleFire99/BS_Database/issues/215)); one row per missing kind | 0 |
 | Q030 | warning | A card has no English name | 0 |
 | Q031 | warning | A product (with a name) has no English name | 0 |
 | Q032 | warning | A family has no English name | 0 |
@@ -153,8 +165,9 @@ There are two sources. **Rules** (`bs_database.build.quality.rules`, ids `Q0xx` 
 | Q040 | warning | A printing detail or note has an empty `「」` or a `<X>` rarity mark left in it ([#144](https://github.com/AleFire99/BS_Database/issues/144); the 2 real rows print a `<6>` icon in prose and text after the rarity) | 2 |
 | Q041 | warning | A `machine` English text that keeps Japanese outside `【】《》〔〕『』「」` (bracketed Japanese is an unresolved span, allowed; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 28 |
 | Q042 | warning | More than 2% of the effect texts have the `failed` status (the `--strict` bar of `bsdb normalize`, ADR 0012 decision 9; one row, quiet at or below 2%; [#160](https://github.com/AleFire99/BS_Database/issues/160)) | 0 |
+| Q043 | warning | An image URL that `bsdb images check` found dead (`not_found` or `not_image`); one row per `printing_images` row, entity kind `printing_image`. Needs a check report (`--image-check`); without one the rule has no rows ([#209](https://github.com/AleFire99/BS_Database/issues/209)) | not run |
 | Q050 | info | An effect has no English text yet (ADR 0005, text first) | 185 |
-| Q051 | info | An `other` effect starts with `Lv` (not parsed, [#133](https://github.com/AleFire99/BS_Database/issues/133)) | 48 |
+| Q051 | info | An `other` effect starts with `Lv`: after [#133](https://github.com/AleFire99/BS_Database/issues/133) these are rules sentences such as `Lv1のスピリットすべて…`, not headers | 7 |
 | Q052 | info | A symbol colour is not one of the card colours | 35 |
 | Q053 | info | A printing has no image | 6,470 |
 | Q054 | info | A card has no image on any printing | 23 |
@@ -177,8 +190,9 @@ Loader warning kinds (the key is the finding id). In both tables "Full" is the c
 | `printing_rarity_conflict` | warning | Two different rarities for one printing | 8 |
 | `printing_number_unknown` | warning | A printing of a number with no card entry, skipped | 0 |
 | `image_without_printing` | warning | An image of a number without printings, skipped | 0 |
+| `flip_face_unpaired` | warning | A `(A)` or `(B)` number without its partner, no `card_faces` row | 0 |
 | `source_page_without_raw_html` | warning | The raw HTML was not in the cache; the hash is of the normalized document | 0 |
-| `block_icon_conflict` | info | A card whose printings have different block icons ([#131](https://github.com/AleFire99/BS_Database/issues/131)) | 1,352 |
+| `printing_block_icon_conflict` | info | A printing whose merged rows have different block icons ([#131](https://github.com/AleFire99/BS_Database/issues/131)) | 0 |
 | `image_fallback_first_of_product` (L4), `image_fallback_first_of_number` (L5) | info | Weak image association | 3, 1,662 |
 | `printing_duplicate_merged` | info | Duplicate printing rows merged | 175 |
 | `product_name_folded` | info | A name-only row joined a product by its code | 69 |
@@ -195,7 +209,7 @@ Every rule query returns exactly four columns, in this order:
 | Column | Content |
 | --- | --- |
 | `example` | The short text of the report examples (whitespace collapsed). |
-| `entity_kind` | `card`, `effect`, `card_number`, `printing`, `card_level`, `product`, `family`, `keyword` or `source_page`; NULL for an aggregate row (Q042, the `schema_meta` row of Q019, and Q001, whose rows are mixed tables). |
+| `entity_kind` | `card`, `effect`, `card_number`, `printing`, `printing_image`, `card_level`, `product`, `family`, `keyword` or `source_page`; NULL for an aggregate row (Q042, the `schema_meta` row of Q019, and Q001, whose rows are mixed tables). |
 | `entity_id` | The primary key of that entity (the `card_numbers` id for `card_number`); NULL when no single entity is meant (aggregates, and the duplicated product names of Q023). |
 | `card_id` | The card the finding belongs to when there is one (through numbers, printings, effects or levels), else NULL. |
 
@@ -216,6 +230,7 @@ JSON (`schema_version` `1.0.0`):
 | `summary` | Per severity (`error`, `warning`, `info`): `findings` (distinct ids) and `occurrences` |
 | `findings` | List of `id`, `severity`, `origin` (`rule` or `loader`), `title`, `count`, `examples` (up to 3) |
 | `tables` | Rows per table |
+| `image_check` | Only when a check report was used: `path`, `checked_at` (from the file) and `results` (number of URLs) |
 
 The report has no translation coverage key. Coverage of the English texts is in the normalize report (`translation.texts`, see [normalization.md](normalization.md#report)); on the build side Q042 warns when more than 2% of the effect texts are `failed`, Q041 flags machine texts that kept Japanese and Q050 counts the effects with no English yet.
 

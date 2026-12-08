@@ -3,7 +3,7 @@
 import os
 import sqlite3
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,19 +19,22 @@ from bs_database.build.quality import (
     RULES,
     Finding,
     FindingRow,
+    ImageCheckError,
     Rule,
     build_quality_report,
     failing,
+    load_image_check,
     loader_findings,
     run_rules,
     sort_findings,
     store_findings,
     write_report,
 )
-from bs_database.build.reader import Document, printings_by_number, read_documents
+from bs_database.build.reader import Document, read_documents
 from bs_database.glossary import Glossary, load_glossary
 from bs_database.ingest.cache import RawCache
 from bs_database.normalize.records import NORMALIZED_SCHEMA_VERSION
+from bs_database.notices import NOTICES
 from bs_database.schema import load_schema_sql
 
 # Inserts every data table inside the open transaction; later steps extend ``_load``.
@@ -124,6 +127,14 @@ def _insert_meta(
     )
 
 
+def _insert_notices(conn: sqlite3.Connection) -> None:
+    """The attribution, credit, takedown and licence texts (#215)."""
+    conn.executemany(
+        "INSERT INTO notices (id, kind, text) VALUES (?, ?, ?)",
+        [(i, n.kind, n.text) for i, n in enumerate(NOTICES, start=1)],
+    )
+
+
 def _remove(path: Path) -> None:
     for suffix in ("", "-journal", "-wal", "-shm"):
         Path(f"{path}{suffix}").unlink(missing_ok=True)
@@ -138,8 +149,7 @@ def _load_data(
 ) -> dict[str, int]:
     """Insert every data table (the order follows the foreign keys); return the image levels."""
     groups = group_entries(list(documents))
-    printings = printings_by_number(list(documents))
-    cards = load_cards(conn, lookups, warnings, groups, printings)
+    cards = load_cards(conn, lookups, warnings, groups)
     load_effects(conn, lookups, warnings, groups, cards)
     illustrators = {
         m.number: m.entry["text"]["illustrators"]
@@ -165,6 +175,7 @@ def build_from_directories(
     built_at: str | None = None,
     data_version: str = DEFAULT_DATA_VERSION,
     strict: bool = False,
+    image_check: Path | None = None,
 ) -> BuildResult:
     """Read the glossary and the normalized documents, then :func:`build_database`."""
     glossary = load_glossary(glossary_dir)
@@ -179,6 +190,7 @@ def build_from_directories(
         built_at=built_at,
         data_version=data_version,
         strict=strict,
+        image_check=image_check,
     )
 
 
@@ -193,15 +205,18 @@ def build_database(
     strict: bool = False,
     load: Loader | None = None,
     rules: Sequence[Rule] | None = None,
+    image_check: Path | None = None,
 ) -> BuildResult:
     """Build a fresh database at ``out``.
 
     The data goes to ``<out>.tmp`` (never appended to) and is inserted in one transaction. The
     quality rules (#122) run on it before the commit and their findings go to the ``findings``
     table (#184); errors (and warnings when ``strict``) raise
-    :class:`BuildQualityError`. Then ``integrity_check`` and ``os.replace`` put it at ``out``.
-    On any error the temp file is deleted and an existing ``out`` stays as it was. The build
-    report is written next to ``out`` whether the build succeeds or fails on quality findings.
+    :class:`BuildQualityError`. With ``image_check`` (a ``check.json`` of ``bsdb images check``)
+    rule Q043 reports the dead image URLs (#209). Then ``integrity_check`` and ``os.replace`` put
+    it at ``out``. On any error the temp file is deleted and an existing ``out`` stays as it was.
+    The build report is written next to ``out`` whether the build succeeds or fails on quality
+    findings.
     """
     tmp = out.with_name(out.name + ".tmp")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -220,13 +235,26 @@ def build_database(
             load(conn, lookups, warnings)
         image_levels = _load_data(conn, lookups, warnings, documents, cache_dir)
         _insert_meta(conn, stamp, source_snapshot(documents), data_version)
+        _insert_notices(conn)
+        check_info = None
+        if image_check is not None:
+            try:
+                check_info = load_image_check(conn, image_check)
+            except ImageCheckError as exc:
+                raise BuildError(str(exc)) from exc
         active = RULES if rules is None else rules
         rows: list[FindingRow] = []
         rule_findings = run_rules(conn, active, rows)
         store_findings(conn, active, rows)  # after the rules, so Q001 never sees the new rows
         findings = sort_findings([*rule_findings, *loader_findings(warnings)])
         counts = table_counts(conn)
-        report = build_quality_report(out, findings, counts, strict=strict)
+        report = build_quality_report(
+            out,
+            findings,
+            counts,
+            strict=strict,
+            image_check=None if check_info is None else asdict(check_info),
+        )
         failed = failing(findings, strict=strict)
         if failed:
             report_json, report_md = write_report(out, report)

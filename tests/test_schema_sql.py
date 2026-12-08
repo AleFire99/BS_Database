@@ -43,7 +43,7 @@ def _er_entities() -> list[set[str]]:
 def test_loads_and_is_consistent(conn: sqlite3.Connection) -> None:
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     assert conn.execute("PRAGMA integrity_check").fetchone() == ("ok",)
-    assert conn.execute("PRAGMA user_version").fetchone() == (300,)
+    assert conn.execute("PRAGMA user_version").fetchone() == (10000,)
 
 
 def test_seeds_present(conn: sqlite3.Connection) -> None:
@@ -210,3 +210,13 @@ def test_card_check_constraints_accept_good_values(conn: sqlite3.Connection) -> 
         "INSERT INTO cards (id, card_type_id, cost, name_jp, deck_limit, reduction_plain,"
         " overclock_count_min, overclock_bp_bonus) VALUES (1, 1, 0, 'x', 20, 0, 4, 4000)"
     )
+
+
+def test_printing_images_has_no_file_metadata_columns(conn: sqlite3.Connection) -> None:
+    assert set(_columns(conn, "printing_images")) == {
+        "id",
+        "printing_id",
+        "image_size_id",
+        "position",
+        "source_url",
+    }

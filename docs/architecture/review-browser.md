@@ -10,7 +10,7 @@ Corecheck is a static page that lets collaborators browse the built database, fi
 - sql.js 1.17.0 is vendored in `web/vendor/sql.js/` with its source and checksums ([VERSION.md](../../web/vendor/sql.js/VERSION.md)).
 - Every view carries the attribution text of [policy.md §4](../sources/policy.md#4-redistribution-and-attribution), the fan-project notice, a takedown link and the build date. The page is `noindex`.
 - No image file is stored anywhere. Thumbnails are hotlinked from batspi.com on demand, behind an opt-in and a kill switch (`IMAGES_ENABLED` in `web/js/config.js`).
-- The page refuses a database whose `schema_version` is not `EXPECTED_SCHEMA` (0.3.0).
+- The page refuses a database whose `schema_version` is not `EXPECTED_SCHEMA` (1.0.0).
 
 ## Flow
 
@@ -45,7 +45,7 @@ sequenceDiagram
     DB->>DB: gunzip with DecompressionStream
     DB->>SQL: new Database(bytes)
     DB->>SQL: SELECT from schema_meta
-    alt schema_version differs from 0.3.0
+    alt schema_version differs from 1.0.0
         DB-->>App: LoadError(schema)
         App-->>User: error state
     else matches
@@ -114,6 +114,7 @@ Queries (`detail-data.js`, one card, on demand, so the catalog stays free of Jap
 | Group | Tables |
 | --- | --- |
 | Identity | `cards`, `card_types`, `card_numbers` (all numbers), `printings` with `products`, `variants`, `rarities` (all printings of every number, ADR 0004) |
+| Other face | `card_faces` (#125, ADR 0014): each number of a flip card shows "Other face: <number> <name>", a link to the card of the paired number |
 | Gameplay | `card_colors`, `card_symbols`, `card_reductions`, `card_levels`, `brave_details`, `ultimate_details`, `card_credits` |
 | Effects | `card_effects` by `position` with `effect_kinds`, `card_effect_levels`, `card_effect_keywords` |
 | Families, flavor | `card_families` with `families`; `cards.flavor_text_*` with its own status and source (ADR 0012) |

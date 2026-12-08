@@ -47,7 +47,9 @@ Reading of the rules:
 - `/index.php/` disallows path-style URLs (`/index.php/<something>`). The normal pattern `/index.php?<name>` has a `?` after `php`, so it is not matched.
 - Four named crawlers are disallowed from the whole site. This project is not one of them, but it should not send their user agent strings.
 - The `Sitemap` line points to the PukiWiki RSS feed of recent changes (`cmd=rss`). It is not a full sitemap.
-- The file sets no `Crawl-delay`.
+- The file sets no `Crawl-delay` (2026-11-14).
+
+**Update 2026-12-07 ([#207](https://github.com/AleFire99/BS_Database/issues/207)).** The live file has changed. The `*` group now also disallows the PukiWiki action URLs (`/index.php?cmd=`, `/index.php?plugin=`, `/*?*cmd=`, `/*?*plugin=`, already on the deny list), allows `/index.php?cmd=rss&ver=2.0`, and sets **`Crawl-delay: 10`**. bingbot is no longer disallowed, and the other named crawlers still are. The client waits the larger of `request_delay` and the `Crawl-delay` ([policy.md §3.2](policy.md#32-rate-and-volume)). These rules sit after blank lines and comments, which Python 3.12's `urllib.robotparser` treats as the end of the group, so `crawl_delay` in [ingest/policy.py](../../src/bs_database/ingest/policy.py) reads the delay by RFC 9309 groups instead.
 
 ### Licence and terms (risk, not a decision)
 
@@ -261,7 +263,7 @@ The block is plain text, one logical line per `\n`. Observed grammar (live 2026-
 | 1 Type | `<type>` | `スピリット`, `ネクサス`, `マジック`, `ブレイヴ`, `アルティメット`; with a restriction suffix `ネクサス(制限カード<1>)`, `スピリット(制限カード<1>)`; a trailing space occurs after the type on some cards (`BS31-XX02`); a class prefix `契約スピリット`, `契約ネクサス`, `契約アルティメット`, `トークンネクサス`; a mark in brackets `スピリット(光)`, `スピリット(闇)`, `スピリット(禁止カード)`, combined with the restriction `スピリット(光)(制限カード<1>)` (#108) |
 | 2 Cost | `<cost>(<reduction>)/<colour>[/<family>]` | see below |
 | 3 Levels | `<cores>Lv<n> <BP> …` | see below |
-| Effects | text lines | headings `Lv1・Lv2『timing』` (a card's own `<pre>` uses `・` U+30FB in every fixture; the half-width `･` U+FF65 appears only in the related-cards listing, so a parser that reads the listing must accept both), `Lv2`, keyword brackets `【…】`, `《…》`, `〔…〕`, markers `◆`, `■` |
+| Effects | text lines | headings `Lv1・Lv2『timing』` and the range `Lv1-2『timing』` (all 48 range headings of the full scrape are `Lv1-2`, #133; a card's own `<pre>` uses `・` U+30FB in every fixture; the half-width `･` U+FF65 appears only in the related-cards listing, so a parser that reads the listing must accept both), `Lv2`, keyword brackets `【…】`, `《…》`, `〔…〕`, markers `◆`, `■` |
 | Symbol | `シンボル：<symbol>` | `赤`, `白`, `神`, `極`, `なし`; `EX赤`, `EX白` and a coloured god symbol `神(青)神(白)` (#108) |
 | Credits | `コンセプト：<name>`, `イラスト：<name>`; also `プロデュース：`, `ペイント：`, `書：`, `写真：`, `コラボレート：` (#108); the colon may be ASCII (`イラスト:`), and `イラスト：` may be empty | `コンセプト：` appears only on some cards (Brave, Ultimate, some reprints); `イラスト：` can repeat with a product in brackets: `イラスト：SUNRISE D.I.D.(最強銀河究極ゼロバトルスピリッツウエハース/〃～疾風の王者～/〃～宇宙の覇者～)` |
 | Flavor | `フレーバーテキスト：` then lines | Absent on the Magic fixture, the 創界神 Nexus and the Ultimate in `SD67-CP01`; may end with an attribution `―星文学者リリア『八十八星夜話』鳳凰座―` |
@@ -348,7 +350,7 @@ Each item of [field-inventory.md](../data-model/field-inventory.md) marked `pend
 
 Image URLs only; no image file was downloaded for this catalogue. Facts from the card pages fetched live on 2026-11-14 and from the fixtures.
 
-The review browser hotlinks these URLs on its card detail view only ([ADR 0013](../adr/0013-static-review-browser.md), decision 6).
+The review browser hotlinks these URLs on its card detail view only ([ADR 0013](../adr/0013-static-review-browser.md), decision 6). A sampled HEAD link check, `bsdb images check`, tests that they still resolve ([images](../architecture/images.md), [ADR 0015](../adr/0015-image-links-checked-by-sample-no-local-images.md)).
 
 ### URL rules
 
@@ -361,7 +363,7 @@ The review browser hotlinks these URLs on its card detail view only ([ADR 0013](
 | `<file>` | The card number, plus an optional suffix `-<n>` for a further print of the same number | `BS72-007-2.jpg` |
 | Flip card faces | The face letter without brackets, after the number and before `-<n>` | `BS52-TX01A.jpg`, `BS52-TX01B-2.jpg` |
 
-The `<dir>` rule was derived from 165 distinct full-size image paths on the sampled pages (`BS0`, `BS1`, `BS2`, `BS3`, `BS4`, `BS5`, `BS6`, `BS7`, `BSC`, `CB0` to `CB3`, `SD`, `ETC`, `26R`). It was not tested for `LM`, `PB`, `PX`, `SJ`, `KA`, `KF`, `GX`, `BSCO`, `BSH`, `EXG` numbers.
+The `<dir>` rule was derived from 165 distinct full-size image paths on the sampled pages (`BS0`, `BS1`, `BS2`, `BS3`, `BS4`, `BS5`, `BS6`, `BS7`, `BSC`, `CB0` to `CB3`, `SD`, `ETC`, `26R`). It was not tested for `LM`, `PB`, `PX`, `SJ`, `KA`, `KF`, `GX`, `BSCO`, `BSH`, `EXG` numbers. The full build of [#209](https://github.com/AleFire99/BS_Database/issues/209) shows that these numbers use `ETC` (`LM`, `PB`, `PX`, `SJ`, `KA`, `KF`, `GX`, `EXG`) or `BSC` (`BSCO`, `BSH`), and the pilot link check found every sampled URL of those folders alive ([images.md](../architecture/images.md#pilot-results)).
 
 The image paths are relative to the site root in the gallery markup. The `<a>` target is the full image and the nested `<img>` the thumbnail.
 

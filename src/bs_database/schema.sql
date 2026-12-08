@@ -1,5 +1,5 @@
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 300;
+PRAGMA user_version = 10000;
 
 -- Versioning (ADR 0003): exactly one row.
 CREATE TABLE schema_meta (
@@ -11,6 +11,15 @@ CREATE TABLE schema_meta (
     generator TEXT NOT NULL,
     CONSTRAINT pk_schema_meta_id PRIMARY KEY (id),
     CONSTRAINT ck_schema_meta_id CHECK (id = 1)
+);
+
+-- Attribution, credit, takedown and data licence texts (policy section 4, #215).
+CREATE TABLE notices (
+    id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    CONSTRAINT pk_notices_id PRIMARY KEY (id),
+    CONSTRAINT uq_notices_kind UNIQUE (kind)
 );
 
 -- Lookups
@@ -129,7 +138,6 @@ CREATE TABLE cards (
     en_status_id INTEGER NOT NULL DEFAULT 1,
     flavor_en_source_id INTEGER,
     flavor_en_status_id INTEGER NOT NULL DEFAULT 1,
-    block_icon TEXT,
     card_class_jp TEXT,
     card_class_en TEXT,
     type_mark_jp TEXT,
@@ -164,6 +172,18 @@ CREATE TABLE card_numbers (
 );
 CREATE INDEX ix_card_numbers_card_id ON card_numbers (card_id);
 
+CREATE TABLE card_faces (
+    id INTEGER NOT NULL,
+    front_number_id INTEGER NOT NULL,
+    back_number_id INTEGER NOT NULL,
+    CONSTRAINT pk_card_faces_id PRIMARY KEY (id),
+    CONSTRAINT uq_card_faces_front_number_id UNIQUE (front_number_id),
+    CONSTRAINT uq_card_faces_back_number_id UNIQUE (back_number_id),
+    CONSTRAINT ck_card_faces_distinct CHECK (front_number_id <> back_number_id),
+    CONSTRAINT fk_card_faces_front_number_id FOREIGN KEY (front_number_id) REFERENCES card_numbers (id),
+    CONSTRAINT fk_card_faces_back_number_id FOREIGN KEY (back_number_id) REFERENCES card_numbers (id)
+);
+
 CREATE TABLE products (
     id INTEGER NOT NULL,
     code TEXT,
@@ -188,6 +208,7 @@ CREATE TABLE printings (
     product_id INTEGER NOT NULL,
     variant_id INTEGER NOT NULL DEFAULT 1,
     rarity_id INTEGER,
+    block_icon TEXT,
     illustrator TEXT,
     detail_jp TEXT,
     note_jp TEXT,
@@ -207,19 +228,12 @@ CREATE TABLE printing_images (
     printing_id INTEGER NOT NULL,
     image_size_id INTEGER NOT NULL,
     position INTEGER NOT NULL DEFAULT 1,
-    path TEXT,
     source_url TEXT NOT NULL,
-    sha256 TEXT,
-    width INTEGER,
-    height INTEGER,
-    mime_type TEXT,
     CONSTRAINT pk_printing_images_id PRIMARY KEY (id),
     CONSTRAINT uq_printing_images_printing_id_image_size_id_position UNIQUE (printing_id, image_size_id, position),
     CONSTRAINT fk_printing_images_printing_id FOREIGN KEY (printing_id) REFERENCES printings (id),
     CONSTRAINT fk_printing_images_image_size_id FOREIGN KEY (image_size_id) REFERENCES image_sizes (id),
-    CONSTRAINT ck_printing_images_position CHECK (position >= 1),
-    CONSTRAINT ck_printing_images_width CHECK (width > 0),
-    CONSTRAINT ck_printing_images_height CHECK (height > 0)
+    CONSTRAINT ck_printing_images_position CHECK (position >= 1)
 );
 CREATE INDEX ix_printing_images_image_size_id ON printing_images (image_size_id);
 

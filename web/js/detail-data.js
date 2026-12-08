@@ -23,11 +23,23 @@ export function loadCard(db, id) {
   if (!card) return null;
 
   const numbers = rows(db, "SELECT id, number FROM card_numbers WHERE card_id = ? ORDER BY number", [id]);
+  // The other face of a flip card, per number (ADR 0014): the (A) number points to its (B) and back.
+  for (const n of numbers) {
+    n.otherFace = ONE(
+      db,
+      `SELECT o.number, o.card_id AS cardId, oc.name_en AS nameEn, oc.name_jp AS nameJp
+       FROM card_faces f
+       JOIN card_numbers o ON o.id = CASE WHEN f.front_number_id = ?1 THEN f.back_number_id ELSE f.front_number_id END
+       JOIN cards oc ON oc.id = o.card_id
+       WHERE f.front_number_id = ?1 OR f.back_number_id = ?1`,
+      [n.id],
+    );
+  }
   const printings = rows(
     db,
     `SELECT p.id, p.card_number_id AS numberId, n.number, p.product_id AS productId,
             pr.code AS productCode, pr.name_en AS productName, pr.name_jp AS productNameJp, pr.release_date AS released,
-            v.code AS variantCode, v.name AS variant, r.code AS rarity, p.illustrator,
+            v.code AS variantCode, v.name AS variant, r.code AS rarity, p.block_icon AS blockIcon, p.illustrator,
             p.detail_jp AS detailJp, p.note_jp AS noteJp
      FROM printings p
      JOIN card_numbers n ON n.id = p.card_number_id

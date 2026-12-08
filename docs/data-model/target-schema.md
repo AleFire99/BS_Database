@@ -4,16 +4,18 @@ This is the design document for the new normalized schema. It is extended by [#3
 
 ## Overview
 
-The model has 36 tables: 35 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
+The model has 38 tables: 36 entities connected by foreign keys plus the single-row `schema_meta` ([ADR 0003](../adr/0003-naming-and-schema-versioning.md)) and the `notices` table (schema 1.0.0, [#215](https://github.com/AleFire99/BS_Database/issues/215), [ADR 0016](../adr/0016-release-versioning-and-licensing.md)). The two diagrams below are the whole-model view; the sections after them describe each area in detail with column tables.
 
 ### Complete ER diagram
 
-Key columns only (PK, FK, UK). Every relationship of the area diagrams is drawn here. The translation foreign keys (`en_source_id`, `en_status_id`) are shown on each table that has them; `family_aliases` has `translation_source_id` only. `schema_meta` has no relationships.
+Key columns only (PK, FK, UK). Every relationship of the area diagrams is drawn here. The translation foreign keys (`en_source_id`, `en_status_id`) are shown on each table that has them; `family_aliases` has `translation_source_id` only. `schema_meta` and `notices` have no relationships.
 
 ```mermaid
 erDiagram
     card_types ||--o{ cards : "classifies"
     cards ||--|{ card_numbers : "has"
+    card_numbers ||--o| card_faces : "front of"
+    card_numbers ||--o| card_faces : "back of"
     card_numbers ||--|{ printings : "printed as"
     products ||--o{ printings : "contains"
     product_types ||--o{ products : "classifies"
@@ -76,6 +78,11 @@ erDiagram
         integer id PK
         text number UK
         integer card_id FK
+    }
+    card_faces {
+        integer id PK
+        integer front_number_id FK
+        integer back_number_id FK
     }
     printings {
         integer id PK
@@ -229,6 +236,10 @@ erDiagram
     schema_meta {
         integer id PK
     }
+    notices {
+        integer id PK
+        text kind UK
+    }
 ```
 
 ### Domain class diagram
@@ -242,7 +253,6 @@ classDiagram
         name_en
         cost
         flavor_text_jp
-        block_icon
     }
     class CardNumber {
         number
@@ -303,6 +313,8 @@ Card versus printing identity, as decided in [ADR 0004](../adr/0004-card-printin
 ```mermaid
 erDiagram
     cards ||--|{ card_numbers : "has"
+    card_numbers ||--o| card_faces : "front of"
+    card_numbers ||--o| card_faces : "back of"
     card_numbers ||--|{ printings : "printed as"
     products ||--o{ printings : "contains"
     product_types ||--o{ products : "classifies"
@@ -313,7 +325,6 @@ erDiagram
         integer id PK
         text name_jp
         text name_en
-        text block_icon
         integer deck_limit
         integer reduction_plain
         integer overclock_count_min
@@ -326,12 +337,18 @@ erDiagram
         text number UK
         integer card_id FK
     }
+    card_faces {
+        integer id PK
+        integer front_number_id FK
+        integer back_number_id FK
+    }
     printings {
         integer id PK
         integer card_number_id FK
         integer product_id FK
         integer variant_id FK
         integer rarity_id FK
+        text block_icon
         text illustrator
         text detail_jp
         text note_jp
@@ -378,7 +395,6 @@ The gameplay identity: one row per distinct card. Gameplay columns (type, cost) 
 | `en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status of `name_en` only; defaults to `pending`. A card with a name but no flavor text is not `pending` here; read the flavor pair for the flavor. |
 | `flavor_en_source_id` | INTEGER | FOREIGN KEY to `translation_sources.id` | Source of `flavor_text_en`; NULL while there is no English flavor text ([ADR 0012](../adr/0012-english-text-term-protection-and-provenance.md)). |
 | `flavor_en_status_id` | INTEGER | NOT NULL, FOREIGN KEY to `translation_statuses.id` | Translation status of `flavor_text_en`; defaults to `pending`. |
-| `block_icon` | TEXT | | Block icon (`12`, `A`, ...). Placed on the card by default; per card or per number is pending #9. |
 | `card_class_jp` | TEXT | | Class printed before the type (`契約`, `トークン`), literal Japanese ([ADR 0010](../adr/0010-parsed-schema-type-marks-levels-symbols-credits.md)). NULL when absent. |
 | `card_class_en` | TEXT | | English class (`Contract`, `Token`), filled from the `card_classes` glossary by normalize; plain text with no provenance column, as it is curated (`manual`, `reviewed`, ADR 0012 decision 8). NULL when absent. |
 | `type_mark_jp` | TEXT | | Mark printed after the type (`(禁止カード)`, `(光)`, `(闇)`), literal Japanese (ADR 0010). NULL when absent. |
@@ -400,7 +416,7 @@ Several numbers share one card only when gameplay, text and flavor are identical
 - the conditions
 - flavor and flavor note
 
-English names, credits and images are not in the key: they are printing data. So `cards.name_jp` is **not unique**; `card_numbers.number` is the stable lookup. Links between flip faces ([#125](https://github.com/AleFire99/BS_Database/issues/125)) and between remakes of the same card ([#126](https://github.com/AleFire99/BS_Database/issues/126)) are out of scope.
+English names, credits and images are not in the key: they are printing data. So `cards.name_jp` is **not unique**; `card_numbers.number` is the stable lookup. Flip faces are linked per number in `card_faces` ([ADR 0014](../adr/0014-flip-card-faces-linked-per-number.md)). Links between remakes of the same card ([#126](https://github.com/AleFire99/BS_Database/issues/126)) are out of scope.
 
 Worked example, ゴラドン (`BS01-001`, `BSC22-001`): only the BP differs, so there are two cards.
 
@@ -419,6 +435,16 @@ Row ids are illustrative. 焔竜翼人マ・ドー gives two cards: `P001` and `
 | `number` | TEXT | NOT NULL, UNIQUE | Printed number, e.g. `BS72-069`. Promo number format pending #9. |
 | `card_id` | INTEGER | NOT NULL, FOREIGN KEY to `cards.id` | A number belongs to exactly one card; a card can have several numbers. |
 
+### card_faces
+
+Added by [#125](https://github.com/AleFire99/BS_Database/issues/125) ([ADR 0014](../adr/0014-flip-card-faces-linked-per-number.md)). A flip card prints two faces with numbers `X(A)` and `X(B)`; each face is its own card (ADR 0004 amendment). One row links the two numbers of a pair. The link is per number, not per card: a reprint with the same front and another back (`BS53-TX01(A)` and `BS56-TX03(A)` share one card) has two rows with two different back cards.
+
+| Column | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PRIMARY KEY | |
+| `front_number_id` | INTEGER | NOT NULL, UNIQUE, FOREIGN KEY to `card_numbers.id` | The `X(A)` number. |
+| `back_number_id` | INTEGER | NOT NULL, UNIQUE, FOREIGN KEY to `card_numbers.id` | The `X(B)` number. Different from the front. |
+
 ### printings
 
 One physical printing of a number in a product.
@@ -430,6 +456,7 @@ One physical printing of a number in a product.
 | `product_id` | INTEGER | NOT NULL, FOREIGN KEY to `products.id` | |
 | `variant_id` | INTEGER | NOT NULL, FOREIGN KEY to `variants.id` | Defaults to the `normal` variant; NOT NULL because SQLite treats NULLs as distinct in UNIQUE. |
 | `rarity_id` | INTEGER | FOREIGN KEY to `rarities.id` | Nullable: distribution entries on batspi show no rarity (pending #9). |
+| `block_icon` | TEXT | | Block icon of the printing (`12`, `A`, ...), literal as printed on the page; NULL when absent (older entries, distributions). It varies per printing, not per card ([#131](https://github.com/AleFire99/BS_Database/issues/131), schema 0.4.0). Merged duplicate rows keep the first non-null icon. |
 | `illustrator` | TEXT | | Plain text for now; normalised later if needed. |
 | `detail_jp` | TEXT | | Detail text of the printing row on the page, literal Japanese. NULL when absent. Merged duplicate rows keep their distinct values joined with a newline. |
 | `note_jp` | TEXT | | Note of the printing row, literal Japanese. NULL when absent; merged like `detail_jp`. |
@@ -594,7 +621,7 @@ erDiagram
 
 ### cards (gameplay columns)
 
-Columns added by #30 to the identity table above (`name_jp`, `name_en` and `block_icon` are already described there).
+Columns added by #30 to the identity table above (`name_jp` and `name_en` are already described there).
 
 | Column | Type | Constraints | Notes |
 | --- | --- | --- | --- |
@@ -1278,6 +1305,18 @@ One row per rule that ran, including the rules without findings.
 | `card_id` | INTEGER | FOREIGN KEY to `cards.id` | The card the finding belongs to, when there is one. |
 | `example` | TEXT | NOT NULL | Short human-readable description, the same text as in the report examples. |
 
+## Notices
+
+The legal texts travel inside the database ([policy.md §4](../sources/policy.md#4-redistribution-and-attribution), [#215](https://github.com/AleFire99/BS_Database/issues/215)). The build inserts one row per kind from `bs_database.notices`, the constant module the release notes reuse. Rule Q025 fails the build when the `attribution` or `credit` row is missing.
+
+### notices
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | INTEGER | PK, 1..n in constant order |
+| `kind` | TEXT | UK: `attribution`, `credit`, `takedown` or `data_licence` |
+| `text` | TEXT | The notice text; lines separated by `\n` |
+
 ## Images
 
 Images belong to the printing, not to the card: BS72-007 has two images for its normal and its secret printing (see [ADR 0004](../adr/0004-card-printing-identity.md)). `printing_images` replaces the legacy `cards.image` path string and the earlier `printings.image` column.
@@ -1303,12 +1342,7 @@ erDiagram
         integer printing_id FK
         integer image_size_id FK
         integer position
-        text path
         text source_url
-        text sha256
-        integer width
-        integer height
-        text mime_type
     }
 ```
 
@@ -1330,16 +1364,11 @@ Lookup (`code` plus English `name`).
 | `printing_id` | INTEGER | NOT NULL, FOREIGN KEY to `printings.id` | |
 | `image_size_id` | INTEGER | NOT NULL, FOREIGN KEY to `image_sizes.id` | Size of the file. |
 | `position` | INTEGER | NOT NULL, DEFAULT 1, CHECK `position` >= 1 | Order of the images of one printing and size (1 = first). batspi shows several images per printing; the build numbers them in page order (#120). |
-| `path` | TEXT | | Path relative to the release artefact. NULL while images are not stored or redistributed ([ADR 0006](../adr/0006-scraping-and-redistribution-policy.md): URL only); the layout is decided in [#13](https://github.com/AleFire99/BS_Database/issues/13). |
-| `source_url` | TEXT | NOT NULL | Where the file was downloaded from. |
-| `sha256` | TEXT | | Hash of the file; NULL until downloaded. |
-| `width` | INTEGER | CHECK `width` > 0 | Pixels; NULL until downloaded (not read from the page). Pending #9. |
-| `height` | INTEGER | CHECK `height` > 0 | Pixels; NULL until downloaded. Pending #9. |
-| `mime_type` | TEXT | | e.g. `image/jpeg`; NULL until downloaded. |
+| `source_url` | TEXT | NOT NULL | Where the image is, as linked by the card page. No file is downloaded or stored ([ADR 0015](../adr/0015-image-links-checked-by-sample-no-local-images.md)); the columns `path`, `sha256`, `width`, `height` and `mime_type` were dropped in #209. |
 
-Table constraint: `UNIQUE (printing_id, image_size_id, position)`. Storage, download and versioning of the files are decided in [#13](https://github.com/AleFire99/BS_Database/issues/13). A row says where an image is and where it came from; it does not require the file to be in the artefact.
+Table constraint: `UNIQUE (printing_id, image_size_id, position)`. A row says where an image is; the file is never in the artefact.
 
-`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema was `0.2.0` from #158 (flavor provenance and `card_class_en`) and is `0.3.0` since #184.
+`position` was added in #120: batspi shows several images of one number (the secret art, a full-art reprint), and the caption links them to a printing only loosely, so the build associates each image with a printing by a cascade ([build.md](../architecture/build.md#rules)) and numbers the images of one printing and size 1, 2, ... in page order. The schema was `0.2.0` from #158 (flavor provenance and `card_class_en`) was `0.3.0` from #184 and is `0.4.0` since #131 (`block_icon` moved from `cards` to `printings`).
 
 ### Worked example (BS72-007)
 
@@ -1409,7 +1438,7 @@ Summary of where this model departs from the sister project [BSS_app](https://gi
 
 The DDL and the static lookup seeds live in [`src/bs_database/schema.sql`](../../src/bs_database/schema.sql), the single source of truth ([ADR 0011](../adr/0011-schema-sql-source-of-truth-without-migrations.md), [#119](https://github.com/AleFire99/BS_Database/issues/119)); this document no longer repeats it. `tests/test_schema_sql.py` checks that the table set equals the entities of the complete ER diagram. Notes on the choices:
 
-- `PRAGMA user_version = 300` is schema `0.3.0` (#184 added `quality_rules` and `findings`; #158 made it `0.2.0`; a breaking change in 0.x is a minor bump) under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
+- `PRAGMA user_version = 400` is schema `0.4.0` (#131 moved `block_icon` from `cards` to `printings`; #184 added `quality_rules` and `findings`; #158 made it `0.2.0`; a breaking change in 0.x is a minor bump) under the `major * 10000 + minor * 100 + patch` encoding of ADR 0003.
 - Constraints are named `pk_`, `fk_`, `uq_`, `ck_` and `ix_` followed by `<table>_<cols>`. Primary keys are table constraints on an `INTEGER` column, which SQLite still treats as the rowid alias.
 - `en_status_id` and `variant_id` default to `1`; `schema.sql` seeds `pending` and `normal` with id 1. The other lookups (colors, card types, rarities, product types, families, keywords, symbols, further variants) are filled by the loader from `data/glossary`.
 - A foreign key in SQLite cannot check that a `card_levels` row belongs to the same card as the `card_effects` row, nor that a `brave_details` card has type `brave`; the build checks both.

@@ -55,6 +55,7 @@ FAILING: dict[str, Mutation] = {
         "INSERT INTO products (id, name_jp, product_type_id) VALUES (2, 'ブースター', 1)",
     ),
     "Q024": _sql("UPDATE card_effects SET text_en = 'Draw <k id=3/> cards' WHERE id = 1"),
+    "Q025": _sql("DELETE FROM notices WHERE kind = 'credit'"),
     "Q030": _sql("UPDATE cards SET name_en = NULL"),
     "Q031": _sql("UPDATE products SET name_en = NULL"),
     "Q032": _sql("UPDATE families SET name_en = NULL"),
@@ -70,6 +71,9 @@ FAILING: dict[str, Mutation] = {
     "Q040": _sql("UPDATE printings SET note_jp = '新規イラスト「」' WHERE id = 1"),
     "Q041": _sql("UPDATE card_effects SET text_en = 'Draw ドロー cards' WHERE id = 1"),
     "Q042": _sql("UPDATE card_effects SET text_en = NULL, en_source_id = NULL, en_status_id = 4"),
+    "Q043": _sql(
+        "INSERT INTO image_check (url, outcome) VALUES ('https://example.test/1.png', 'not_found')"
+    ),
     "Q050": _sql("UPDATE card_effects SET text_en = NULL WHERE id = 1"),
     "Q051": _sql("UPDATE card_effects SET text_jp = 'Lv1-2『召喚時』効果' WHERE id = 2"),
     "Q052": _sql("UPDATE card_colors SET color_id = 2"),
@@ -320,6 +324,7 @@ def _first_row(rule_id: str, mutation: Mutation) -> tuple[object, ...]:
         ("Q038", ("source_page", 2, None)),
         ("Q040", ("printing", 1, 1)),
         ("Q042", (None, None, None)),
+        ("Q043", ("printing_image", 1, 1)),
         ("Q050", ("effect", 1, 1)),
         ("Q053", ("printing", 2, 1)),
     ],

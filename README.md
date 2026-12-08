@@ -1,5 +1,9 @@
 # BS_Database
 
+[![Latest release](https://img.shields.io/github/v/release/AleFire99/BS_Database)](https://github.com/AleFire99/BS_Database/releases/latest)
+[![CI](https://github.com/AleFire99/BS_Database/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/AleFire99/BS_Database/actions/workflows/ci.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
 A Battle Spirits (JP) card database builder: scrape card data and images from public sources, normalize and translate it, and load it into a SQLite database.
 
 ## Status
@@ -19,6 +23,17 @@ The `bs_database` package and `bsdb` CLI replace the legacy scripts (E2 restruct
 | E7 | DB build and validation | [#12](https://github.com/AleFire99/BS_Database/issues/12) | [v0.5.0](https://github.com/AleFire99/BS_Database/milestone/5) |
 | E8 | Images | [#13](https://github.com/AleFire99/BS_Database/issues/13) | [v1.0.0](https://github.com/AleFire99/BS_Database/milestone/6) |
 | E9 | Distribution | [#14](https://github.com/AleFire99/BS_Database/issues/14) | [v1.0.0](https://github.com/AleFire99/BS_Database/milestone/6) |
+
+## Download
+
+Each release ships the SQLite database with its build report and `SHA256SUMS`:
+
+```bash
+gh release download --repo AleFire99/BS_Database --dir bsdb
+cd bsdb && sha256sum -c SHA256SUMS
+```
+
+How to verify, read and upgrade the database, and the attribution you must keep: [docs/consumers.md](docs/consumers.md).
 
 ## Quickstart
 
@@ -68,4 +83,6 @@ Glossary names proposed from the [Battle Spirits fandom wiki](https://battle-spi
 
 ## License
 
-TBD
+The code is licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
+
+No licence is granted for the card data in the database: card names, texts and values are compiled from [batspi.com](https://batspi.com/), and the rights belong to BANDAI / SUNRISE and their respective holders. Redistribution follows the attribution, fan-project notice and takedown route in [docs/sources/policy.md §4](docs/sources/policy.md#4-redistribution-and-attribution); see [ADR 0016](docs/adr/0016-release-versioning-and-licensing.md).

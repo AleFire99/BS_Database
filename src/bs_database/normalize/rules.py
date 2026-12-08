@@ -201,7 +201,7 @@ def map_keywords(
 
 
 _HEADER_TOKEN = re.compile(
-    r"(?P<lv>Lv\d+(?:[・～]Lv\d+)*)|(?P<timing>『[^』]*』)|【(?P<kw>[^】]*)】"
+    r"(?P<lv>Lv\d+(?:[-－〜～]\d+|(?:[・～]Lv\d+)*))|(?P<timing>『[^』]*』)|【(?P<kw>[^】]*)】"
     r"|(?P<angle>《[^》]*》|〔[^〕]*〕)|(?P<word>フラッシュ|メイン)|(?P<colon>：)|(?P<space>\s+)|(?P<bad>.)",
     re.DOTALL,
 )
@@ -253,11 +253,12 @@ def _compose_header(glossary: Glossary, header: str) -> tuple[str | None, str | 
 def compose_header(glossary: Glossary, header: str | None) -> str | None:
     """English of an effect header built from the glossaries, or ``None``.
 
-    Tokens keep their source order and are joined by one space: ``Lv1・Lv2`` verbatim, a
-    ``『timing』`` from ``timings``, ``【keyword】`` or ``【keyword：N】`` (digits only) from
-    ``keywords`` as ``【En: N】``, the words ``フラッシュ`` and ``メイン`` from ``keywords``,
-    and ``：`` as ``:`` glued to the previous token. Any other token (``《…》``, ``〔…〕``, a
-    non-numeric parameter, an unknown keyword, loose text) gives ``None``, never an error.
+    Tokens keep their source order and are joined by one space: ``Lv1・Lv2`` and ``Lv1-2``
+    verbatim, a ``『timing』`` from ``timings``, ``【keyword】`` or ``【keyword：N】`` (digits
+    only) from ``keywords`` as ``【En: N】``, the words ``フラッシュ`` and ``メイン`` from
+    ``keywords``, and ``：`` as ``:`` glued to the previous token. Any other token
+    (``《…》``, ``〔…〕``, a non-numeric parameter, an unknown keyword, loose text) gives
+    ``None``, never an error.
     """
     if not header:
         return None

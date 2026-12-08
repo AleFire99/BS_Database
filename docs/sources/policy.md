@@ -26,7 +26,7 @@ flowchart TD
     robots -->|no| skip
     robots -->|yes| budget{"Request budget left?"}
     budget -->|no| stop["Stop the run"]
-    budget -->|yes| wait["Wait at least request_delay"]
+    budget -->|yes| wait["Wait at least max(request_delay, Crawl-delay)"]
     wait --> fetch["GET with the project User-Agent"]
     fetch --> status{"Response"}
     status -->|200| challenge{"Challenge page content?"}
@@ -64,6 +64,7 @@ robots.txt is fetched lazily, before the first network request of a run (a cache
 - Requests are sequential, one at a time. No parallel connections.
 - Delay between requests:
   - Setting `request_delay`, **default `3.0` seconds**. The default is the recommended value; the setting may be lowered to a hard floor of `1.0` and **must not** accept anything below it.
+  - The robots.txt `Crawl-delay` of our group (or `*`) raises the delay when it is larger: the effective delay is `max(request_delay, Crawl-delay)`, logged once per run ([#207](https://github.com/AleFire99/BS_Database/issues/207)). batspi.com sets 10 s since 2026-12, so a full crawl of about 28,000 pages takes about 78 h, spread over runs of `max_requests`.
   - Backoff waits (§3.5) come on top of the delay.
   - The surveys of #51 and #52 used 3 to 5 s.
 - Request budget:
@@ -127,6 +128,7 @@ Conditions:
   English text is machine-translated unless marked otherwise.
   ```
 
+- **In the database.** The `notices` table carries this text, the model credit, the takedown route and the data licence statement ([ADR 0016](../adr/0016-release-versioning-and-licensing.md), [#215](https://github.com/AleFire99/BS_Database/issues/215)).
 - **Takedown.** A rights holder can ask for removal by opening an issue at <https://github.com/AleFire99/BS_Database/issues>. The project removes the requested content from the next release and stops publishing it.
 - **No source HTML.** Raw pages from the cache are never published. Test fixtures under `tests/fixtures/html/` are the exception: a small, size-limited set of pages, documented in their README ([#54](https://github.com/AleFire99/BS_Database/issues/54)). The takedown route covers them too.
 - **Fandom text** is CC-BY-SA ([fandom.md §3](fandom.md#3-licence)). It is not used in v1. If it is ever used, the share-alike terms apply to the derived text.
@@ -141,7 +143,7 @@ This is the project's position, not legal advice.
 | --- | --- | --- |
 | R1 | One shared HTTP client used by every scraper (batspi traffic only), with no direct `requests.get` calls. Before #66 there were 7 such calls in 5 legacy modules ([`scrapers/`](https://github.com/AleFire99/BS_Database/blob/f90747b/src/bs_database/scrapers/)), now removed | `http` module |
 | R2 | robots.txt check per run, plus the deny list | §3.1 |
-| R3 | `request_delay` default `3.0`, minimum `1.0`; `max_requests` default `1000` | [settings.py](../../src/bs_database/settings.py) |
+| R3 | `request_delay` default `3.0`, minimum `1.0`, raised to the robots.txt `Crawl-delay` when larger (#207); `max_requests` default `1000` | [settings.py](../../src/bs_database/settings.py) |
 | R4 | `user_agent` setting with the fixed format | §3.3 |
 | R5 | Raw-HTML cache with metadata sidecars and `cache_dir` setting (default `data/cache/html`); `--refresh` and `--max-age` CLI options; `data/cache/` in `.gitignore` | §3.4 |
 | R6 | Retry, backoff and challenge detection, with the run stopping on 403 or a challenge | §3.5 |

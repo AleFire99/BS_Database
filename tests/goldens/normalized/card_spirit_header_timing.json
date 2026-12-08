@@ -237,17 +237,27 @@
           "effects": [
             {
               "position": 1,
-              "form": "plain",
-              "levels": [],
+              "form": "header",
+              "levels": [
+                1,
+                2
+              ],
               "label": null,
-              "keywords": [],
-              "timing_jp": null,
-              "header_jp": null,
-              "text_jp": "Lv1-2『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕\n自分の「仮面ライダー斬月」1体を指定する。このスピリットの[ソウルコア]以外のコア1個をそれに置き、このバトル中、それをBP+3000する。",
+              "keywords": [
+                {
+                  "bracket": "【",
+                  "name_jp": "起動",
+                  "code": "kidou_activate",
+                  "parameter_jp": "フラッシュ"
+                }
+              ],
+              "timing_jp": "『お互いのアタックステップ』",
+              "header_jp": "Lv1-2『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕",
+              "text_jp": "自分の「仮面ライダー斬月」1体を指定する。このスピリットの[ソウルコア]以外のコア1個をそれに置き、このバトル中、それをBP+3000する。",
               "text_en": null,
               "en_source": null,
               "en_status": "pending",
-              "timing_en": null,
+              "timing_en": "『During either player's Attack Step』",
               "header_en": null
             },
             {
@@ -353,7 +363,7 @@
           ],
           [
             "26RCB01-007",
-            "(Effect(position=1, form='plain', levels=(), label=None, keywords=(), timing=None, header=None, text='Lv1-2『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕\\n自分の「仮面ライダー斬月」1体を指定する。このスピリットの[ソウルコア]以外のコア1個をそれに置き、このバトル中、それをBP+3000する。'), Effect(position=2, form='header', levels=(2,), label=None, keywords=(Keyword(bracket='【', name='起動', parameter='フラッシュ'),), timing='『お互いのアタックステップ』', header='Lv2『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕', text='自分の「仮面ライダーバロン」1体を指定する。このスピリットの[ソウルコア]以外のコア1個をそれに置き、このバトル中、それをBP+3000する。'))"
+            "(Effect(position=1, form='header', levels=(1, 2), label=None, keywords=(Keyword(bracket='【', name='起動', parameter='フラッシュ'),), timing='『お互いのアタックステップ』', header='Lv1-2『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕', text='自分の「仮面ライダー斬月」1体を指定する。このスピリットの[ソウルコア]以外のコア1個をそれに置き、このバトル中、それをBP+3000する。'), Effect(position=2, form='header', levels=(2,), label=None, keywords=(Keyword(bracket='【', name='起動', parameter='フラッシュ'),), timing='『お互いのアタックステップ』', header='Lv2『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕', text='自分の「仮面ライダーバロン」1体を指定する。このスピリットの[ソウルコア]以外のコア1個をそれに置き、このバトル中、それをBP+3000する。'))"
           ]
         ]
       }

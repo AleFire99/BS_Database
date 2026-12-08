@@ -101,6 +101,38 @@ HEADERS = [
     ),
     ("Lv2『x』〔ターン1回〕", (2,), None, (), "『x』"),
     ("Lv2『x』【起動：フラッシュ】", (2,), None, (Keyword("【", "起動", "フラッシュ"),), "『x』"),
+    ("Lv1-2『召喚時』", (1, 2), None, (), "『召喚時』"),
+    ("Lv1-3『破壊時』", (1, 2, 3), None, (), "『破壊時』"),
+    ("Lv1～2『アタック中』", (1, 2), None, (), "『アタック中』"),
+    (
+        "Lv1-2『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕",
+        (1, 2),
+        None,
+        (Keyword("【", "起動", "フラッシュ"),),
+        "『お互いのアタックステップ』",
+    ),
+    (
+        "Lv1-2【Re覚醒】『お互いのアタックステップ』【起動：フラッシュ】〔ターン1回〕",
+        (1, 2),
+        None,
+        (Keyword("【", "Re覚醒", None), Keyword("【", "起動", "フラッシュ")),
+        "『お互いのアタックステップ』",
+    ),
+    (
+        "Lv1-2【Fチェンジ：「鎧武」＆コスト6】【起動：メイン】",
+        (1, 2),
+        None,
+        (Keyword("【", "Fチェンジ", "「鎧武」＆コスト6"), Keyword("【", "起動", "メイン")),
+        None,
+    ),
+    ("Lv1-2【激突】『アタック中』", (1, 2), None, (Keyword("【", "激突", None),), "『アタック中』"),
+    (
+        "Lv1-2【レベルアップ】『アタック/ブロック時』",
+        (1, 2),
+        None,
+        (Keyword("【", "レベルアップ", None),),
+        "『アタック/ブロック時』",
+    ),
     (
         "『x』【起動：フラッシュ】〔ターン1回〕",
         (),
@@ -195,7 +227,7 @@ def test_empty_and_vanilla() -> None:
     assert parse_body(["", " "]) == ((), (), None, None)
 
 
-@pytest.mark.parametrize("line", ["Lv1：効果です", "Lv1・Lv2 x", "Lv2『x』続き"])
+@pytest.mark.parametrize("line", ["Lv1：効果です", "Lv1・Lv2 x", "Lv2『x』続き", "Lv1-2：効果です"])
 def test_malformed_header_is_an_error(line: str) -> None:
     with pytest.raises(ParseError, match="malformed effect header"):
         parse_body([line], (1, 2), "BS00-001")
@@ -208,6 +240,22 @@ def test_unknown_level_scope_warns(caplog: pytest.LogCaptureFixture) -> None:
     assert "BS00-001" in caplog.text
     assert "field=levels" in caplog.text
     assert "scope=(3,)" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["Lv1の相手のスピリット1体を破壊する。", "Lv2/Lv3の効果。", "Lv2以下の", "Lv1スピリット"],
+)
+def test_level_body_sentences_stay_plain(line: str) -> None:
+    effects, *_ = parse_body([line], (1, 2, 3))
+    assert [(e.form, e.levels, e.text) for e in effects] == [("plain", (), line)]
+
+
+def test_unknown_level_range_warns(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger=LOGGER):
+        effects, *_ = parse_body(["Lv1-2『x』", "本文"], (1,), "BS00-001 https://x/")
+    assert effects[0].levels == (1, 2)
+    assert "scope=(1, 2)" in caplog.text
 
 
 def test_known_level_scope_does_not_warn(caplog: pytest.LogCaptureFixture) -> None:

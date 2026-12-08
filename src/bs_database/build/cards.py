@@ -22,21 +22,6 @@ class CardIds:
     level_ids: dict[tuple[int, int], int]  # (cards.id, level) -> card_levels.id
 
 
-def _block_icon(
-    group: CardGroup, printings: dict[str, list[Json]], warnings: BuildWarnings
-) -> str | None:
-    """Icon of the first printing that has one (numbers sorted, page order); conflicts counted."""
-    icons = [
-        p["block_icon"]
-        for number in group.numbers
-        for p in printings.get(number, ())
-        if p["block_icon"]
-    ]
-    if len(set(icons)) > 1:
-        warnings.add("block_icon_conflict", group.first.number)
-    return icons[0] if icons else None
-
-
 def _english(
     entry: Json, text: Json | None
 ) -> tuple[tuple[str | None, str], tuple[str | None, str]]:
@@ -83,7 +68,6 @@ def load_cards(
     lookups: Lookups,
     warnings: BuildWarnings,
     groups: list[CardGroup],
-    printings: dict[str, list[Json]],
 ) -> CardIds:
     """Insert cards, card numbers and the per-card tables; return the ids."""
     card_rows: list[tuple[object, ...]] = []
@@ -113,7 +97,6 @@ def load_cards(
                 lookups.status_id(name_status),
                 lookups.source_id(flavor_source),
                 lookups.status_id(flavor_status),
-                _block_icon(group, printings, warnings),
                 gameplay["card_class_jp"],
                 gameplay.get("card_class_en"),
                 gameplay["type_mark_jp"],
@@ -131,9 +114,9 @@ def load_cards(
     conn.executemany(
         "INSERT INTO cards (id, card_type_id, cost, name_jp, name_en, flavor_text_jp,"
         " flavor_text_en, en_source_id, en_status_id, flavor_en_source_id, flavor_en_status_id,"
-        " block_icon, card_class_jp, card_class_en, type_mark_jp, deck_limit, reduction_plain,"
+        " card_class_jp, card_class_en, type_mark_jp, deck_limit, reduction_plain,"
         " overclock_count_min, overclock_bp_bonus, overclock_condition_jp, flavor_note_jp)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         card_rows,
     )
     number_ids = {n: i for i, n in enumerate(sorted(by_number), start=1)}
@@ -141,10 +124,37 @@ def load_cards(
         "INSERT INTO card_numbers (id, number, card_id) VALUES (?, ?, ?)",
         [(i, n, by_number[n]) for n, i in number_ids.items()],
     )
+    _load_faces(conn, warnings, number_ids)
     level_ids = _load_gameplay(conn, lookups, warnings, groups, by_group)
     _load_credits(conn, groups, by_group)
     _load_details(conn, lookups, groups, by_group)
     return CardIds(by_group, by_number, number_ids, level_ids)
+
+
+FRONT_SUFFIX = "(A)"
+BACK_SUFFIX = "(B)"
+
+
+def _load_faces(
+    conn: sqlite3.Connection, warnings: BuildWarnings, number_ids: dict[str, int]
+) -> None:
+    """Link each ``X(A)`` number to ``X(B)`` in ``card_faces`` (ADR 0014); a lone face warns."""
+    rows: list[tuple[int, int, int]] = []
+    for number in sorted(number_ids):
+        if number.endswith(FRONT_SUFFIX):
+            partner = number[: -len(FRONT_SUFFIX)] + BACK_SUFFIX
+            if partner in number_ids:
+                rows.append((len(rows) + 1, number_ids[number], number_ids[partner]))
+                continue
+        elif number.endswith(BACK_SUFFIX):
+            if number[: -len(BACK_SUFFIX)] + FRONT_SUFFIX in number_ids:
+                continue
+        else:
+            continue
+        warnings.add("flip_face_unpaired", number)
+    conn.executemany(
+        "INSERT INTO card_faces (id, front_number_id, back_number_id) VALUES (?, ?, ?)", rows
+    )
 
 
 def _load_gameplay(

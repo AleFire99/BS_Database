@@ -4,8 +4,8 @@ Every query returns one row per violation and has a stable ``ORDER BY`` so the r
 deterministic. It has exactly four columns (#184): ``example`` (a short text), ``entity_kind``,
 ``entity_id`` (the primary key of that entity, the ``card_numbers`` id for ``card_number``) and
 ``card_id`` (the card the finding belongs to, when there is one). ``entity_kind`` is one of card,
-effect, card_number, printing, card_level, product, family, keyword, source_page, or NULL for an
-aggregate row; ``entity_id`` is NULL when no single entity is meant.
+effect, card_number, printing, printing_image, card_level, product, family, keyword, source_page,
+or NULL for an aggregate row; ``entity_id`` is NULL when no single entity is meant.
 """
 
 from bs_database.build.quality.model import Rule, Severity
@@ -259,6 +259,14 @@ RULES: tuple[Rule, ...] = (
         _LEAK,
     ),
     Rule(
+        "Q025",
+        E,
+        "The notices table lacks the attribution or the credit row (policy section 4, #215)",
+        "SELECT k.kind, NULL, NULL, NULL FROM (SELECT 'attribution' AS kind UNION ALL"
+        " SELECT 'credit') k WHERE NOT EXISTS (SELECT 1 FROM notices n WHERE n.kind = k.kind"
+        " AND trim(n.text) != '') ORDER BY k.kind",
+    ),
+    Rule(
         "Q030",
         W,
         "A card has no English name",
@@ -355,6 +363,16 @@ RULES: tuple[Rule, ...] = (
         " JOIN translation_statuses s ON s.id = e.en_status_id) WHERE n > 0 AND f * 50 > n",
     ),
     Rule(
+        "Q043",
+        W,
+        "An image URL that `bsdb images check` found dead (not found or not an image; #209)."
+        " Empty without a check report",
+        "SELECT n.number || ' ' || i.source_url, 'printing_image', i.id, n.card_id"
+        " FROM printing_images i JOIN temp.image_check k ON k.url = i.source_url"
+        " JOIN printings p ON p.id = i.printing_id JOIN card_numbers n ON n.id = p.card_number_id"
+        " WHERE k.outcome IN ('not_found', 'not_image') ORDER BY i.id",
+    ),
+    Rule(
         "Q050",
         I,
         "An effect has no English text yet (ADR 0005, text first)",
@@ -365,7 +383,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         "Q051",
         I,
-        "An effect of kind other starts with a level, which the normalizer does not parse (#133)",
+        "An effect of kind other starts with a level (a rules sentence, not a header; #133)",
         "SELECT c.name_jp || ' #' || e.position || ' ' || substr(e.text_jp, 1, 12), 'effect', e.id,"
         " e.card_id"
         " FROM card_effects e JOIN cards c ON c.id = e.card_id"

@@ -26,11 +26,15 @@ LOADER_KINDS: dict[str, tuple[Severity, str]] = {
     "effect_position_invalid": (W, "An effect with an invalid or repeated position was skipped"),
     "printing_number_unknown": (W, "A printing of a number without a card entry was skipped"),
     "image_without_printing": (W, "An image of a number without printings was skipped"),
+    "flip_face_unpaired": (W, "A flip face number (A) or (B) without its partner, no link made"),
     "source_page_without_raw_html": (
         W,
         "The raw HTML was not cached, the page hash is of the normalized document",
     ),
-    "block_icon_conflict": (I, "A card whose printings show different block icons (#131)"),
+    "printing_block_icon_conflict": (
+        I,
+        "A printing whose merged rows show different block icons (#131)",
+    ),
     "image_fallback_first_of_number": (I, "An image given to the first printing of its number"),
     "image_fallback_first_of_product": (I, "An image given to the first printing of its product"),
     "printing_duplicate_merged": (I, "Duplicate printing rows merged into one"),
