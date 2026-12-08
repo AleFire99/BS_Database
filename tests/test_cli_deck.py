@@ -1,6 +1,7 @@
 """``bsdb deck validate`` (#234)."""
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -25,7 +26,9 @@ def _run(db: Path, deck: str, *extra: str) -> Result:
 def test_help_lists_the_command() -> None:
     result = runner.invoke(app, ["deck", "validate", "--help"])
     assert result.exit_code == 0
-    assert "--db" in result.output and "--json" in result.output
+    # Rich may color the help on CI, splitting "--db" with ANSI codes: strip them first.
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    assert "--db" in plain and "--json" in plain
 
 
 def test_legal_deck_exits_0(tmp_path: Path) -> None:
