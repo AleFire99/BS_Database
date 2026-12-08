@@ -63,6 +63,8 @@ jobs:
         run: uv run --with "playwright==$PLAYWRIGHT_VERSION" python -I tests/web/deck_smoke.py http://127.0.0.1:8000/
       - name: Deckbuilder smoke test
         run: uv run --with "playwright==$PLAYWRIGHT_VERSION" python -I tests/web/deckbuilder_smoke.py http://127.0.0.1:8000/
+      - name: Deck validation parity test
+        run: uv run --with "playwright==$PLAYWRIGHT_VERSION" python -I tests/web/deck_parity.py
 
   deploy:
     name: deploy
