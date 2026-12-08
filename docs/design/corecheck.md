@@ -1,6 +1,6 @@
-# Corecheck design
+# Site design
 
-The visual design of the review browser ([review-browser.md](../architecture/review-browser.md)). The source is the Corecheck canvas ([claude.ai artifact](https://claude.ai/code/artifact/86c2e839-229f-4997-8b88-62aeaf302d41)); this page keeps the tokens and components in the repository. The CSS is `web/css/app.css`, where the tokens are custom properties. The sample data in the canvas is invented; the page shows only real data.
+The visual design of the site ([review-browser.md](../architecture/review-browser.md)). The look follows the BSS_app mobile app (visual reference: BSS_app, read only; nothing is copied from its code and it is never changed): dark by default, a near-black surface stack, amber accent, round colour dots and compact rows. The layout of the review browser comes from the Corecheck canvas ([claude.ai artifact](https://claude.ai/code/artifact/86c2e839-229f-4997-8b88-62aeaf302d41)); this page keeps the tokens and components in the repository (the file keeps its old name, `corecheck.md`). The CSS is `web/css/app.css`, where the tokens are custom properties. The sample data in the canvas is invented; the page shows only real data.
 
 ## Fonts
 
@@ -10,30 +10,62 @@ The visual design of the review browser ([review-browser.md](../architecture/rev
 | Numbers, card numbers, field paths | JetBrains Mono 400, 500 | `ui-monospace`, `Menlo`, `Consolas`, `monospace` |
 | Japanese original text (card detail, #186) | Noto Sans JP 400, 500 | system |
 
-The fonts load from the Google Fonts `css2` link with `display=swap`; the system fallback applies until then or when it is blocked. Base size 13px, line height 1.45; the mobile layout uses 14px for the content that is read.
+The fonts load from the Google Fonts `css2` link with `display=swap`; the system fallback applies until then or when it is blocked. Base size 13px, line height 1.45; the mobile layout uses 14px for the content that is read. Strong elements (brand, active segment, primary button) are bold, as in BSS_app.
 
 ## Colour tokens
 
+The dark column is BSS_app's `theme.ts` (`bg`, `surface`, `border`, `text`, `textMuted`, `accent`). The light theme keeps the same roles on a neutral grey scale with the amber darkened to `#8F5B00` so that links and the primary button stay readable.
+
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--bg` | `#F7F7F5` | `#131416` | Page |
-| `--surface` | `#FFFFFF` | `#1A1B1E` | Header, cards, table |
-| `--sunken` | `#F1F1EE` | `#222327` | Chips, hover, track |
-| `--line` | `#E6E5E1` | `#2C2E33` | Dividers |
-| `--line2` | `#D3D2CD` | `#3C3E45` | Control borders |
-| `--fg` | `#1C1C1A` | `#E9E9EA` | Text |
-| `--muted` | `#62615C` | `#A3A4A9` | Secondary text |
-| `--accent` | `#2F4FC4` | `#93A8FF` | Links, focus, selection |
-| `--accent-soft` | `#EDF0FC` | `#232A4A` | Selected filter |
-| `--sel` | `#EEF1FC` | `#1F2645` | Selected row |
-| `--err-fg` / `--err-bg` | `#B42318` / `#FDEDEB` | `#FF9B8F` / `#3A1F1D` | Error severity |
-| `--warn-fg` / `--warn-bg` | `#8A5100` / `#FDF3DF` | `#F2C26B` / `#382C16` | Warning severity, review tool tag |
-| `--info-fg` / `--info-bg` | `#2F4FC4` / `#ECEFFB` | `#A9B8FF` / `#232946` | Info severity |
-| `--ok-fg` / `--ok-bg` | `#1F6645` / `#E5F2EA` | `#86D3A8` / `#1D3328` | Reviewed badge |
+| `--bg` | `#F5F5F5` | `#121212` | Page |
+| `--surface` | `#FFFFFF` | `#1E1E1E` | Header, cards, table |
+| `--sunken` | `#EEEEEE` | `#2A2A2A` | Chips, hover, track |
+| `--line` | `#E0E0E0` | `#333333` | Dividers |
+| `--line2` | `#C4C4C4` | `#4A4A4A` | Control borders |
+| `--fg` | `#212121` | `#F5F5F5` | Text |
+| `--muted` | `#616161` | `#9E9E9E` | Secondary text |
+| `--accent` | `#8F5B00` | `#F9A825` | Links, focus, selection, brand, active segment |
+| `--on-accent` | `#FFFFFF` | `#121212` | Text on an accent fill (primary button, active segment) |
+| `--accent-soft` | `#FDF0D0` | `#3B2F0F` | Selected filter |
+| `--sel` | `#FFF6E0` | `#2A2412` | Selected row and tile |
+| `--err-fg` / `--err-bg` | `#B42318` / `#FDEDEB` | `#FF8A80` / `#3D1F1F` | Error severity |
+| `--warn-fg` / `--warn-bg` | `#8A5100` / `#FDF3DF` | `#FFCC80` / `#3A2C14` | Warning severity, review tool tag |
+| `--info-fg` / `--info-bg` | `#1565C0` / `#E3F0FC` | `#90CAF9` / `#1D2B3A` | Info severity |
+| `--ok-fg` / `--ok-bg` | `#27682B` / `#E6F2E6` | `#81C784` / `#1F3322` | Reviewed badge |
 
-Text pairs meet 4.5:1 in both themes. The theme follows `prefers-color-scheme`; the toggle (`t`) stores `light` or `dark` in `localStorage` (`corecheck.theme`).
+The theme is dark unless the visitor chose light: `theme-init.js` reads `localStorage` (`corecheck.theme`, value `light`) before first paint and does not follow `prefers-color-scheme`. The toggle (`t`) stores `light` or `dark`.
 
-Card colours (dots): red `#D9574A`, purple `#9068D0`, green `#3E9E67`, white `#ECE9E4`, yellow `#D8A831`, blue `#3D82D6`, each with a 1px inset ring `rgba(110,110,110,.45)`. Tile placeholders use a tint per colour (`--tint-*`, for example red `#F6E2DF` light and `#372422` dark).
+### Contrast (WCAG, text pairs, computed from the hex values)
+
+| Pair | Light | Dark |
+| --- | --- | --- |
+| `--fg` on `--bg` / `--surface` | 14.77 / 16.10 | 17.18 / 15.29 |
+| `--muted` on `--bg` / `--surface` / `--sunken` | 5.68 / 6.19 / 5.34 | 6.99 / 6.22 / 5.36 |
+| `--accent` on `--bg` / `--surface` / `--accent-soft` | 5.26 / 5.73 / 5.06 | 9.51 / 8.46 / 6.66 |
+| `--on-accent` on `--accent` | 5.73 | 9.51 |
+| `--fg` on `--sel` | 14.96 | 14.17 |
+| error / warning / info / ok text on its tint | 5.79 / 5.85 / 4.96 / 5.87 | 6.50 / 9.16 / 8.23 / 6.71 |
+| rarity X / R / U / C / M / P on `--surface` | 5.50 / 5.62 / 5.75 / 10.05 / 8.20 / 5.32 | 7.90 / 6.13 / 7.53 / 8.87 / 6.98 / 6.83 |
+
+All text pairs are at least 4.5:1.
+
+### Card colours and rarity
+
+Card colours (dots) are BSS_app's `COLOR_MAP` in both themes: red `#E53935`, purple `#8E24AA`, green `#43A047`, white `#EEEEEE`, yellow `#FDD835`, blue `#1E88E5`, each with a 1px inset ring `rgba(110,110,110,.45)` so the white and yellow dots stay visible on a light surface. The colour filter buttons are 26px round dots at 70% opacity; pressed they are fully opaque with a 2px ring in the text colour (BSS_app's gem row). Tile placeholders use a tint per colour (`--tint-*`): the colour mixed 16% into the surface (dark `#1E1E1E`, light `#FFFFFF`), for example red `#3E2222` dark and `#FBDFDF` light.
+
+Rarity is a small outlined pill (`.rar`, `rarityBadge()` in `web/js/dom.js`) coloured by family. BSS_app defines X `#FF6F00`, R `#C62828`, UC `#1565C0` and C `#424242`; as text on a surface those do not all reach 4.5:1 (white on `#FF6F00` is 2.8:1), so each family has a text token per theme (`--rar-*`, hue kept, lightness shifted):
+
+| Family | Codes | Light | Dark |
+| --- | --- | --- | --- |
+| X | X, AX, NX, GX, CX, TX, PX, PXV, X10TH, XHOLO, XM, XPARA, XPARA_FW | `#B34700` | `#FF9A40` |
+| R | R, TR | `#C62828` | `#EF7A78` |
+| U (BSS_app UC) | U | `#1565C0` | `#64B5F6` |
+| C | C | `#424242` | `#BDBDBD` |
+| M (own) | M, LM, EX, SAGA, SJ, KA, KF | `#7B1FA2` | `#CE93D8` |
+| Promo (own) | P, CP, PB, PCR | `#00796B` | `#4DB6AC` |
+
+Any other code, or a missing rarity, shows muted text or a dash.
 
 ## Spacing and radii
 

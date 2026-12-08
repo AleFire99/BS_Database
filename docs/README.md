@@ -31,7 +31,7 @@ This folder documents the current state of BS_Database (the `bs_database` packag
 | [architecture/release.md](architecture/release.md) | `bsdb release make` and `verify` (#216, ADR 0016): what `/wf-release` does, checks, `SHA256SUMS`, release notes extra, pipeline flowchart |
 | [architecture/deck.md](architecture/deck.md) | `bsdb deck validate` (#234, ADR 0017): deck file format (TOML), the checks and violation codes, exit codes, validation flowchart |
 | [architecture/review-browser.md](architecture/review-browser.md) | Site (`web/`, ADR 0013 and 0018): product front end notice, flow and page-load diagrams, file layout, queries, in-memory LIKE search, measured timings, extension points for the card and set views |
-| [design/corecheck.md](design/corecheck.md) | Corecheck design: fonts, colour tokens in both themes, spacing, radii, components, badges and states exported from the canvas |
+| [design/corecheck.md](design/corecheck.md) | Site design (BSS_app look, dark by default): fonts, colour tokens in both themes, spacing, radii, components, badges and states exported from the canvas |
 | [configuration.md](configuration.md) | Settings and `BSDB_*` environment variables |
 | [adr/README.md](adr/README.md) | Architecture Decision Records index |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute (workflow, commits, tooling) |
